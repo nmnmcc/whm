@@ -26,6 +26,8 @@ export interface Line {
   readonly name: string;
   /** The language of its name, if that is not the one of the page. */
   readonly lang: Language | undefined;
+  /** What tells it from others of that name, if there are any: the address that a product is for. */
+  readonly address: string | null;
   readonly details: ReadonlyArray<string>;
   /** How often it is paid. */
   readonly cycle: string;
@@ -41,9 +43,17 @@ export interface Line {
 const isFirstOf = <A>(lines: ReadonlyArray<A>, index: number, isSame: (one: A) => boolean): boolean =>
   Option.contains(Array.findFirstIndex(lines, isSame), index);
 
+/** The address that a product is for, if the basket has another of that name. */
+export const addressAmong = ({ format }: Wording, items: ReadonlyArray<Item>, { id, product }: Item): string | null =>
+  product.domain !== null &&
+  Array.some(items, (other) => other.id !== id && other.product.productId === product.productId)
+    ? format.host(product.domain)
+    : null;
+
 const ofItem = (
   words: Wording,
   item: Item,
+  address: string | null,
   currency: Currency | null,
   { lines, refusal }: Pick<QuotedProduct, "lines" | "refusal">,
 ): ReadonlyArray<Line> => {
@@ -63,17 +73,19 @@ const ofItem = (
     });
   const isIn = (addonId: ProductId | null) =>
     addonId === null || Array.some(product.addons, ({ productId }) => productId === addonId);
+  const told = (called: string) => (address === null ? called : messages.invoice.named(called, address));
   return currency === null || Array.isReadonlyArrayEmpty(lines)
     ? [
         {
           key: id,
           name: name.text,
           lang: foreign(words, name),
+          address,
           details: product.domain === null ? [] : [format.host(product.domain)],
           cycle: cycles[product.cycle],
           amount: null,
           refusal: refusal === null ? null : refusalText(refusal, messages),
-          removal: { name: name.text, out: Change.ItemRemoved({ id }), back },
+          removal: { name: told(name.text), out: Change.ItemRemoved({ id }), back },
         },
       ]
     : pipe(
@@ -84,12 +96,13 @@ const ofItem = (
             key: `${id} ${index}`,
             name: called,
             lang: undefined,
+            address: addonId === null ? address : null,
             details,
             cycle: cycles[cycle],
             amount: format.money({ amount, currency }),
             refusal: null,
             removal: isFirstOf(left, index, (one) => one.addonId === addonId)
-              ? { name: called, out: addonId === null ? Change.ItemRemoved({ id }) : without(addonId), back }
+              ? { name: told(called), out: addonId === null ? Change.ItemRemoved({ id }) : without(addonId), back }
               : null,
           })),
       );
@@ -116,6 +129,7 @@ const ofDomain = (
           key: name,
           name: host,
           lang: undefined,
+          address: null,
           details: [messages.vocabulary.domainKind[kind]],
           cycle,
           amount: null,
@@ -129,6 +143,7 @@ const ofDomain = (
           key: `${name} ${extra ?? ""}`,
           name: called,
           lang: undefined,
+          address: null,
           details,
           cycle,
           amount: format.money({ amount, currency }),
@@ -154,6 +169,7 @@ export const linesIn = (
       ofItem(
         words,
         item,
+        addressAmong(words, items, item),
         currency,
         Option.getOrElse(
           Option.flatMap(known, (all) => productIn(all, item.id)),
@@ -190,6 +206,7 @@ export const linesOf = (
       key: `${index}`,
       name,
       lang: undefined,
+      address: null,
       details,
       cycle: cycle === null ? "" : messages.vocabulary.cycle[cycle],
       amount: format.money({ amount, currency }),

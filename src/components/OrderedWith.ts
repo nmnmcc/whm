@@ -19,7 +19,7 @@ export const OrderedWith = <M>(h: Html.H<M>, words: Wording, { buyer, order }: P
   if (order === null) return null;
   const { domains, notes, postal, products, referrer, registrant } = order;
   const { format, messages, translate } = words;
-  const { document, registry } = messages;
+  const { document, machine, registry } = messages;
   const { ordered: own } = document;
 
   const answered = (answers: ReadonlyArray<Printed>): ReadonlyArray<Filled> =>
@@ -29,10 +29,13 @@ export const OrderedWith = <M>(h: Html.H<M>, words: Wording, { buyer, order }: P
     ]);
   const things = Array.filter(
     [
-      ...Array.map(products, ({ answers, domain, name }) => ({
+      ...Array.map(products, ({ answers, domain, name, sshKey }) => ({
         name: translate(name),
         about: domain === null ? "" : format.host(domain),
-        filled: answered(answers),
+        filled: [
+          [machine.sshKey, sshKey === null ? [] : [sshKey]],
+          ...answered(answers),
+        ] satisfies ReadonlyArray<Filled>,
       })),
       ...Array.map(domains, ({ answers, hasTransferCode, language, name, nameservers }) => ({
         name: format.host(name),

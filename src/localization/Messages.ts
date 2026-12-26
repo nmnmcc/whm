@@ -676,6 +676,8 @@ export interface SharedMessages extends Pick<
     readonly title: string;
     readonly reinstallQuestion: (name: string) => string;
     readonly reinstallConsequence: string;
+    /** The public key that gets into it. */
+    readonly sshKey: string;
   };
   readonly metering: MeteringWords;
   /** How the servers were in the last days. */

@@ -18,7 +18,7 @@
  * is a matter between Hetzner and the operator, not a limit of the service.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Context, Effect, Option, Record, type Redacted, Schedule, Schema, String, Struct } from "effect";
+import { Array, Context, Effect, Function, Option, Record, Schedule, Schema, String, Struct } from "effect";
 import type { Digest, SecureRandom } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
 
@@ -80,20 +80,29 @@ const settingsFor = ({ options }: Panel.Account, settings: Settings): Effect.Eff
 
 const Command = Schema.fromJsonString(Schema.Array(Schema.String));
 
+/** Runs a script of the shell with an argument, which the shell does not read as a part of it. */
+const running = (script: string, argument: string) =>
+  Schema.encodeEffect(Command)(["sh", "-c", script, "wsctl", argument]);
+
 /**
- * Hetzner takes no root password, so cloud-init sets it as the system starts
- * for the first time. Hetzner keeps what cloud-init is told, and tells it to
- * every program on the machine that asks. So this has only a hash of the
- * password, as an argument, which no shell reads.
+ * Hetzner takes no root password, and keys only by the names that they have
+ * in its project. So cloud-init sets both as the system starts for the first
+ * time. Hetzner keeps what cloud-init is told, and tells it to every program
+ * on the machine that asks. So this has only a hash of the password.
  */
-const userDataFor = (password: Redacted.Redacted) =>
-  hash(password).pipe(
-    Effect.flatMap((hashed) =>
-      Schema.encodeEffect(Command)(["sh", "-c", `printf 'root:%s\\n' "$1" | chpasswd -e`, "wsctl", hashed]),
-    ),
-    Effect.map((command) => `#cloud-config\nruncmd:\n- ${command}\n`),
-    Effect.orDie,
-  );
+const userDataFor = ({ password, sshKey }: Pick<Panel.Account, "password" | "sshKey">) =>
+  Effect.gen(function* () {
+    const commands = [
+      yield* running(`printf 'root:%s\\n' "$1" | chpasswd -e`, yield* hash(password)),
+      ...(sshKey === null
+        ? []
+        : [yield* running(`mkdir -p -m 700 /root/.ssh && printf '%s\\n' "$1" >> /root/.ssh/authorized_keys`, sshKey)]),
+    ];
+    return `#cloud-config\nruncmd:\n${Array.join(
+      Array.map(commands, (command) => `- ${command}\n`),
+      "",
+    )}`;
+  }).pipe(Effect.orDie);
 
 /** Whether a machine is of a type, which the product may name by its name or by its ID. */
 const isOfType = ({ server_type: { id, name } }: Machine, type: string): boolean => name === type || `${id}` === type;
@@ -209,6 +218,7 @@ export const hetzner = Panel.make({
   usernameLength: 32,
   options: ["serverType", "image", "location"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
+  takesKey: Function.constTrue,
   driver: Effect.map(Effect.context<Services>(), (services) => ({
     test: (server) =>
       Effect.asVoid(
@@ -244,7 +254,7 @@ export const hetzner = Panel.make({
                 server_type: serverType,
                 image,
                 location,
-                user_data: yield* userDataFor(account.password),
+                user_data: yield* userDataFor(account),
                 labels: { [mark]: account.id },
               }),
             ),
@@ -314,7 +324,7 @@ export const hetzner = Panel.make({
             const { image } = yield* settingsFor(account, settings);
             const machine = yield* existing(account);
             yield* perform(
-              on(machine, "rebuild").pipe(bodyJsonUnsafe({ image, user_data: yield* userDataFor(account.password) })),
+              on(machine, "rebuild").pipe(bodyJsonUnsafe({ image, user_data: yield* userDataFor(account) })),
             );
           }, Effect.provideContext(services)),
         },

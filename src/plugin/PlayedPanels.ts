@@ -47,6 +47,7 @@ export const account: Account = {
   domain: HostName.make("example.com"),
   username: "joshop",
   password: Redacted.make("s3cret&=x"),
+  sshKey: null,
   quantity: 1,
   options: {},
   data: {},

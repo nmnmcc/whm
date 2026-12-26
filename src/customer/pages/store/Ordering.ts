@@ -3,7 +3,7 @@ import { Array, Option, Record, Result, Schema, Struct } from "effect";
 
 import type { Wording } from "#components/Words";
 import { Amount } from "#domain/Amount";
-import { Cart, CartProduct } from "#domain/Cart";
+import { Cart } from "#domain/Cart";
 import { answersOf, type AskedField, questionOf } from "#domain/CustomFields";
 import { PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
@@ -31,10 +31,7 @@ export const OrderInput = Schema.Struct({
    * The passwords among it. Nobody is asked for them where somebody else decides about the order, who could not read
    * them.
    */
-  passwords: Schema.Record(
-    Schema.String,
-    Schema.Struct({ questions: Questions, ...Struct.pick(CartProduct.fields, ["rootPassword"]) }),
-  ),
+  passwords: Schema.Record(Schema.String, Schema.Struct({ questions: Questions })),
   /** What the registry of each domain asks, by its name. */
   domains: Schema.Record(Schema.String, Schema.Struct({ questions: Questions })),
   isAgreed: Agreed,
@@ -103,10 +100,10 @@ export const placementOf = (
   total,
   cart: {
     ...cart,
-    products: Array.map(cart.products, (product, index) => {
-      const { questions, ...root } = saidOf(passwords, ids[index]);
-      return { ...product, ...root, answers: answersOf([...saidOf(products, ids[index]).questions, ...questions]) };
-    }),
+    products: Array.map(cart.products, (product, index) => ({
+      ...product,
+      answers: answersOf(Array.flatMap([products, passwords], (asked) => saidOf(asked, ids[index]).questions)),
+    })),
     domains: Array.map(cart.domains, (domain) => ({
       ...domain,
       answers: answersOf(saidOf(domains, domain.name).questions),

@@ -1,0 +1,1 @@
+ALTER TABLE "services" ADD COLUMN "ssh_key" text;

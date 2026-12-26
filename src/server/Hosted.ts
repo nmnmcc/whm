@@ -29,6 +29,7 @@ import { Jobs } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
+import { withoutDot } from "./modules/NameServers.ts";
 import { Account, asked, audit, inquiry, Office, operation } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
@@ -129,17 +130,27 @@ export const recordsOf = <T extends Dns.RecordType>(name: string, type: T) =>
     ),
   );
 
+/** Those of its records of a type that say an address. */
+const addressesIn = (name: HostName, type: "A" | "AAAA") =>
+  Effect.map(
+    recordsOf(name, type),
+    Array.map(({ address }) => NetAddress.formatIp(address)),
+  );
+
 /** The addresses of a name, those of IPv4 first. Nothing if nobody could tell. */
 export const addressesOf = (name: HostName) =>
-  Effect.all([recordsOf(name, "A"), recordsOf(name, "AAAA")], { concurrency: 2 }).pipe(
-    Effect.map(([v4, v6]) => Array.map([...v4, ...v6], ({ address }) => NetAddress.formatIp(address))),
+  Effect.all([addressesIn(name, "A"), addressesIn(name, "AAAA")], { concurrency: 2 }).pipe(
+    Effect.map(Array.flatten),
     Effect.option,
   );
 
+/** Its addresses of IPv4 alone. */
+export const ipv4Of = (name: HostName) => Effect.option(addressesIn(name, "A"));
+
 /** The name servers of a name. Nothing if nobody could tell. */
-const nameserversOf = (name: HostName) =>
+export const nameserversOf = (name: HostName) =>
   recordsOf(name, "NS").pipe(
-    Effect.map((records) => Array.filterMap(records, ({ host }) => Schema.decodeResult(HostName)(host))),
+    Effect.map((records) => Array.filterMap(records, ({ host }) => Schema.decodeResult(HostName)(withoutDot(host)))),
     Effect.option,
   );
 

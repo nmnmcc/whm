@@ -6,10 +6,11 @@ import { Dns, Host } from "effect/net";
 import { Email, HostName } from "#domain/Text";
 import { keeperOf } from "#server/mail/Keeper";
 
-const goesTo = (exchange: string) =>
-  Dns.makeRecordUnsafe("MX", { exchange: Host.domainNameFromStringUnsafe(exchange), priority: 10 });
+/** Names in records are complete, which the dot at their end says. */
+const complete = (name: string) => Host.domainNameFromStringUnsafe(`${name}.`);
+const goesTo = (exchange: string) => Dns.makeRecordUnsafe("MX", { exchange: complete(exchange), priority: 10 });
 const listens = (target: string, port: number, priority: number) =>
-  Dns.makeRecordUnsafe("SRV", { target: Host.domainNameFromStringUnsafe(target), port, priority, weight: 0 });
+  Dns.makeRecordUnsafe("SRV", { target: complete(target), port, priority, weight: 0 });
 
 const zone = Dns.layerStatic({
   records: {

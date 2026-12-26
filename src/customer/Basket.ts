@@ -9,7 +9,7 @@ import { KeyValueStore } from "effect/persistence";
 import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import { CartProduct, KeptDomain, saidLast } from "#domain/Cart";
+import { CartProduct, KeptDomain } from "#domain/Cart";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
 import { FoundText } from "#domain/Translated";
@@ -23,7 +23,7 @@ export const Shelf = Schema.Struct({ group: Slug, product: Slug });
  * asked when it is ordered, so that the browser never keeps one.
  */
 export const NewItem = Schema.Struct({
-  product: Schema.Struct(Struct.omit(CartProduct.fields, saidLast)),
+  product: Schema.Struct(Struct.omit(CartProduct.fields, ["answers"])),
   shelf: Schema.NullOr(Shelf),
   name: FoundText,
 });

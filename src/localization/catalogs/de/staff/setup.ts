@@ -756,7 +756,6 @@ export const setup: StaffTexts["setup"] = {
     builtIn: (kind) => `Fest vorgegeben, ${kind}`,
     domain: "Domain",
     hostname: "Hostname",
-    rootPassword: "Root-Passwort",
     removeQuestion: (name) => `Feld ${name} löschen`,
     removeConsequence: (values) =>
       plural(values, {

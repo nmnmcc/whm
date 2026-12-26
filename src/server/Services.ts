@@ -721,7 +721,7 @@ export const remove = Effect.fn("Services.remove")(function* (id: ServiceId) {
   yield* auditAccount({ _tag: "RecordDeleted", record: "service", name: service });
 });
 
-/** The password of a service at its panel, for staff who help with it. The log keeps that it was shown. */
+/** The password of a service at its panel. The log keeps that it was shown. */
 export const password = Effect.fn("Services.password")(function* (id: ServiceId) {
   const vault = yield* Vault;
   const service = yield* serviceOf(id);
@@ -845,6 +845,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "completesOn",
       "endsOn",
       "username",
+      "sshKey",
       "ip",
       "server",
       "suspension",

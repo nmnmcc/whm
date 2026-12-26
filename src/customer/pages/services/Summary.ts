@@ -31,7 +31,7 @@ import { Charged } from "../billing/Charged.ts";
 import { GetOwed, OwedTable } from "../billing/Owed.ts";
 import { payLink } from "../billing/PayLink.ts";
 import { Prices } from "../products/Cells.ts";
-import { Access, addressOf } from "./Access.ts";
+import { Access, addressOf, ShowPassword } from "./Access.ts";
 import { Addons } from "./Addons.ts";
 import { hrefOf } from "./Address.ts";
 import { Checks, checksOf } from "./Checks.ts";
@@ -299,7 +299,11 @@ export const Summary = Html.component({
       const access =
         !isWebsite &&
         isLive &&
-        (server !== null || service.ip !== "" || service.username !== "") &&
+        (server !== null ||
+          service.ip !== "" ||
+          service.username !== "" ||
+          service.sshKey !== null ||
+          rights.seesPassword) &&
         Part(
           h,
           {
@@ -314,7 +318,7 @@ export const Summary = Html.component({
                 })
                 .children(texts.home.allOffers),
           },
-          Access(h, words, texts, service),
+          Access(h, words, texts, service, rights.seesPassword),
         );
 
       const kept = [
@@ -383,4 +387,4 @@ export const Summary = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetUsage.layer, GetMetering.layer, GetOwed.layer]));
+  .pipe(Component.provide([GetUsage.layer, GetMetering.layer, GetOwed.layer, ShowPassword.layer]));

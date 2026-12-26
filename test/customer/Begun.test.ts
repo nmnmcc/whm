@@ -37,7 +37,20 @@ const written: OrderWritten = {
   notes: "Please call before you set it up.",
   isAgreed: true,
   products: { hosting: { questions: [] } },
-  passwords: { hosting: { questions: [], rootPassword: Redacted.make("nobody keeps this") } },
+  passwords: {
+    hosting: {
+      questions: [
+        {
+          _tag: "Secret",
+          key: FieldKey.make("panel_password"),
+          required: "always",
+          shape: { _tag: "Password", pattern: null },
+          value: Redacted.make("nobody keeps this"),
+          isStored: false,
+        },
+      ],
+    },
+  },
 };
 
 /** For whom the domains are. */

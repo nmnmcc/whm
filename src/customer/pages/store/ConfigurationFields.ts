@@ -27,7 +27,8 @@ import { chosenOf, longestAddress, shortestAddress } from "#domain/TemporaryAddr
 import type { HostName } from "#domain/Text";
 
 import { Availability } from "./Availability.ts";
-import { inCycle, pricedOf, type Written } from "./Configuration.ts";
+import { inCycle, mostServers, pricedOf, type Written } from "./Configuration.ts";
+import { Directions } from "./Directions.ts";
 import { canOrder, Extensions, extraFields, Finds, TermFields } from "./Domains.ts";
 import { FirstYear } from "./FirstYear.ts";
 import { linesOf } from "./Lines.ts";
@@ -72,7 +73,7 @@ type OptionOf = StoreProduct["options"][number];
 /** So many are seen all at once. Of more there is a list. */
 const seen = 8;
 
-/** What an option adds to the price in a cycle, if anything. */
+/** What an option adds to the price in a cycle, if anything. What is paid again and again is told by the month. */
 const addedBy = (
   { product: { currency }, texts, words }: Context,
   cycle: Cycle.Cycle,
@@ -80,6 +81,11 @@ const addedBy = (
 ): string =>
   pipe(
     Array.findFirst(offers, (offer) => offer.cycle === cycle),
+    Option.map((offer) =>
+      Cycle.isRecurring(cycle)
+        ? { ...offer, cycle: "monthly" as const, price: Amount.scale(offer.price, 1, Cycle.monthsOf(cycle)) }
+        : offer,
+    ),
     Option.match({ onNone: () => [], onSome: (offer) => costOf(words, texts, currency, offer) }),
     words.format.list,
   );
@@ -262,6 +268,10 @@ const DomainPart = <M, Whole extends object>(
         })
       : (address ?? fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
     source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),
+    source === "own" &&
+      // One that is ordered as well leads to the product by itself.
+      !Array.some(domains, ({ name }) => name === cell.value.name) &&
+      Directions(h, { key: "directions", props: { productId: product.id, name: cell.value.name } }),
     source === "transfer" &&
       RegistryRecord(h, {
         key: "checks",
@@ -279,6 +289,68 @@ const DomainPart = <M, Whole extends object>(
         authCode: Form.at(cell, "authCode"),
         language: Form.at(cell, "language"),
       }),
+  );
+};
+
+/** What the servers are called. Each line is one of them, unless only one can be ordered at a time. */
+const HostPart = <M, Whole extends object>(
+  h: Html.H<M>,
+  { product: { quantities }, texts: { domain }, words: { format } }: Context,
+  fields: Fields.Fields<M, Whole>,
+  { path, set, value }: Form.Cell<ReadonlyArray<string>, Whole>,
+) =>
+  OrderPart(
+    h,
+    { title: domain.hostname },
+    h.div
+      .class("unlabelled", "code")
+      .children(
+        quantities === "several"
+          ? fields.lines(
+              { path, set, value },
+              { label: domain.hostname, hint: domain.hostnamesHint(format.number(mostServers)) },
+            )
+          : fields.text(
+              { path: `${path}.0`, value: value[0] ?? "", set: (host) => set([host]) },
+              { label: domain.hostname, hint: domain.hostnameHint },
+            ),
+      ),
+  );
+
+/** How they get into a server. The password is made by wsctl, and stands on the page of the service. */
+const SignInPart = <M, Whole extends object>(
+  h: Html.H<M>,
+  { texts: { signIn: own }, words }: Context,
+  form: Fields.Parts<Whole>,
+  { path, set, value }: Form.Cell<string | null, Whole>,
+) => {
+  const { messages } = words;
+  return OrderPart(
+    h,
+    { title: own.title },
+    Fields.of(h, words, form).drawn({ path: `${path}-way`, value, set }, (within, tell) =>
+      RadioBoxes(within, {
+        label: own.title,
+        name: `${path}-way`,
+        options: [
+          {
+            value: "key",
+            label: messages.machine.sshKey,
+            needs: within.div
+              .class("code")
+              .children(
+                Fields.of(within, words, form).text(
+                  { path, value: value ?? "", set },
+                  { label: own.publicKey, hint: own.publicKeyHint },
+                ),
+              ),
+          },
+          { value: "password", label: own.password },
+        ],
+        value: value === null ? "password" : "key",
+        onPick: (way) => tell(set(way === "key" ? "" : null)),
+      }),
+    ),
   );
 };
 
@@ -437,7 +509,10 @@ export const ChoiceParts = <M, Whole extends object>(
   const [filled, switched] = Array.partition(others, (option) =>
     option.kind === "toggle" ? Result.succeed(option) : Result.fail(option),
   );
-  const hasCount = quantities !== "one";
+  const hosts = Form.at(written, "hosts");
+  const sshKey = Form.at(written, "sshKey");
+  // As many servers are ordered as names are given.
+  const hasCount = quantities === "scaling" || (quantities === "several" && hosts.value === null);
   const offered = Array.flatMap(addons, (addon) =>
     Option.match(
       Array.findFirst(addon.offers, (offer) => offer.with === cycle),
@@ -463,7 +538,7 @@ export const ChoiceParts = <M, Whole extends object>(
             ),
         );
   return [
-    naming !== null && product.naming === "domain" && DomainPart(h, context, fields, form, naming),
+    naming !== null && DomainPart(h, context, fields, form, naming),
     ...Array.map(few, (option) =>
       h.div
         .key(option.id)
@@ -492,13 +567,8 @@ export const ChoiceParts = <M, Whole extends object>(
               ),
             ),
       ),
-    naming !== null &&
-      product.naming === "hostname" &&
-      OrderPart(
-        h,
-        { title: texts.domain.hostname },
-        fields.text(Form.at(naming, "name"), { label: texts.domain.hostname, hint: texts.domain.hostnameHint }),
-      ),
+    hosts.value !== null && HostPart(h, context, fields, { ...hosts, value: hosts.value }),
+    product.takesKey && SignInPart(h, context, form, sshKey),
     // Where there is only one way to pay, there is nothing to choose.
     Array.isReadonlyArrayNonEmpty(Array.drop(offers, 1)) && TermPart(h, context, fields, written),
     naming !== null && (naming.value.source === "register" || naming.value.source === "transfer")

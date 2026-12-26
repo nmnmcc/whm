@@ -792,7 +792,6 @@ export const setup: StaffTexts["setup"] = {
     builtIn: (kind) => `Intégré, ${kind}`,
     domain: "Domaine",
     hostname: "Nom d’hôte",
-    rootPassword: "Mot de passe root",
     removeQuestion: (name) => `Supprimer le champ ${name}`,
     removeConsequence: (values) =>
       plural(values, {

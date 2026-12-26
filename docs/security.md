@@ -64,7 +64,7 @@ seeing services and domains, and nothing that costs or changes something.
   anything else. Only permissions about services, domains, tickets and projects go together with it, as invoices, mails and
   members are about the whole account. A ticket about nothing in particular is seen by the member who opened it. Some panels,
   such as Enhance and Pterodactyl, know a customer as one user, who gets into all that the customer has there. Whoever is
-  limited is not signed in to such a panel and does not choose its password.
+  limited is not signed in to such a panel, does not choose its password and is not shown it.
 - **Access until** is the last day. On the day after, wsctl lets the member in no more, also where they are signed in, sends them no
   more copies, and takes their mails as those of a stranger. They stay in the list as **Access ended**, and get in again once the
   owner chooses a later day.
@@ -404,8 +404,10 @@ This is so for
   PIN for the phone shown,
 - **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
   account that they are offered, and who give a domain
-  away: its registrant, its transfer code, its release and its removal, or have money sent to a bank account,
-- **staff** who have a kept password, the transfer code of a domain or their iCal address shown, who change administrators, roles, API keys,
+  away: its registrant, its transfer code, its release and its removal, who have the password of a service shown, or have money
+  sent to a bank account,
+- **staff** who have a kept password, the transfer code of a domain or their iCal address shown, who change administrators,
+  roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
   [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who set
   up what wsctl gets into (servers, registrars, payment, mail and storage), who switch [plugins](plugins.md) on or off
@@ -813,9 +815,9 @@ not has failed, or has gone.
 ## Secrets
 
 What wsctl has to read again, such as the token of a server, is [sealed with your key](configuration.md#the-secret-key).
-It is never shown again, not to staff either. There are two exceptions: passwords of services and those that customers filled into
-[custom fields](fields.md#passwords), which staff with the right permission can look at, and the log keeps that they did, and the
-transfer code of a domain. A new password that a
+It is never shown again, not to staff either. There are two exceptions. Passwords of services and those that customers filled into
+[custom fields](fields.md#passwords) can be looked at by staff with the right permission, and that of a service by the customer whose
+it is too; the log keeps who did. The other is the transfer code of a domain. A new password that a
 panel chooses itself is shown once to the customer who asked for it. wsctl sends the token of a server only to a server
 whose certificate is valid, or is the one that staff [trust](integrations.md#panels) for it.
 

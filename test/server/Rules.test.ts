@@ -91,6 +91,7 @@ layer(NodeServices.layer)("Secrets", (it) => {
         "fields.key",
         "options.module_key",
         "promotions.code",
+        "services.ssh_key",
         "settings.key",
         "signing_keys.public_key",
         "stores.access_key",
