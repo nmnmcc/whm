@@ -1,279 +1,241 @@
-/** What is due on the days of a month, a week or one day, and the events of the operator. */
-import { Array, DateTime, Option, pipe, Schema, Struct } from "effect";
+/** The days of a month or a week, with the events of the operator, what has to be done, and what is done by itself. */
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { LinkButton, LinkIconButton } from "#components/Button";
-import { Editing, Heading } from "#components/Editing";
-import * as Fields from "#components/Fields";
-import { Filter, FilterChoice } from "#components/Filter";
-import * as Form from "#components/Form";
+import { Check } from "#components/Control";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Beside, Head, Part } from "#components/Record";
 import { Views } from "#components/Views";
-import { Words } from "#components/Words";
+import { type Wording, Words } from "#components/Words";
+import { CalendarKind, foretold, needsOfKind } from "#domain/Calendar";
 import {
-  CalendarEntry,
-  CalendarEventInput,
-  type DayEntries,
-  EntryKind,
-  needsOfEntry,
-  Repetition,
-} from "#domain/Calendar";
-import { addDays, addMonths, type CalendarDate, dayOfMonth, daysUntil, startOfWeek } from "#domain/CalendarDate";
-import { CalendarEventId } from "#domain/Ids";
+  addDays,
+  addMonths,
+  type CalendarDate,
+  dayOfMonth,
+  daysUntil,
+  monthOf,
+  startOfMonth,
+  startOfWeek,
+} from "#domain/CalendarDate";
+import type { CalendarEventId } from "#domain/Ids";
+import type { Need } from "#domain/Permission";
 import type { Reading } from "#domain/Site";
 
-import { commands, queries } from "../../Client.ts";
-import { CustomerLink, DomainLink, ServiceLink } from "../../Links.ts";
+import { queries } from "../../Client.ts";
 import { CalendarView, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-
-const group = "planning";
+import { Block, countOn, DayPart, toldOn } from "./CalendarEntries.ts";
+import { CalendarWeek } from "./CalendarWeek.ts";
+import { EventForm } from "./EventForm.ts";
 
 class ListDays extends UiHttpApi.QueryService<ListDays>()("staff/ListDays", {
   ...queries,
-  group,
+  group: "planning",
   endpoint: "calendar",
 }) {}
-class GetEvent extends UiHttpApi.QueryService<GetEvent>()("staff/GetEvent", { ...queries, group, endpoint: "event" }) {}
-class AddEvent extends UiHttpApi.CommandService<AddEvent>()("staff/AddEvent", {
-  ...commands,
-  group,
-  endpoint: "addEvent",
-}) {}
-class EditEvent extends UiHttpApi.CommandService<EditEvent>()("staff/EditEvent", {
-  ...commands,
-  group,
-  endpoint: "editEvent",
-}) {}
-class RemoveEvent extends UiHttpApi.CommandService<RemoveEvent>()("staff/RemoveEvent", {
-  ...commands,
-  group,
-  endpoint: "removeEvent",
-}) {}
 
-const AddForm = Form.make("AddForm", {
-  input: CalendarEventInput,
-  command: AddEvent,
-  args: (payload) => ({ payload }),
-});
-const EditForm = Form.about("EditForm", CalendarEventId, {
-  input: CalendarEventInput,
-  command: EditEvent,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-const filled = Form.filled(CalendarEventInput);
-const Removable = Schema.Struct({ id: CalendarEventId, back: Schema.String });
-const RemoveButton = Action.make("RemoveButton", Removable, {
-  command: RemoveEvent,
-  args: ({ id }) => ({ params: { id } }),
-  backTo: ({ back }) => back,
-});
+const Shown = StaffRoute.subset(["Calendar"]);
+type Search = (typeof Shown.Type)["search"];
 
-/** How many of each kind a day names. The rest is counted, and stands on the page of the day. */
-const named: Readonly<Record<CalendarView, number>> = { month: 3, week: 8, day: 200 };
+/** What has to be known of who looks at the calendar. */
+interface Seer {
+  readonly may: (needed: Need) => boolean;
+  readonly reading: Reading;
+}
 
-/** The first and the last day that a view has. A month has whole weeks. */
+/** What is there unless somebody asks for something else. Renewals are there every day, and seldom matter to anybody. */
+const usual: ReadonlyArray<CalendarKind> = ["event", "due", "automatic"];
+
+const kindsOf = ({ kinds = usual }: Search, seer: Seer): ReadonlyArray<CalendarKind> =>
+  Array.filter(offeredTo(seer), (kind) => Array.contains(kinds, kind));
+
+/** What somebody can choose from. */
+const offeredTo = ({ may }: Seer): ReadonlyArray<CalendarKind> =>
+  Array.filter(CalendarKind.literals, (kind) => {
+    const needs = needsOfKind[kind];
+    return needs === "any" || may(needs);
+  });
+
+/** So many of each kind a day names at most. A day of a month has room for a few, and beside it the chosen one has all. */
+const named = 50;
+const room = 3;
+
+/** The first and the last day that a view has. */
 const spanOf = ({ firstWeekday }: Reading, view: CalendarView, day: CalendarDate) => {
-  if (view === "day") return { from: day, to: day };
-  if (view === "week") {
-    const from = startOfWeek(day, firstWeekday);
-    return { from, to: addDays(from, 6) };
-  }
-  const last = addDays(addMonths(day, 1, 1), -1);
-  return { from: startOfWeek(addMonths(day, 0, 1), firstWeekday), to: addDays(startOfWeek(last, firstWeekday), 6) };
+  const from = view === "week" ? startOfWeek(day, firstWeekday) : startOfMonth(day);
+  return { from, to: view === "week" ? addDays(from, 6) : addDays(addMonths(from, 1, 1), -1) };
 };
 
-/** The same day some months, weeks or days later. */
+/** The same day some months or weeks later. */
 const moved = (view: CalendarView, day: CalendarDate, by: -1 | 1): CalendarDate =>
-  view === "month" ? addMonths(day, by, dayOfMonth(day)) : addDays(day, view === "week" ? by * 7 : by);
+  view === "month" ? addMonths(day, by, dayOfMonth(day)) : addDays(day, by * 7);
 
-const Message = UiSchema.TaggedEnum({ Saved: {} });
+/** Each kind is asked for by itself, so that nobody waits for what the daily work will do to see the events. */
+const daysWith = (kind: CalendarKind) => ({
+  query: ListDays,
+  args: ({
+    props: { route },
+    reads: { visit, words },
+  }: {
+    readonly props: { readonly route: typeof Shown.Type };
+    readonly reads: { readonly visit: Seer; readonly words: Wording };
+  }) => {
+    const { day = words.today, view = "month" } = route.search;
+    return Array.contains(kindsOf(route.search, visit), kind)
+      ? { query: { ...spanOf(visit.reading, view, day), kind, each: named } }
+      : undefined;
+  },
+});
+
+const Message = UiSchema.TaggedEnum({ Ticked: { kind: CalendarKind, isShown: Schema.Boolean } });
 const { Calendar: address } = Router.navigable(StaffRoute);
-
-/** What the calendar shows behind the entry in front of it. */
-const behind = ({ search }: typeof StaffRoute.cases.Calendar.Type) => Struct.omit(search, ["edit"]);
 
 export const Calendar = Html.component({
   name: "Calendar",
-  props: Schema.Struct({ route: StaffRoute.subset(["Calendar"]) }),
+  props: Schema.Struct({ route: Shown }),
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    days: {
-      query: ListDays,
-      args: ({ props: { route }, reads: { visit, words } }) => {
-        const { day = words.today, kind, view = "month" } = route.search;
-        return {
-          query: { ...spanOf(visit.reading, view, day), each: named[view], ...(kind !== undefined && { kind }) },
-        };
-      },
-    },
-    event: {
-      query: GetEvent,
-      args: ({ props: { route } }) => {
-        const { edit } = route.search;
-        return edit === undefined || edit === "new" ? undefined : { params: { id: edit } };
-      },
-    },
+    event: daysWith("event"),
+    due: daysWith("due"),
+    automatic: daysWith("automatic"),
+    renewal: daysWith("renewal"),
   },
 })
   .make({
     init: () => null,
     update: {
-      Saved: ($) => $.run(address.push({ search: behind($.props.route) }).pipe(Command.asNoop)),
+      Ticked: ($, { isShown, kind }) => {
+        const { search } = $.props.route;
+        const before = kindsOf(search, $.reads.visit);
+        const kinds = isShown ? [...before, kind] : Array.filter(before, (one) => one !== kind);
+        return $.run(address.push({ search: { ...search, kinds } }).pipe(Command.asNoop));
+      },
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages, today, translate } = words;
-      const { common } = messages;
+      const { route } = h.props;
+      const { format, today } = words;
       const { calendar: own } = texts.planning;
-      const { edit, ...shown } = h.props.route.search;
-      const { day = today, kind, view = "month" } = shown;
+      const { edit: _, ...shown } = route.search;
+      const { day = today, view = "month" } = shown;
       const { from, to } = spanOf(visit.reading, view, day);
-      const linkTo = (search: Partial<typeof h.props.route.search>) =>
-        StaffRoute.Calendar.href({ search: { ...shown, ...search } });
+      const linkTo = (search: Search) => StaffRoute.Calendar.href({ search: { ...shown, ...search } });
+      const formOf = (id: CalendarEventId) => linkTo({ edit: id });
+      const reads = { texts, visit, words };
+      const { firstWeekday } = visit.reading;
 
-      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof CalendarEventInput.Encoded>) =>
-        fields.form(
-          fields.text(fields.cell("title"), { label: own.title }),
-          h.div.class("columns").children(
-            fields.day(fields.cell("startsOn"), { label: own.startsOn }),
-            fields.day(fields.cell("endsOn"), { label: own.endsOn }),
-            fields.optionalText(fields.cell("startsAt"), {
-              label: own.startsAt,
-              type: "time",
-              hint: own.timesHint(DateTime.zoneToString(visit.site.timeZone)),
-            }),
-            fields.optionalText(fields.cell("endsAt"), { label: own.endsAt, type: "time" }),
-            fields.optionalSelect(fields.cell("repeats"), {
-              label: own.repeats,
-              none: own.once,
-              options: Array.map(Repetition.literals, (value) => ({ value, label: own.repetitions[value] })),
-            }),
-            fields.optionalDay(fields.cell("until"), { label: own.until }),
-          ),
-          fields.area(fields.cell("text"), { label: own.text, rows: 4 }),
-          fields.finish(common.save, linkTo({})),
-        );
+      const kinds = kindsOf(route.search, visit);
+      const { automatic, due, event, renewal } = h.queries;
+      const results = Array.map(kinds, (kind) => ({ kind, result: { automatic, due, event, renewal }[kind] }));
+      const all = Array.flatMap(results, ({ result }) => Option.getOrElse(AsyncResult.value(result), () => []));
 
-      const entryOf = (on: CalendarDate) => {
-        const isWhole = view === "day";
-        const about = (customer: Parameters<typeof CustomerLink>[3]) =>
-          isWhole ? CustomerLink(h, words, visit, customer) : h.span.class("faint small").children(customer.name);
-        return CalendarEntry.match({
-          Event: ({ endsAt, id, startsAt, startsOn, title }) =>
-            h.div(
-              startsAt !== null &&
-                startsOn === on &&
-                h.span
-                  .class("small")
-                  .children(
-                    isWhole && endsAt !== null
-                      ? `${format.clock(startsAt)} – ${format.clock(endsAt)} `
-                      : `${format.clock(startsAt)} `,
-                  ),
-              h.a.attr("href", linkTo({ edit: id })).children(title),
+      const cell = (on: CalendarDate) => {
+        const told = toldOn(reads, all, on, formOf);
+        const rest = countOn(all, on) - Math.min(told.length, room);
+        return h.td
+          .key(on)
+          .attr("data-chosen", on === day && on !== today ? "" : undefined)
+          .children(
+            h.a
+              .class("calendar-day")
+              .attrs({
+                href: linkTo({ day: on }),
+                "aria-label": format.dayAndWeekday(on),
+                "aria-current": on === today ? "date" : undefined,
+              })
+              .children(`${dayOfMonth(on)}`),
+            ...Array.map(Array.take(told, room), (one) =>
+              Block(h, reads, one, { hasTime: one.kind === "event" }).key(`${one.kind} ${one.key}`),
             ),
-          Todo: ({ assignee, id, title }) =>
-            h.div(
-              h.a.attr("href", StaffRoute.Todo.href({ params: { id } })).children(title),
-              assignee !== null && h.span.class("faint small").children(` ${assignee.name}`),
-            ),
-          Service: ({ customer, service }) =>
-            h.div(
-              isWhole
-                ? ServiceLink(h, words, visit, service)
-                : h.a
-                    .attr("href", StaffRoute.Service.href({ params: { id: service.id } }))
-                    .children(service.domain === null ? translate(service.product) : format.host(service.domain)),
-              " ",
-              about(customer),
-            ),
-          Domain: ({ customer, ...domain }) => h.div(DomainLink(h, words, visit, domain), " ", about(customer)),
-        });
+            rest > 0 &&
+              h.a
+                .class("calendar-more")
+                .attr("href", linkTo({ day: on }))
+                .children(own.more(format.count(rest))),
+          );
       };
 
-      /** What a day has of each kind. Events are known as such without a title. */
-      const groupsOf = (on: CalendarDate, all: ReadonlyArray<DayEntries>) =>
-        pipe(
-          EntryKind.literals,
-          Array.flatMap((each) => Array.filter(all, (one) => one.day === on && one.kind === each)),
-          Array.map((one) => {
-            const rest = one.count - one.entries.length;
-            return h.div
-              .key(one.kind)
-              .children(
-                one.kind !== "Event" && h.p.class("faint small").children(own.kinds[one.kind]),
-                h.ul
-                  .class("calendar-list")
-                  .children(
-                    ...Array.map(one.entries, (entry, index) => h.li.key(`${index}`).children(entryOf(on)(entry))),
-                  ),
-                rest > 0 &&
-                  h.p
-                    .class("small")
-                    .children(
-                      h.a
-                        .attr("href", linkTo({ view: "day", day: on, kind: one.kind }))
-                        .children(own.more(format.count(rest))),
-                    ),
-              );
-          }),
-        );
-
-      const grid = (all: ReadonlyArray<DayEntries>) => {
-        const days = Array.makeBy(daysUntil(from, to) + 1, (index) => addDays(from, index));
-        return h.table.class("calendar").children(
+      const first = startOfWeek(from, firstWeekday);
+      const weeks = Math.ceil((daysUntil(first, to) + 1) / 7);
+      const month = () =>
+        h.table.class("calendar-month").children(
           h.thead(
             h.tr(
-              ...Array.map(Array.take(days, 7), (on) =>
-                h.th.key(on).attr("scope", "col").children(format.weekday(on, "short")),
-              ),
+              ...Array.makeBy(7, (index) => {
+                const on = addDays(first, index);
+                return h.th.key(on).attr("scope", "col").children(format.weekday(on, "short"));
+              }),
             ),
           ),
           h.tbody(
-            ...Array.map(Array.chunksOf(days, 7), (week) =>
-              h.tr.key(Array.headNonEmpty(week)).children(
-                ...Array.map(week, (on) => {
-                  const groups = groupsOf(on, all);
-                  return h.td
-                    .key(on)
-                    .attrs({
-                      "aria-current": on === today ? "date" : undefined,
-                      "data-empty": groups.length === 0 ? "" : undefined,
-                      "data-beyond": view === "month" && addMonths(on, 0, 1) !== addMonths(day, 0, 1) ? "" : undefined,
-                    })
-                    .children(
-                      h.a
-                        .class("calendar-day")
-                        .attrs({ href: linkTo({ view: "day", day: on }), "aria-label": format.day(on) })
-                        .children(`${dayOfMonth(on)}`),
-                      ...groups,
-                    );
+            ...Array.makeBy(weeks, (week) =>
+              h.tr.key(`${week}`).children(
+                ...Array.makeBy(7, (index) => {
+                  const on = addDays(first, 7 * week + index);
+                  return monthOf(on) === monthOf(day) ? cell(on) : h.td.key(on).class("calendar-beyond");
                 }),
               ),
             ),
           ),
         );
-      };
 
-      const title = {
-        month: () => format.month(day),
-        week: () => format.period({ start: from, end: addDays(to, 1) }),
-        day: () => `${format.weekday(day, "long")}, ${format.day(day)}`,
-      }[view]();
+      const choice = Part(
+        h,
+        { title: own.kind },
+        h.ul.class("stack stack-s").children(
+          ...Array.map(offeredTo(visit), (kind) => {
+            const isShown = Array.contains(kinds, kind);
+            return h.li
+              .key(kind)
+              .class("row-apart")
+              .children(
+                Check(h, {
+                  label: own.kinds[kind],
+                  about: kind === "automatic" ? own.foretold(format.count(foretold)) : undefined,
+                  isChecked: isShown,
+                  // Something is always shown.
+                  isOff: isShown && kinds.length === 1,
+                  onToggle: (next) => Message.Ticked({ kind, isShown: next }),
+                }),
+                h.span.class("calendar-mark").attrs({ "data-kind": kind, "aria-hidden": "true" }),
+              );
+          }),
+        ),
+      );
 
+      const title = view === "week" ? format.span({ from, until: to }) : format.month(day);
       return Page(h, {
-        props: { title: texts.titles.Calendar },
+        props: { title, headTitle: texts.titles.Calendar },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: texts.titles.NewEvent, href: linkTo({ edit: "new" }) }),
+            Head(h, {
+              title: page.title(h.h1.attr("aria-live", "polite")),
+              actions: [
+                h.nav
+                  .class("row calendar-steps")
+                  .attr("aria-label", title)
+                  .children(
+                    LinkIconButton(h, { icon: "left", label: own.before, href: linkTo({ day: moved(view, day, -1) }) }),
+                    LinkButton(h, {
+                      label: own.today,
+                      href: StaffRoute.Calendar.href({ search: Struct.omit(shown, ["day"]) }),
+                    }),
+                    LinkIconButton(h, { icon: "right", label: own.after, href: linkTo({ day: moved(view, day, 1) }) }),
+                  ),
+                Opening(h, {
+                  props: { label: texts.titles.NewEvent, href: linkTo({ edit: "new" }), look: "side", icon: "add" },
+                }),
+              ],
+            }),
             Views(
               h,
               own.shows,
@@ -283,96 +245,17 @@ export const Calendar = Html.component({
                 isCurrent: each === view,
               })),
             ),
-            h.div.class("row-apart").children(
-              h.h2.attr("aria-live", "polite").children(title),
-              h.nav
-                .class("row")
-                .attr("aria-label", title)
-                .children(
-                  LinkIconButton(h, {
-                    icon: "left",
-                    label: own.before,
-                    href: linkTo({ day: moved(view, day, -1) }),
-                  }),
-                  LinkButton(h, {
-                    label: own.today,
-                    href: StaffRoute.Calendar.href({ search: Struct.omit(shown, ["day"]) }),
-                  }),
-                  LinkIconButton(h, {
-                    icon: "right",
-                    label: own.after,
-                    href: linkTo({ day: moved(view, day, 1) }),
-                  }),
-                ),
+            EventForm(h, { props: { route } }),
+            ...Array.map(
+              results,
+              ({ kind, result }) =>
+                AsyncResult.isFailure(result) && h.div.key(kind).children(Loaded(h, words, result, () => h.div())),
             ),
-            Filter(
-              h,
-              FilterChoice({
-                label: own.kind,
-                name: "kind",
-                value: kind,
-                options: pipe(
-                  EntryKind.literals,
-                  Array.filter((each) => needsOfEntry[each] === "any" || visit.may(needsOfEntry[each])),
-                  Array.map((each) => ({ value: each, label: own.kinds[each] })),
-                ),
-              }),
-            ),
-            AsyncResult.isFailure(h.queries.event) && Loaded(h, words, h.queries.event, () => h.div()),
-            Editing(h, edit, Option.toArray(AsyncResult.value(h.queries.event)), {
-              adding: {
-                title: texts.titles.NewEvent,
-                form: () =>
-                  AddForm(h, {
-                    props: {
-                      subject: null,
-                      initial: {
-                        title: "",
-                        text: "",
-                        startsOn: day,
-                        endsOn: day,
-                        startsAt: null,
-                        endsAt: null,
-                        repeats: null,
-                        until: null,
-                      },
-                    },
-                    onEmit: { Sent: () => Message.Saved() },
-                    view: (form) => inputs(Fields.of(h, words, form)),
-                  }),
-              },
-              changing: {
-                title: own.edit,
-                form: (event) =>
-                  h.div.class("stack").children(
-                    EditForm(h, {
-                      props: { subject: event.id, initial: filled(event) },
-                      onEmit: { Sent: () => Message.Saved() },
-                      view: (form) => inputs(Fields.of(h, words, form)),
-                    }),
-                    RemoveButton(h, {
-                      props: {
-                        subject: { id: event.id, back: StaffRoute.Calendar.href({ search: behind(h.props.route) }) },
-                        label: common.remove,
-                        look: "text",
-                        doubt: { question: own.question(event.title), consequence: own.consequence },
-                      },
-                    }),
-                  ),
-              },
-            }),
-            Loaded(h, words, h.queries.days, (all) =>
-              view !== "day"
-                ? grid(all)
-                : h.div
-                    .class("stack")
-                    .children(
-                      ...groupsOf(day, all),
-                      Array.isReadonlyArrayEmpty(all) && h.p.class("empty").children(own.nothing),
-                    ),
-            ),
+            view === "week"
+              ? CalendarWeek(h, { props: { route, from, kinds, all } })
+              : Beside(h, [DayPart(h, reads, all, day, formOf), choice], h.div.class("calendar").children(month())),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListDays.layer, GetEvent.layer, AddEvent.layer, EditEvent.layer, RemoveEvent.layer]));
+  .pipe(Component.provide([ListDays.layer]));

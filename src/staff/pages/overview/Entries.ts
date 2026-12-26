@@ -89,11 +89,12 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
   });
 };
 
+/** Whether it should have been done. */
+export const isLate = ({ openedAt, today }: Wording, due: Due): boolean =>
+  due._tag === "Day" ? due.day < today : DateTime.isLessThan(due.at, openedAt);
+
 /** Until when, in red once that is over. */
-export const DueText = <M>(h: Html.H<M>, words: Wording, due: Due) => {
-  const [isLate, text] =
-    due._tag === "Day"
-      ? [due.day < words.today, Day(h, words, due.day)]
-      : [DateTime.isLessThan(due.at, words.openedAt), Moment(h, words, due.at)];
-  return h.span.class(isLate && "late").children(text);
-};
+export const DueText = <M>(h: Html.H<M>, words: Wording, due: Due) =>
+  h.span
+    .class(isLate(words, due) && "late")
+    .children(due._tag === "Day" ? Day(h, words, due.day) : Moment(h, words, due.at));

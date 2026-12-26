@@ -349,6 +349,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       endsAt: "10:45",
       repeats: "weekly",
       until: null,
+      serverId: null,
+      publish: null,
     }),
   });
   yield* staff.planning.addNote({

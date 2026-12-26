@@ -546,6 +546,28 @@ export const maintenance = Effect.fn("Network.maintenance")(function* (reader: R
   }));
 });
 
+/** For staff, the work that customers read of and that is planned between two moments. What was called off before it began takes no time. */
+export const plannedWork = Effect.fn("Network.plannedWork")(function* ({
+  from: begin,
+  until,
+}: {
+  readonly from: DateTime.Utc;
+  readonly until: DateTime.Utc;
+}) {
+  const { read } = yield* Database;
+  return yield* read.query.networkIssues.findMany({
+    columns: { id: true, title: true, startsAt: true, endsAt: true },
+    where: {
+      kind: "maintenance",
+      status: { isNotNull: true },
+      startsAt: { lt: until },
+      OR: [{ endsAt: { gt: begin } }, { endsAt: { isNull: true }, startsAt: { gte: begin } }],
+      RAW: ({ endsAt, startsAt }) => sql`${endsAt} is distinct from ${startsAt}`,
+    },
+    orderBy: { startsAt: "asc", id: "asc" },
+  });
+});
+
 /** What was told of a server in the last days, and what is still wrong with it. */
 const lately = (now: DateTime.Utc) => ({
   columns: { kind: true, startsAt: true, endsAt: true, status: true } as const,

@@ -103,6 +103,8 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   title: [{ en: "Web hosting" }, "Web hosting"],
   token: ["8zJ0c1Yx5sQvT2mKp7Lh"],
   until: ["2026-12-20"],
+  // The example of an event comes again, and what is published takes place once.
+  publish: [null],
   usedMegabytes: [312.5],
   value: ["kim@example.com"],
   version: ["0.1.0"],

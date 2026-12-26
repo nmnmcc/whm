@@ -7,7 +7,7 @@ import { AffiliateFilter } from "#domain/Affiliates";
 import { BankEntryFilter } from "#domain/BankEntries";
 import { BillableFilter } from "#domain/Billables";
 import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
-import { EntryKind } from "#domain/Calendar";
+import { CalendarKind } from "#domain/Calendar";
 import { CalendarDate, Month } from "#domain/CalendarDate";
 import { CampaignStage, MailState, ReaderKind, ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
@@ -165,7 +165,7 @@ const resending = { do: Schema.optionalKey(Schema.Literal("resend")) };
 const dispatching = { do: Schema.optionalKey(Schema.Literal("send")) };
 
 /** How much the calendar shows at once. */
-export const CalendarView = Schema.Literals(["month", "week", "day"]);
+export const CalendarView = Schema.Literals(["month", "week"]);
 export type CalendarView = typeof CalendarView.Type;
 
 /** What of the details of a customer is changed by itself. */
@@ -998,8 +998,9 @@ export const StaffRoute = Route.union({
   Calendar: Route.make("/admin/calendar", {
     search: {
       view: Schema.optionalKey(CalendarView),
+      /** The day whose month or week it is, and that stands beside the month. */
       day: Schema.optionalKey(CalendarDate),
-      kind: Schema.optionalKey(EntryKind),
+      kinds: Schema.optionalKey(Schema.Array(CalendarKind)),
       edit: editing(CalendarEventId),
     },
   }),

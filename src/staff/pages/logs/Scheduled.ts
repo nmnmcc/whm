@@ -26,6 +26,18 @@ export const taskName = (
 ): string =>
   task === "remind" && dueOn !== null && dueOn < day ? logs.daily.plan.overdueNotice : vocabulary.scheduledTask[task];
 
+/** What a record is called for which something is done. */
+export const subjectName = (words: Wording, texts: StaffTexts, subject: DailySubject): string => {
+  const { plan } = texts.logs.daily;
+  return DailySubject.match(subject, {
+    Customer: ({ customer }) => (customer.name === "" ? words.messages.common.erased : customer.name),
+    Invoice: ({ invoice }) => plan.invoice(invoice.number ?? ""),
+    Order: ({ order }) => plan.order(order.number),
+    Service: ({ service }) => serviceTitle(words, texts, service),
+    Domain: ({ name }) => words.format.host(name),
+  });
+};
+
 /** How many of the things that an invoice will be for are named. */
 const named = 2;
 
@@ -52,13 +64,7 @@ export const objectName = (
       format.day(dueOn),
     );
   }
-  return DailySubject.match(subject, {
-    Customer: ({ customer }) => (customer.name === "" ? words.messages.common.erased : customer.name),
-    Invoice: ({ invoice }) => plan.invoice(invoice.number ?? ""),
-    Order: ({ order }) => plan.order(order.number),
-    Service: ({ service }) => serviceTitle(words, texts, service),
-    Domain: ({ name }) => format.host(name),
-  });
+  return subjectName(words, texts, subject);
 };
 
 /** Its page, for whoever may open that. */

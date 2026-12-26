@@ -1,0 +1,135 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0fc6140b-be9d-4867-8786-47d02fc91b4a",
+  "prevIds": [
+    "2a5aac3c-005b-4763-a59f-bde184320ccc",
+    "114dac30-430b-4567-9993-ad3df049bcf6",
+    "0ec710fa-4b59-4bd5-970d-cc9a81d9c91e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "calendar_events",
+        "server_id"
+      ],
+      "writes": [
+        "s|col|public.calendar_events.server_id",
+        "n|col|public.calendar_events.server_id",
+        "e|col|public.calendar_events.server_id"
+      ],
+      "reads": [
+        "n|tbl|public.calendar_events",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "calendar_events",
+        "calendar_events_server_id_index"
+      ],
+      "writes": [
+        "s|idx|public.calendar_events_server_id_index",
+        "n|idx|public.calendar_events_server_id_index",
+        "e|idx|public.calendar_events_server_id_index",
+        "n|rel|public.calendar_events_server_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.calendar_events",
+        "n|sch|public",
+        "n|col|public.calendar_events.server_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "calendar_events"
+      ],
+      "writes": [
+        "s|fk|public.calendar_events.calendar_events_server_id_servers_id_fkey",
+        "n|fk|public.calendar_events.calendar_events_server_id_servers_id_fkey",
+        "e|fk|public.calendar_events.calendar_events_server_id_servers_id_fkey",
+        "n|con|public.calendar_events.calendar_events_server_id_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.calendar_events",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.calendar_events.server_id",
+        "n|col|public.servers.id",
+        "e|uniqueness|public.servers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calendar_events",
+        "name": "server_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calendar_events",
+        "name": "calendar_events_server_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "server_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calendar_events",
+        "name": "calendar_events_server_id_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

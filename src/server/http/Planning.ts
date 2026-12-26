@@ -2,6 +2,7 @@ import { Array, Effect, Result } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
+import type { CalendarEventInput } from "#domain/Calendar";
 import { needsOfView, type ViewedList } from "#domain/SavedViews";
 import { type Assigning, needsOfHanding } from "#domain/Workbench";
 
@@ -30,6 +31,10 @@ const maySee = (list: ViewedList) => {
   return needs === "any" ? permitted() : permitted(needs);
 };
 
+/** Makes sure that somebody may tell customers of an event, if they want to. */
+const mayPublish = ({ publish }: Pick<CalendarEventInput, "publish">) =>
+  publish === null ? Effect.void : permitted("content.change");
+
 export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
   handlers.handleAll({
     todos: ({ query }) => inquiry(Todos.list(query)),
@@ -42,8 +47,10 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
     removeTodo: ({ params }) => operation(Todos.remove(params.id)),
     calendar: ({ query }) => inquiry(Calendar.days(query)),
     event: ({ params }) => inquiry(Calendar.event(params.id)),
-    addEvent: ({ payload }) => operation(Calendar.add(payload)),
-    editEvent: ({ params, payload }) => operation(Calendar.edit(params.id, payload)),
+    addEvent: ({ payload }) => Effect.andThen(mayPublish(payload), operation(Calendar.add(payload))),
+    editEvent: ({ params, payload }) =>
+      Effect.andThen(mayPublish(payload), operation(Calendar.edit(params.id, payload))),
+    moveEvent: ({ params, payload }) => operation(Calendar.move(params.id, payload)),
     removeEvent: ({ params }) => operation(Calendar.remove(params.id)),
     assignees: ({ query }) => inquiry(Colleagues.able(query.kind ?? "Todo")),
     queue: ({ query }) => inquiry(Workbench.list(query)),

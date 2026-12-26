@@ -1,6 +1,6 @@
 /** What the daily work will do for single records in the days ahead, and how staff put some of it off or leave it out. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, HashMap, HashSet, Number, Option, Order, pipe, String, Struct } from "effect";
+import { Array, Effect, HashMap, HashSet, Number, Option, Order, pipe, Record, String, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import {
@@ -207,6 +207,28 @@ const unlessPaid = Effect.fnUntraced(function* (
   };
 });
 
+/** What some tasks are expected to do the next times, and the invoice that each is done about. */
+const expected = Effect.fnUntraced(function* (tasks: ReadonlyArray<ScheduledTask>, many: number) {
+  // Whether an invoice is charged before decides about much of the rest.
+  const foreseen = yield* Daily.ahead(Array.dedupe([...tasks, "charge" as const]), many);
+  const invoiceOf = yield* invoicesOf(Array.map(foreseen, Struct.get("subject")));
+  const isExpected = yield* unlessPaid(foreseen, invoiceOf);
+  return { all: Array.filter(foreseen, (one) => Array.contains(tasks, one.task) && isExpected(one)), invoiceOf };
+});
+
+/** For how many records each task will do something each of the next times, and for which if it is one. */
+export const byDay = Effect.fn("DailySchedule.byDay")(function* (many: number) {
+  const { all } = yield* expected(ScheduledTask.literals, many);
+  const groups = Record.values(Array.groupBy(all, ({ day, task }): string => `${day} ${task}`));
+  const nameOfSubject = yield* DailyHistory.named(
+    Array.flatMap(groups, (group) => (group.length === 1 ? [Array.headNonEmpty(group).subject] : [])),
+  );
+  return Array.map(groups, (group) => {
+    const { at, day, subject, task } = Array.headNonEmpty(group);
+    return { at, day, task, count: group.length, subject: Option.getOrNull(nameOfSubject(subject)) };
+  });
+});
+
 /** What the daily work will do for single records the next times, by the rules and the records as they are now. */
 export const list = Effect.fn("DailySchedule.list")(function* ({
   before,
@@ -216,10 +238,10 @@ export const list = Effect.fn("DailySchedule.list")(function* ({
   task,
 }: ScheduleFilter) {
   const { read } = yield* Database;
-  const tasks = task === undefined ? ScheduledTask.literals : Array.dedupe([task, "charge" as const]);
-  const foreseen = yield* Daily.ahead(tasks, days ?? usualDays);
-  const invoiceOf = yield* invoicesOf(Array.map(foreseen, Struct.get("subject")));
-  const isExpected = yield* unlessPaid(foreseen, invoiceOf);
+  const { all: foreseen, invoiceOf } = yield* expected(
+    task === undefined ? ScheduledTask.literals : [task],
+    days ?? usualDays,
+  );
   const nameOfSubject = yield* DailyHistory.named(Array.map(foreseen, Struct.get("subject")));
   const members =
     groupId === undefined
@@ -232,7 +254,7 @@ export const list = Effect.fn("DailySchedule.list")(function* ({
         );
   const isWanted = says(search);
   const wanted = pipe(
-    Array.filter(foreseen, (one) => (task === undefined || one.task === task) && isExpected(one)),
+    foreseen,
     Array.flatMap((one): ReadonlyArray<Named> =>
       Option.match(nameOfSubject(one.subject), {
         onNone: () => [],

@@ -277,6 +277,11 @@ const build = (reader: Reader) => {
     /** A day without its year, where many stand beside each other. */
     dayInShort: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...utc }).format(midnight(day)),
+    /** The same with the day of the week, where the year is known. */
+    dayAndWeekday: (day: CalendarDate.CalendarDate): string =>
+      new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", ...utc }).format(
+        midnight(day),
+      ),
     /** The name of the month that a day is in, without the year, such as for the end of a card. */
     monthOfYear: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(midnight(day)),

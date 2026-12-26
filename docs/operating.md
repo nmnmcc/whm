@@ -327,11 +327,29 @@ ask for, and what [another program](api.md) saves, which makes a version as well
 
 The other pages of **Workbench** are for the staff themselves. Everyone who can sign in as staff has them:
 
-- **Calendar** shows a month, a week or a day: the events that you write down, the [to-dos](#to-dos) with a day, and the services, add-ons
-  and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
-  with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
-  shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
+- **[Calendar](#calendar)** has the events that you write down, and what else happens or has to be done on a day.
 - **[Notes](#notes)** are what you write down for yourself, for a role or for everyone.
+
+### Calendar
+
+**Workbench → Calendar** shows a month or a week. Beside the month stands everything that the chosen day has. What is
+shown is up to you, by the ticks beside it:
+
+- **Events** that the staff write down, and [planned work](content.md#network-status) at the servers.
+- **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day. Invoices that are late are not
+  there, as they are in the queue by customer.
+- **Automatic tasks**: what the [daily work](#the-daily-work) has done on a day, and what it will do in the next 14 days. That is
+  told by what is known now, so it changes as customers pay and order.
+- **Renewals and expiry** of services and domains. They are only there once you tick them, and only for who may see services.
+
+An **event** takes a day or several, with times or without, and can come again from every day to every year. What begins on the 31st
+begins on the last day of a shorter month. The times are on the clocks of the operator, and all staff see and change the same
+events. In a week you drag an event to another day or time, and can take that back for a moment. One that comes again is changed
+in its form, with all of its repetitions.
+
+An event at a server can be **published under "Network status"**, if you may change issues. It is planned work from then on: customers
+read of it, get a mail if you say so, and it is changed on its page under **Operations → Network issues**. In the calendar it stays where it
+was.
 
 ### Notes
 
