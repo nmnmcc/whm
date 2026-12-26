@@ -314,6 +314,13 @@ export const activity: Messages["activity"] = (format) => ({
   MailboxChanged: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} alterada`,
   MailboxRemoved: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} excluída`,
   SiteForwardsChanged: ({ service }) => `Encaminhamentos de e-mail do serviço ${service} alterados`,
+  SiteBackupOrdered: ({ service }) => `Backup do serviço ${service} solicitado`,
+  SiteBackupFailed: ({ service }) => `Falha no backup do serviço ${service}`,
+  SiteRestoreOrdered: ({ madeAt, service }) =>
+    `Restauração do serviço ${service} a partir do backup de ${format.moment(madeAt)} solicitada`,
+  SiteRestored: ({ madeAt, service }) => `Serviço ${service} restaurado a partir do backup de ${format.moment(madeAt)}`,
+  SiteRestoreFailed: ({ madeAt, service }) =>
+    `Falha ao restaurar o serviço ${service} a partir do backup de ${format.moment(madeAt)}`,
   UnmatchedMailChanged: ({ service }) =>
     `Destino dos e-mails para endereços desconhecidos do serviço ${service} alterado`,
   ServiceActed: ({ service, action }) =>

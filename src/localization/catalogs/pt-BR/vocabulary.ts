@@ -40,7 +40,7 @@ export const vocabulary: Messages["vocabulary"] = {
   contactPermission: {
     services: "Serviços",
     "services.change": "Serviços: plano e cancelamento",
-    "services.access": "Serviços: painel de controle, senhas, caixas de e-mail",
+    "services.access": "Serviços: painel de controle, senhas, caixas de e-mail, backups",
     domains: "Domínios",
     "domains.change": "Domínios: servidores de nomes, bloqueio, renovação",
     "domains.transfer": "Domínios: titular, código de transferência, exclusão",

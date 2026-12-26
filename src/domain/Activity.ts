@@ -39,6 +39,7 @@ import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
+import { BackupTime } from "./SiteBackups.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
 import { Term } from "./Terms.ts";
@@ -327,6 +328,11 @@ export const Activity = Schema.TaggedUnion({
   MailboxRemoved: { ...Service, address: Text },
   /** Other addresses of the domain of a service are forwarded at its panel. */
   SiteForwardsChanged: Service,
+  SiteBackupOrdered: Service,
+  SiteBackupFailed: Service,
+  SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
+  SiteRestored: { ...Service, madeAt: BackupTime },
+  SiteRestoreFailed: { ...Service, madeAt: BackupTime },
   /** Something else becomes of mail to an address of the domain of a service that nobody has. */
   UnmatchedMailChanged: Service,
   CancellationRequested: { ...Service, endsOn: CalendarDate },

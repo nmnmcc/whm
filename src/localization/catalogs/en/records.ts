@@ -241,6 +241,13 @@ export const activity: Messages["activity"] = (format) => ({
   MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
   MailboxRemoved: ({ service, address }) => `Deleted the mailbox ${address} of service ${service}`,
   SiteForwardsChanged: ({ service }) => `Changed the forwarded addresses of service ${service}`,
+  SiteBackupOrdered: ({ service }) => `Ordered a backup of service ${service}`,
+  SiteBackupFailed: ({ service }) => `Backup of service ${service} failed`,
+  SiteRestoreOrdered: ({ madeAt, service }) =>
+    `Ordered service ${service} to be restored from the backup of ${format.moment(madeAt)}`,
+  SiteRestored: ({ madeAt, service }) => `Restored service ${service} from the backup of ${format.moment(madeAt)}`,
+  SiteRestoreFailed: ({ madeAt, service }) =>
+    `Service ${service} was not restored from the backup of ${format.moment(madeAt)}`,
   UnmatchedMailChanged: ({ service }) => `Changed what becomes of mail to unknown addresses of service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({

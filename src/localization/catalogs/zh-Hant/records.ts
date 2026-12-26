@@ -286,6 +286,11 @@ export const activity: Messages["activity"] = (format) => ({
   MailboxChanged: ({ service, address }) => `變更服務 ${service} 的郵件信箱 ${address}`,
   MailboxRemoved: ({ service, address }) => `刪除服務 ${service} 的郵件信箱 ${address}`,
   SiteForwardsChanged: ({ service }) => `變更服務 ${service} 的郵件轉寄`,
+  SiteBackupOrdered: ({ service }) => `開始備份服務 ${service}`,
+  SiteBackupFailed: ({ service }) => `服務 ${service} 備份失敗`,
+  SiteRestoreOrdered: ({ madeAt, service }) => `開始從 ${format.moment(madeAt)}的備份還原服務 ${service}`,
+  SiteRestored: ({ madeAt, service }) => `已從 ${format.moment(madeAt)}的備份還原服務 ${service}`,
+  SiteRestoreFailed: ({ madeAt, service }) => `從 ${format.moment(madeAt)}的備份還原服務 ${service} 失敗`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
   ServiceActed: ({ service, action }) =>
     ({

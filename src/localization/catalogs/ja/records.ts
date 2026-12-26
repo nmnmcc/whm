@@ -291,6 +291,13 @@ export const activity: Messages["activity"] = (format) => ({
   MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,
   MailboxRemoved: ({ service, address }) => `サービス ${service} のメールボックス ${address} を削除`,
   SiteForwardsChanged: ({ service }) => `サービス ${service} のメール転送を変更`,
+  SiteBackupOrdered: ({ service }) => `サービス ${service} のバックアップを指示`,
+  SiteBackupFailed: ({ service }) => `サービス ${service} のバックアップに失敗`,
+  SiteRestoreOrdered: ({ madeAt, service }) =>
+    `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元するよう指示`,
+  SiteRestored: ({ madeAt, service }) => `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元`,
+  SiteRestoreFailed: ({ madeAt, service }) =>
+    `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   ServiceActed: ({ service, action }) =>
     ({

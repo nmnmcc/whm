@@ -50,6 +50,7 @@ import * as Registration from "./Registration.ts";
 import * as SavedViews from "./SavedViews.ts";
 import * as Sendings from "./Sendings.ts";
 import * as Services from "./Services.ts";
+import * as SiteBackups from "./SiteBackups.ts";
 import * as Staff from "./Staff.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
@@ -330,6 +331,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Departures.leaveOnTime, "No colleague has left whose time has come");
     yield* everyMinute(Automation.run, "The planned work was not done");
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");
+    yield* everyMoment(SiteBackups.run, "Nothing went on at the backups of services");
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
     yield* everyMinute(Digests.order, "Nobody was told of what was gathered for them");

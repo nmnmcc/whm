@@ -3,7 +3,7 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import type { Effect, Option, Redacted, Schema } from "effect";
+import type { DateTime, Effect, Option, Redacted, Schema } from "effect";
 
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
@@ -12,6 +12,7 @@ import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { PanelPackage } from "#domain/Packages";
 import type { Fingerprint } from "#domain/Servers";
 import type { Usage } from "#domain/Services";
+import type { BackupPart, SiteBackup } from "#domain/SiteBackups";
 import type { Mailbox, MailboxEdit, NewMailbox, SiteForward, SiteForwardsChange, Unmatched } from "#domain/SiteMail";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
@@ -133,6 +134,28 @@ export interface PanelMail {
   readonly setUnmatched: (account: Held, unmatched: Unmatched) => Effect.Effect<void, ModuleError>;
 }
 
+/** The backups of accounts, those that the panel makes by itself among them. */
+export interface PanelBackups {
+  /** What comes back with every restoration, as the panel does not bring back the rest without it. */
+  readonly always: ReadonlyArray<BackupPart>;
+  /** Those that something can be brought back from, in any order, and how many the panel keeps, as far as it tells. */
+  readonly all: (
+    account: Held,
+  ) => Effect.Effect<{ readonly backups: ReadonlyArray<SiteBackup>; readonly most: number | null }, ModuleError>;
+  /**
+   * Has the panel make one. It may be among the others only after a while. If one is being made already, that is the
+   * one.
+   */
+  readonly make?: (account: Held) => Effect.Effect<void, ModuleError>;
+  /** Has the panel bring back parts of one. That may take a while as well. */
+  readonly restore: (account: Held, id: string, parts: ReadonlyArray<BackupPart>) => Effect.Effect<void, ModuleError>;
+  /** What has become of it, if it was asked for at some time. */
+  readonly restored: (account: Held, id: string, since: DateTime.Utc) => Effect.Effect<RestoreState, ModuleError>;
+}
+
+/** Whether a panel still brings something back, or what has become of that. */
+export type RestoreState = "running" | "done" | "failed";
+
 /** A panel, opened for accounts of one product. */
 export interface Panel {
   /**
@@ -158,6 +181,8 @@ export interface Panel {
   readonly newPassword?: (account: Account) => Effect.Effect<Redacted.Redacted, ModuleError>;
   /** The mail of the account. A panel offers all of it or nothing. */
   readonly mail?: PanelMail;
+  /** The backups of the account, if it can go back to one here. */
+  readonly backups?: PanelBackups;
   /**
    * What the account uses of its server. A product can have a price for it. So
    * traffic is what a counter of the panel shows, which grows until it begins

@@ -5,7 +5,7 @@
  * the region is not known, English follows the international conventions and
  * not those of one country.
  */
-import { Array, DateTime, Duration, Number, Option, Order, pipe, String } from "effect";
+import { Array, DateTime, Duration, Number, Option, Order, pipe, Predicate, String } from "effect";
 import punycode from "punycode/punycode.js";
 
 import * as Amount from "#domain/Amount";
@@ -286,6 +286,9 @@ const build = (reader: Reader) => {
     /** The days of a span, the last included. */
     span: ({ from, until }: Span): string => days.formatRange(midnight(from), midnight(until)),
     instant: (instant: DateTime.Utc): string => instants.format(DateTime.toEpochMillis(instant)),
+    /** A moment of which sometimes only the day is known. */
+    moment: (moment: CalendarDate.CalendarDate | DateTime.Utc): string =>
+      Predicate.isString(moment) ? days.format(midnight(moment)) : instants.format(DateTime.toEpochMillis(moment)),
     /** From one moment to another, with the day. */
     instants: ({ from, until }: { readonly from: DateTime.Utc; readonly until: DateTime.Utc }): string =>
       instants.formatRange(DateTime.toEpochMillis(from), DateTime.toEpochMillis(until)),

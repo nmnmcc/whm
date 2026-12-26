@@ -175,6 +175,31 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     }).pipe(Effect.scoped),
   );
 
+  it.effect("go back to a backup of a website, whose files and mail the panel always brings back", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      const inFront = page.locator("dialog[open]");
+      const main = page.locator("main");
+      const looksRight = looksRightOn(page, problems);
+      yield* go(page, "/sites/toechter.example/backups");
+      const each = main.getByRole("link", { name: /^Restore: /u });
+      yield* asked(() => each.first().waitFor());
+      assert.strictEqual(yield* asked(() => each.count()), 5);
+      yield* looksRight;
+      yield* asked(() => each.first().click());
+      yield* asked(() => inFront.getByText("Restored in any case: Files and Mail").waitFor());
+      yield* asked(() => inFront.getByRole("checkbox", { name: "Databases" }).check());
+      yield* looksRight;
+      yield* asked(() => inFront.getByRole("button", { name: "Restore" }).click());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => main.getByText(/^Being restored from the backup of /u).waitFor());
+      // Nothing else begins meanwhile.
+      yield* asked(() => each.first().waitFor({ state: "detached" }));
+      yield* asked(() => page.locator(".toasts .toast").first().waitFor({ state: "detached" }));
+      yield* looksRight;
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("read what is used, choose another plan, and cancel a website and keep it after all", () =>
     Effect.gen(function* () {
       const { page, problems } = yield* arriving(lena);

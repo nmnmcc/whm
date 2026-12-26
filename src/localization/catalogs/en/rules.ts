@@ -121,6 +121,7 @@ export const rule: Messages["rule"] = {
   payer_without_address: "Contact without an address",
   documents_too_many: "More than 500 invoices for one file",
   watched_too_many: "More than 50 watched domains",
+  backup_gives_way: "Replaced by the backup made before",
   text_places_wrong: "Placeholders in double braces differ from the original text",
   picture_too_large: "File larger than 1 MB",
   picture_unreadable: "File damaged or of the wrong type",

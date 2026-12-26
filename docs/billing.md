@@ -633,7 +633,7 @@ the plan, the next payment, and when the certificate and the domain end.
   is deleted with all its data.
 - **Once it is cancelled**, the page names its last day, and has **Withdraw cancellation** until then.
 
-Beside it are the mailboxes, the use of the last twelve months, the sign-in details and the plan, as far as [the
+Beside it are the mailboxes, [the backups](integrations.md#the-backups-of-a-website), the use of the last twelve months, the sign-in details and the plan, as far as [the
 panel](integrations.md) has something for them and a contact may see them. The use can be kept as a CSV file, day by day.
 
 ### The orders of a customer

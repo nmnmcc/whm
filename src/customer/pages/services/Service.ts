@@ -10,6 +10,7 @@ import { OwnServiceView } from "#domain/Services";
 
 import { Visit } from "../../Visit.ts";
 import { ServiceRoute } from "./Address.ts";
+import { Backups } from "./Backups.ts";
 import { Cancel } from "./Cancel.ts";
 import { Mailboxes } from "./Mailboxes.ts";
 import { Panel } from "./Panel.ts";
@@ -41,6 +42,7 @@ const Asked = Html.component({
     if (!Array.contains(partsOf(rightsOf(h.reads.visit, service), service), params.part)) return Missing(h, {});
     return {
       mail: () => Mailboxes(h, { props: { service, search } }),
+      backups: () => Backups(h, { props: { service, chosen: search.backup ?? null } }),
       usage: () => UsagePage(h, { props: { service, isLimiting: search.form === "limit" } }),
       access: () => Panel(h, { props }),
       plan: () => Plan(h, { props }),

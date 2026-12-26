@@ -113,6 +113,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   limit: [null, money],
   list: ["Move of a website"],
   merged: [["TCK-1", "TCK-2"]],
+  madeAt: ["2026-03-01", "2026-03-31T16:00:00.000Z"],
   minutes: [1, 105],
   name: ["Example"],
   network: ["203.0.113.0/24"],
