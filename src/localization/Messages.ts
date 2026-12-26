@@ -49,7 +49,7 @@ import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
 import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
-import type { FootPage, MailAction, TemplateName, Variable } from "#domain/Templates";
+import type { FootPage, MailAction, TemplateName } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
@@ -461,8 +461,6 @@ export interface MailWords {
   readonly title: Names<MessageName>;
   /** What a message says, in the same form in which an operator writes it. */
   readonly draft: Readonly<Record<TemplateName, Draft>>;
-  /** What each variable stands for. */
-  readonly variable: Names<Variable>;
   /** What the button says that leads to a page, in two or three words. */
   readonly action: Names<MailAction>;
   /** Without a name if it is not known. */

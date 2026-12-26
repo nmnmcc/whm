@@ -3,14 +3,13 @@
  * wsctl and those of the operator are the same to it. The result is plain text:
  * nothing in a template or in a fact is markup.
  */
-import { Array, Effect, Option, pipe, Record, Result, Schema, String } from "effect";
+import { Array, Effect, Option, pipe, Record, Result, String } from "effect";
 import Mustache from "mustache";
 
-import { FieldKey } from "#domain/CustomFields";
 import { Refused } from "#domain/Errors";
 import { Language } from "#domain/Language";
 import type { Draft, Drafts } from "#domain/Message";
-import { keyed, lists, type TemplateName, type Variable } from "#domain/Templates";
+import { isKnown, lists, type TemplateName, type Variable } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 
 /** What is said for each variable. For a list, that is what each of its entries says, and for fields what each says. */
@@ -35,24 +34,8 @@ export const fillBoth = ({ subject, body }: Draft, facts: Texts): Draft => ({
   body: pipe(fill(body, facts), String.replaceAll(/\r\n?/g, "\n"), String.replaceAll(/\n{3,}/g, "\n\n"), String.trim),
 });
 
-/** The title that a text gives itself in its first line, after "# ", if it does, and what comes below. */
-export const titled = (text: string): { readonly title: string | null; readonly body: string } => {
-  const [, title = null, body = text] = Option.getOrElse(String.match(/^\s*# +(\S.*)\n?([^]*)$/u)(text), () => []);
-  return { title, body };
-};
-
 const listed: Readonly<Record<string, ReadonlyArray<Variable>>> = lists;
 const entriesOf = (name: string): ReadonlyArray<Variable> => Option.getOrElse(Record.get(listed, name), () => []);
-const isKeyed = (name: string): boolean => Array.some(keyed, (variable) => variable === name);
-const isKey = Schema.is(FieldKey);
-
-/** Whether a template can name something: a variable, or a field of one that has them, such as `fields.origin`. */
-const isKnown = (name: string, variables: ReadonlyArray<string>): boolean => {
-  const [variable, key, ...rest] = String.split(name, ".");
-  return key === undefined
-    ? Array.contains(variables, name) && !isKeyed(name)
-    : isKeyed(variable) && Array.contains(variables, variable) && isKey(key) && Array.isReadonlyArrayEmpty(rest);
-};
 
 /**
  * What a template says that cannot be filled in. A section says its content

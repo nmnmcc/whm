@@ -2,10 +2,12 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Record, Schema, String, Struct } from "effect";
 
 import { Language } from "#domain/Language";
-import { ExpiryMessage, kinds } from "#domain/Message";
-import { facts, keyed, lists, TemplateName, Variable, variablesOf } from "#domain/Templates";
+import { ExpiryMessage, kinds, Purpose } from "#domain/Message";
+import { facts, keyed, lists, TemplateName, type Variable, variablesOf } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
+import { setup } from "#localization/catalogs/en/staff/setup";
 import { check, fill } from "#server/mail/Template";
+import { load } from "#staff/Texts";
 
 const all = Array.flatMap(Language.literals, (language) =>
   Array.map(TemplateName.literals, (name) => ({
@@ -17,7 +19,7 @@ const all = Array.flatMap(Language.literals, (language) =>
 );
 
 /** Facts that can be found again in a text. */
-const marks = Record.map(catalogs.en.mail.variable, (_, variable) => `<${variable}>`);
+const marks = Record.map(setup.mails.short, (_, variable) => `<${variable}>`);
 
 /** What a message knows that only words of the operator say. */
 const forOperators: Partial<Record<TemplateName, ReadonlyArray<Variable>>> = {
@@ -109,13 +111,26 @@ describe("The templates of mails", () => {
     }
   });
 
-  it("have a name for every message and an explanation for every variable", () => {
-    for (const language of Language.literals) {
-      const { title, variable } = catalogs[language].mail;
-      const names = Struct.keys(title);
-      assert.strictEqual(Array.dedupe(Array.map(names, (name) => title[name])).length, names.length, language);
-      const explained = Array.map(Variable.literals, (name) => variable[name]);
-      assert.strictEqual(Array.dedupe(explained).length, explained.length, language);
-    }
-  });
+  it.effect("have a name of its own for every message, and for all that a mail can say", () =>
+    Effect.forEach(
+      Language.literals,
+      (language) =>
+        Effect.gen(function* () {
+          const { title } = catalogs[language].mail;
+          const messages = Struct.keys(title);
+          assert.strictEqual(
+            Array.dedupe(Array.map(messages, (name) => title[name])).length,
+            messages.length,
+            language,
+          );
+          const { texts } = yield* Effect.promise(load[language]);
+          for (const purpose of Purpose.literals) {
+            const names = Array.map(variablesOf(purpose), (variable) => texts.setup.mails.short[variable]);
+            const twice = Array.filter(names, (name) => Array.countBy(names, (other) => other === name) > 1);
+            assert.deepStrictEqual(twice, [], `${language} ${purpose}`);
+          }
+        }),
+      { discard: true },
+    ),
+  );
 });

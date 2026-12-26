@@ -1,9 +1,10 @@
 /** The templates of the mails, in which operators replace the words of wsctl by their own. */
-import { Array, type Option, Record, Schema, Struct } from "effect";
+import { Array, type Option, Record, Schema, String, Struct } from "effect";
 
-import { ProductId, TemplateFileId, TemplateId, TemplateVersionId } from "./Ids.ts";
+import { FieldKey } from "./CustomFields.ts";
+import { EmailLogId, ProductId, TemplateFileId, TemplateId, TemplateVersionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { Draft, kinds, letsIn, type Purpose, Topic, TranslatedDraft, type WordedName } from "./Message.ts";
+import { Draft, kinds, letsIn, Purpose, Topic, TranslatedDraft, type WordedName } from "./Message.ts";
 import type { Permission } from "./Permission.ts";
 import { maxAttachments } from "./Support.ts";
 import { Email, Line } from "./Text.ts";
@@ -148,6 +149,17 @@ export type List = keyof typeof lists;
  */
 export const keyed = ["fields", "serviceFields"] as const satisfies ReadonlyArray<Variable>;
 export type Keyed = (typeof keyed)[number];
+
+const isKeyed = (name: string): boolean => Array.some(keyed, (variable) => variable === name);
+const isKey = Schema.is(FieldKey);
+
+/** Whether a template can name something: a variable, or a field of one that has them, such as `fields.origin`. */
+export const isKnown = (name: string, variables: ReadonlyArray<string>): boolean => {
+  const [variable, key, ...rest] = String.split(name, ".");
+  return key === undefined
+    ? Array.contains(variables, name) && !isKeyed(name)
+    : isKeyed(variable) && Array.contains(variables, variable) && isKey(key) && Array.isReadonlyArrayEmpty(rest);
+};
 
 /** The variables that are the address of a page. */
 export const pages = ["link", "opinion"] as const satisfies ReadonlyArray<Variable>;
@@ -571,6 +583,8 @@ export const TemplateView = Schema.Struct({
   drafts: Schema.Record(Language, Draft),
   /** What wsctl itself says in each language. */
   originals: Schema.Record(Language, Draft),
+  /** What the button says in each language that leads to the page of the mail, if there is one. */
+  buttons: Schema.NullOr(Schema.Record(Language, Schema.String)),
   ...equipment,
 });
 export type TemplateView = typeof TemplateView.Type;
@@ -600,11 +614,33 @@ export type TemplatesChange = typeof TemplatesChange.Type;
 
 /** Words to look at before they are used, and what they are for. */
 export const Attempt = Schema.Struct({
-  purpose: Schema.Literals([...TemplateName.literals, ...Topic.literals]),
+  purpose: Purpose,
   language: Language,
   draft: Draft,
+  /** The mail of the log whose facts they say. Without one the facts are made up. */
+  specimen: Schema.NullOr(EmailLogId),
 });
 export type Attempt = typeof Attempt.Type;
+
+/** A mail that went out, with whose facts other words can be tried. */
+export const Specimen = Schema.Struct({
+  id: EmailLogId,
+  /** The name of the customer who got it. */
+  customer: Schema.String,
+  subject: Schema.String,
+});
+export type Specimen = typeof Specimen.Type;
+
+/** Something that a mail can say. */
+export const Known = Schema.Struct({
+  /** As a template names it, such as `balance`, or `fields.origin` for a custom field of the customer. */
+  name: Schema.String,
+  /** What a custom field is called. */
+  label: Schema.NullOr(TranslatedLine),
+  /** What it is, which is blank if there is nothing to say. */
+  value: Schema.String,
+});
+export type Known = typeof Known.Type;
 
 /**
  * A template of the operator's own, for mails that staff write by hand. One

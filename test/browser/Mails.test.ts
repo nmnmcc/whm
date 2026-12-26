@@ -7,7 +7,7 @@ import { Language } from "#domain/Language";
 import { TemplateName } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 import { inquiry } from "#server/Operation";
-import * as Templates from "#server/Templates";
+import * as Previews from "#server/Previews";
 
 import * as World from "../support/world.ts";
 import { asked, browsers, obstacles, opened, visitor, wide } from "./person.ts";
@@ -30,7 +30,7 @@ layer(World.layer, { timeout: "3 minutes" })("Mails", (it) => {
               const language = Language.literals[index % Language.literals.length] ?? "en";
               const colorScheme = index % 2 === 0 ? "light" : "dark";
               const draft = catalogs[language].mail.draft[purpose];
-              const { html } = yield* inquiry(Templates.preview({ purpose, language, draft }));
+              const { html } = yield* inquiry(Previews.preview({ purpose, language, draft, specimen: null }));
               const page = yield* opened(yield* visitor(browser, { viewport: wide, colorScheme }));
               yield* asked(() => page.setContent(html));
               const problems = yield* TestClock.withLive(obstacles(page, "mail"));

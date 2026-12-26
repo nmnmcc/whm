@@ -8,11 +8,10 @@ import { Array, DateTime, Effect, Equal, Function, Option, Record, Schema, Strin
 import { NotFound } from "#domain/Errors";
 import type { TemplateId } from "#domain/Ids";
 import { Language } from "#domain/Language";
-import { type Draft, type Drafts, isAnswerable, kinds, letsIn, type MessageName, type Topic } from "#domain/Message";
-import { companyCountry } from "#domain/Settings";
+import { type Draft, type Drafts, kinds, letsIn, type MessageName, type Topic } from "#domain/Message";
 import { maxAttachments } from "#domain/Support";
 import {
-  type Attempt,
+  actionOf,
   type Beginning,
   countedDays,
   type Lately,
@@ -38,15 +37,8 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
-import { usualPages } from "./mail/Foot.ts";
-import { compose } from "./mail/Letter.ts";
-import * as Samples from "./mail/Samples.ts";
 import { check, checkAll, inUse } from "./mail/Template.ts";
-import { sendTrial, whoAsks } from "./mail/Trial.ts";
-import { outgoing } from "./MailAccounts.ts";
-import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
-import { Site } from "./Site.ts";
-import { wordingFor } from "./Wording.ts";
+import { asked, audit, first, known, officeWording } from "./Operation.ts";
 
 const { emailLogs, mailTemplates, templateFiles, templateVersions } = tables;
 
@@ -144,6 +136,10 @@ export const view = Effect.fn("Templates.view")(function* (message: TemplateName
     variables: variablesOf(message),
     drafts: Record.map(catalogs, (_, language) => inUse(message, drafts, language)),
     originals: Record.map(catalogs, (_, language) => originalOf(message, language)),
+    buttons: Option.match(actionOf(message), {
+      onNone: () => null,
+      onSome: (action) => Record.map(catalogs, ({ mail }) => mail.action[action]),
+    }),
     delivery,
     files: changed?.files ?? [],
   } satisfies TemplateView;
@@ -343,44 +339,6 @@ export const versions = Effect.fn("Templates.versions")(function* (template: Tem
     limit: shownVersions,
   });
   return Array.map(kept, ({ admin, ...version }): TemplateVersion => ({ ...version, admin: admin?.name ?? null }));
-});
-
-const attempt = Effect.fnUntraced(function* (
-  { draft, language, purpose }: Attempt,
-  reader: { readonly name: string; readonly timeZone: string | null },
-) {
-  const { settings } = yield* Office;
-  const { url } = yield* Site;
-  const variables = variablesOf(purpose);
-  yield* check(draft, variables);
-  const wording = wordingFor({ language, region: companyCountry(settings), timeZone: reader.timeZone }, settings);
-  return compose(
-    {
-      purpose,
-      draft,
-      facts: yield* Samples.facts(wording),
-      reader: reader.name,
-      ticket: Array.contains(variables, "ticket") ? Samples.ticketNumber : undefined,
-      isAnswerable: Array.contains(variables, "ticket") && isAnswerable(purpose),
-      foot: yield* usualPages({ isOwner: true, isCustomer: true }),
-    },
-    wording,
-    settings,
-    url,
-  ).rendition;
-});
-
-/** What words would look like, with made-up facts. */
-export const preview = Effect.fn("Templates.preview")(function* (words: Attempt) {
-  const { settings } = yield* Office;
-  const { messages } = wordingFor({ language: words.language, region: null, timeZone: null }, settings);
-  return yield* attempt(words, { name: messages.mail.sample.name, timeZone: null });
-});
-
-/** Sends words, with made-up facts, to the administrator who asks for that. */
-export const sendTest = Effect.fn("Templates.sendTest")(function* (words: Attempt) {
-  const admin = yield* whoAsks;
-  yield* sendTrial(yield* outgoing, admin, words.language, yield* attempt(words, admin));
 });
 
 /** The products that use a template of the operator's own. */

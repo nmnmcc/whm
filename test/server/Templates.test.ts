@@ -13,6 +13,7 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import type { Letter } from "#server/mail/Mailer";
 import { inquiry, operation } from "#server/Operation";
+import * as Previews from "#server/Previews";
 import * as Provisioning from "#server/Provisioning";
 import * as Templates from "#server/Templates";
 
@@ -32,7 +33,9 @@ const refusal = (subject: string, body: string) =>
 /** What a text about an invoice looks like. */
 const lookOf = (body: string) =>
   Effect.map(
-    inquiry(Templates.preview({ purpose: "Invoice", language: "en", draft: draft("{{invoice}}", body) })),
+    inquiry(
+      Previews.preview({ purpose: "Invoice", language: "en", specimen: null, draft: draft("{{invoice}}", body) }),
+    ),
     ({ text }) => text,
   );
 
@@ -217,7 +220,9 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
           const { drafts } = yield* view(name);
           yield* Effect.forEach(Language.literals, (language) =>
             Effect.gen(function* () {
-              const seen = yield* inquiry(Templates.preview({ purpose: name, language, draft: drafts[language] }));
+              const seen = yield* inquiry(
+                Previews.preview({ purpose: name, language, specimen: null, draft: drafts[language] }),
+              );
               const at = `${language} ${name}`;
               assert.notMatch(seen.subject + seen.text, /\{\{|\}\}|undefined|\[object/, at);
               assert.notMatch(seen.subject, /\n|^\s|\s$/, at);
@@ -227,8 +232,13 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
           );
         }),
       );
-      const words = { purpose: "Customer", language: "en", draft: draft("News", "{{invoice}}") } as const;
-      World.isWith(yield* Effect.flip(inquiry(Templates.preview(words))), { detail: "invoice" });
+      const words = {
+        purpose: "Customer",
+        language: "en",
+        specimen: null,
+        draft: draft("News", "{{invoice}}"),
+      } as const;
+      World.isWith(yield* Effect.flip(inquiry(Previews.preview(words))), { detail: "invoice" });
     }),
   );
 
@@ -236,9 +246,10 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
     Effect.gen(function* () {
       const { id } = yield* Post.addAdmin({ email: Email.make("grace@example.com") });
       const trial = inquiry(
-        Templates.sendTest({
+        Previews.sendTest({
           purpose: "TicketReplied",
           language: "pt-BR",
+          specimen: null,
           draft: draft("{{ticket}}", "{{greeting}}"),
         }),
       ).pipe(Effect.provideService(Actor, inPerson(id)));
