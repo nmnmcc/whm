@@ -19,13 +19,13 @@ export const SearchForm = <M>(
   }: {
     readonly name?: string | undefined;
     /** What the last search was narrowed down to. */
-    readonly narrowing?: Narrowing;
+    readonly narrowing?: Omit<Narrowing, "category">;
     /** What is wrong with the name, if it cannot be one. */
     readonly problem?: string | undefined;
   },
 ) => {
   const id = h.id("problem");
-  const kept = (part: keyof Narrowing, value: string | number | undefined) =>
+  const kept = (part: "extension" | "longest", value: string | number | undefined) =>
     value !== undefined && h.input.attrs({ type: "hidden", name: part, value: `${value}` });
   return h.form
     .attrs({
@@ -51,10 +51,10 @@ export const SearchForm = <M>(
           }),
         ),
         // It stays so when someone looks for another name.
-        kept("category", narrowing.category),
         kept("extension", narrowing.extension),
         kept("longest", narrowing.longest),
-        Button(h, { label: common.search, type: "submit", look: "main" }),
+        // It is the end of the line, and not what one comes to a page for.
+        Button(h, { label: common.search, type: "submit" }),
       ),
       problem !== undefined && h.p.id(id).class("group-problem").children(problem),
     );

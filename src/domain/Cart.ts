@@ -4,6 +4,7 @@ import { Array, Schema, Struct } from "effect";
 import { Choices } from "./Choice.ts";
 import { Answers } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
+import { mostListed } from "./DomainList.ts";
 import { DomainId, ProductId, ServiceId } from "./Ids.ts";
 import { NewPassword } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -110,13 +111,17 @@ interface Contents {
   readonly renewedServices?: ReadonlyArray<ServiceId>;
 }
 
-const sizeOf = ({ domains, products, renewals = [], renewedServices = [] }: Contents) =>
-  products.length + domains.length + renewals.length + renewedServices.length;
+/** How many other things there are than new domains, of which somebody may order a whole list. */
+const othersIn = ({ products, renewals = [], renewedServices = [] }: Contents) =>
+  products.length + renewals.length + renewedServices.length;
 
 /** What is ordered at once is something, not too much, and nothing twice. */
 export const isOrderable = [
-  Schema.makeFilter((cart: Contents) => sizeOf(cart) <= 50, expects("cart_small")),
-  Schema.makeFilter((cart: Contents) => sizeOf(cart) > 0, expects("cart_filled")),
+  Schema.makeFilter(
+    (cart: Contents) => cart.domains.length <= mostListed && othersIn(cart) <= 50,
+    expects("cart_small"),
+  ),
+  Schema.makeFilter((cart: Contents) => cart.domains.length + othersIn(cart) > 0, expects("cart_filled")),
   Schema.makeFilter(
     ({ domains, renewals = [], renewedServices = [] }: Contents) =>
       isUnique(Array.map(domains, Struct.get("name"))) &&

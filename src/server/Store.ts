@@ -9,7 +9,7 @@
  * see the prices of their group, and quotes are never kept.
  */
 import { and, inArray, sql } from "drizzle-orm";
-import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Struct } from "effect";
+import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
@@ -28,6 +28,7 @@ import {
   type DomainState,
   type FoundDomain,
   type FoundDomains,
+  type FoundSoFar,
   type ListedTaxes,
   type ListLook,
   type Look,
@@ -640,13 +641,11 @@ const counterFor = (visitor: Visitor) =>
 
 const uncertain = { status: "unknown", costs: null } as const;
 
-/** Looks whether a domain can be had, and the same name with other extensions. This asks the registrars. */
-export const findDomains = Effect.fn("Store.findDomains")(function* (
-  { wanted, ...narrowing }: Search,
-  visitor: Visitor,
-) {
+/** The names that a search is about, and what is on sale for whoever looks for them. */
+const searchFor = Effect.fnUntraced(function* ({ wanted, ...narrowing }: Search, visitor: Visitor) {
   yield* countSearch;
-  const { currency, domainOf, misfits, offered, settings } = yield* counterFor(visitor);
+  const counter = yield* counterFor(visitor);
+  const { offered, settings } = counter;
   /** Those that the operator puts first come in their order, and the others as they stand in the store. */
   const rankOf = (extension: Extension) =>
     Option.getOrElse(
@@ -666,6 +665,13 @@ export const findDomains = Effect.fn("Store.findDomains")(function* (
     Array.dedupe,
     Array.take(mostNames),
   );
+  return { counter, names };
+});
+
+/** Looks whether a domain can be had, and the same name with other extensions. This asks the registrars. */
+export const findDomains = Effect.fn("Store.findDomains")(function* (search: Search, visitor: Visitor) {
+  const { counter, names } = yield* searchFor(search, visitor);
+  const { currency, domainOf, misfits } = counter;
   // Nobody is asked about names that could not be registered here anyway.
   const answers = yield* Registration.check(Array.filter(names, (name) => !misfits(name)));
   const found = HashMap.fromIterable(Array.map(answers, (answer) => [answer.name, answer] as const));
@@ -678,6 +684,46 @@ export const findDomains = Effect.fn("Store.findDomains")(function* (
       ),
     ),
   } satisfies FoundDomains;
+});
+
+/** What becomes known of some names. All of them stand there at once, before anybody has answered. */
+const following = (
+  names: ReadonlyArray<HostName>,
+  { currency, domainOf }: Pick<Effect.Success<ReturnType<typeof counterFor>>, "currency" | "domainOf">,
+) => {
+  const domains = Array.map(names, (name) => domainOf(name, uncertain));
+  // Nobody is asked about names that could not be registered here anyway.
+  const awaited = Array.flatMap(domains, ({ extension, name, state }) =>
+    extension !== null && state === uncertain.status ? [name] : [],
+  );
+  return Stream.concat(
+    Stream.succeed<FoundSoFar>({ currency, domains, awaited }),
+    Registration.answers(awaited).pipe(
+      Stream.mapAccum(
+        () => awaited,
+        (before, answers): readonly [ReadonlyArray<HostName>, ReadonlyArray<FoundSoFar>] => {
+          const left = Array.difference(before, Array.map(answers, Struct.get("name")));
+          return [left, [{ currency, domains: Array.map(answers, (one) => domainOf(one.name, one)), awaited: left }]];
+        },
+      ),
+    ),
+  );
+};
+
+/** The same as it becomes known. */
+export const followDomains = Effect.fn("Store.followDomains")(function* (search: Search, visitor: Visitor) {
+  const { counter, names } = yield* searchFor(search, visitor);
+  return following(names, counter);
+});
+
+/** A list asks as much of the registries as many searches. */
+const lists: Limits.Limit = { limit: 20, window: "1 hour" };
+
+/** Looks whether the domains of a list can be had, as it becomes known. */
+export const followNames = Effect.fn("Store.followNames")(function* (names: ReadonlyArray<HostName>, visitor: Visitor) {
+  const { ip } = columns(yield* Actor);
+  yield* Limits.allow(["domain lists", Limits.visitorOf(ip)], lists);
+  return following(names, yield* counterFor(visitor));
 });
 
 /** What the registry says of a name with an extension that is on sale. This asks the registry. */

@@ -152,8 +152,9 @@ const stateOf = (name: HostName) =>
 /** Registries limit how often they are asked. */
 const politely = { concurrency: 4 };
 
-/** Whether names are free, as their registries say. */
-export const availability = (names: ReadonlyArray<HostName>) => Effect.forEach(names, stateOf, politely);
+/** Whether names are free, as soon as the registry of each says so. */
+export const availability = (names: ReadonlyArray<HostName>) =>
+  Stream.fromIterable(names).pipe(Stream.mapEffect(stateOf, { ...politely, unordered: true }));
 
 /** About how many names registries are asked for ideas that nobody has written. */
 const mostAsked = 20;

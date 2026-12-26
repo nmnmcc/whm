@@ -15,7 +15,7 @@ import { HostName } from "#domain/Text";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { canOrder, Finds } from "./Domains.ts";
-import { FindDomains, lookOf } from "./Queries.ts";
+import { FollowDomains, lookOf } from "./Queries.ts";
 
 const Message = UiSchema.TaggedEnum({
   Typed: { wanted: Schema.String },
@@ -35,11 +35,9 @@ export const Replacement = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     found: {
-      query: FindDomains,
+      query: FollowDomains,
       args: ({ model: { wanted }, reads: { visit } }) =>
-        Option.getOrUndefined(
-          Option.map(readWanted(wanted), (name) => ({ query: { ...lookOf(visit.reading), wanted: name } })),
-        ),
+        Option.getOrUndefined(Option.map(readWanted(wanted), (name) => ({ ...lookOf(visit.reading), wanted: name }))),
       debounce: "500 millis",
     },
   },
@@ -75,7 +73,6 @@ export const Replacement = Html.component({
         (AsyncResult.isSuccess(h.queries.found) || h.queries.found.waiting || AsyncResult.isFailure(h.queries.found)) &&
           Loaded(h, words, h.queries.found, (found) =>
             Finds(h, words, texts.store, found, {
-              isBrief: true,
               action: (one) =>
                 canOrder(one) &&
                 one.name !== name &&
@@ -94,4 +91,4 @@ export const Replacement = Html.component({
       );
     },
   })
-  .pipe(Component.provide(FindDomains.layer));
+  .pipe(Component.provide(FollowDomains.layer));
