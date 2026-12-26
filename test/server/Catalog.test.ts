@@ -745,7 +745,10 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
         minimumPayout: 5000,
         lateFee: { after: 5, fee: { _tag: "Fixed", amount: 200 }, minimum: 20 },
         commission: { _tag: "Share", rate: 10_000 },
+        projectRate: 4000,
+        creditSteps: [1, 1000, 1001],
       });
+      yield* operation(Writer.use((writer) => writer.update(tables.servers).set({ monthlyCost: Amount.make(3000) })));
       yield* operation(Currencies.makeStandard(jpy));
       assert.deepStrictEqual(
         Array.map(yield* inquiry(Currencies.list), ({ code, isDefault }) => [code, isDefault]),
@@ -760,8 +763,15 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
         minimumPayout: 7500,
         lateFee: { after: 5, fee: { _tag: "Fixed", amount: 300 }, minimum: 30 },
         commission: { _tag: "Share", rate: 10_000 },
+        projectRate: 6000,
+
+        creditSteps: [2, 1500, 1502],
       });
       const { read } = yield* Database;
+      assert.deepStrictEqual(
+        Array.map(yield* read.query.servers.findMany(), ({ monthlyCost }) => monthlyCost),
+        [cents(4500)],
+      );
       const euro = yield* known(read.query.currencies.findFirst({ where: { code: eur } }));
       assert.strictEqual(yield* Currencies.local(settings.minimumPayout, euro), 3750);
 

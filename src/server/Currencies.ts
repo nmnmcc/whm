@@ -8,11 +8,12 @@ import { Array, Effect, HashMap, Number, Option, Predicate, Struct } from "effec
 
 import * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
-import { type Cost, inCurrency, Markup } from "#domain/Costs";
+import { type Cost, inCurrency } from "#domain/Costs";
 import type { CurrencyEdit, CurrencyInput } from "#domain/Currencies";
 import { Refused } from "#domain/Errors";
 import { UnitPrice } from "#domain/Metering";
 import { convert, type Quoted } from "#domain/Money";
+import { chargeIn, inAnother, limitIn, markupIn } from "#domain/PricedRules";
 import * as Rate from "#domain/Rate";
 import type { CurrencyCode } from "#domain/Text";
 
@@ -23,6 +24,7 @@ import {
   currencies,
   prices,
   products,
+  servers,
   tldFees,
   tldPrices,
   tlds,
@@ -149,43 +151,14 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
       )
       .onConflictDoNothing();
   }
-  const perhaps = (amount: Amount.Amount | null) => (Predicate.isNull(amount) ? null : converted(amount));
-  const chargeIn = Charge.match({
-    Share: (share): Charge => share,
-    Fixed: (fixed): Charge => ({ ...fixed, amount: converted(fixed.amount) }),
-  });
-  const markupIn = Markup.match({
-    Share: (share): Markup => share,
-    Fixed: (fixed): Markup => ({ ...fixed, amount: converted(fixed.amount) }),
-  });
-  yield* Settings.change((settings) => ({
-    ...settings,
-    minimumPayout: converted(settings.minimumPayout),
-    creditMinimum: perhaps(settings.creditMinimum),
-    creditMaximum: perhaps(settings.creditMaximum),
-    creditLimit: perhaps(settings.creditLimit),
-    creditSteps: Array.map(settings.creditSteps, converted),
-    commission: chargeIn(settings.commission),
-    lateFee: Predicate.isNull(settings.lateFee)
-      ? null
-      : {
-          ...settings.lateFee,
-          fee: chargeIn(settings.lateFee.fee),
-          minimum: perhaps(settings.lateFee.minimum),
-        },
-    premiumDomains: Predicate.isNull(settings.premiumDomains)
-      ? null
-      : {
-          ranges: Array.map(settings.premiumDomains.ranges, ({ below, markup }) => ({
-            below: converted(below),
-            markup: markupIn(markup),
-          })),
-          beyond: markupIn(settings.premiumDomains.beyond),
-        },
-  }));
-  // A limit that comes to less than the smallest coin would be none.
-  const limitIn = (limit: Amount.Amount | null) =>
-    Predicate.isNull(limit) ? null : Amount.max(converted(limit), Amount.Amount.make(1));
+  yield* Settings.change((settings) => ({ ...settings, ...inAnother(settings, converted) }));
+  yield* writer
+    .update(servers)
+    .set({ monthlyCost: following(servers.monthlyCost, before, next) })
+    .where(isNotNull(servers.monthlyCost));
+  const limit = limitIn(converted);
+  const chargeOf = chargeIn(converted);
+  const markupOf = markupIn(converted);
   const limited = yield* writer
     .select({ gateway: ways.gateway, minimum: ways.minimum, maximum: ways.maximum })
     .from(ways)
@@ -196,7 +169,7 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
     ({ gateway, maximum, minimum }) =>
       writer
         .update(ways)
-        .set({ minimum: limitIn(minimum), maximum: limitIn(maximum) })
+        .set({ minimum: limit(minimum), maximum: limit(maximum) })
         .where(eq(ways.gateway, gateway)),
     { discard: true },
   );
@@ -210,7 +183,7 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
     ({ id, commission }) =>
       writer
         .update(affiliates)
-        .set({ commission: commission === null ? null : chargeIn(commission) })
+        .set({ commission: commission === null ? null : chargeOf(commission) })
         .where(eq(affiliates.id, id)),
     { discard: true },
   );
@@ -225,7 +198,7 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
       own?._tag === "Own"
         ? writer
             .update(products)
-            .set({ commission: { ...own, commission: chargeIn(own.commission) } })
+            .set({ commission: { ...own, commission: chargeOf(own.commission) } })
             .where(eq(products.id, id))
         : Effect.void,
     { discard: true },
@@ -241,8 +214,8 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
       writer
         .update(tlds)
         .set({
-          cost: perhaps(cost),
-          rule: Predicate.isNull(rule) ? null : { ...rule, markup: markupIn(rule.markup) },
+          cost: cost === null ? null : converted(cost),
+          rule: rule === null ? null : { ...rule, markup: markupOf(rule.markup) },
         })
         .where(eq(tlds.tld, tld)),
     { discard: true },
