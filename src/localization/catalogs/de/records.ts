@@ -351,6 +351,10 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Maschine des Dienstes ${service} neu gestartet`,
       reinstall: `Maschine des Dienstes ${service} neu installiert`,
     })[action],
+  PassGiven: ({ service, to, until }) =>
+    `Link zur Verwaltungsoberfläche von ${service} an ${to} gesendet, gültig bis ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `Zugang von ${to} zur Verwaltungsoberfläche von ${service} beendet`,
+  PassUsed: ({ by, service }) => `Mit dem Link für ${by} in der Verwaltungsoberfläche von ${service} angemeldet`,
   CancellationRequested: ({ endsOn, service }) => `Ende des Dienstes ${service} auf ${format.day(endsOn)} festgelegt`,
   CancellationDismissed: ({ service }) => `Kündigung des Dienstes ${service} zurückgenommen`,
   UsageLimitSet: ({ limit, service }) =>
@@ -631,6 +635,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "iCal-Adresse für den Kalender angelegt",
   CalendarUnshared: () => "iCal-Adresse des Kalenders widerrufen",
   ColleagueLeft: ({ name }) => `Administrationskonto ${name} gesperrt`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `Schließung der Seiten für ${format.instant(startsAt)} geplant`
+      : `Schließung der Seiten für ${format.instants({ from: startsAt, until: endsAt })} geplant`,
+  SiteClosingDropped: ({ startsAt }) => `Geplante Schließung der Seiten für ${format.instant(startsAt)} aufgehoben`,
+  SiteOpened: () => "Seiten für die Kundschaft geöffnet",
   ColleagueLeaving: ({ at, name }) => `Sperrung des Administrationskontos ${name} für ${format.instant(at)} geplant`,
   ColleagueStays: ({ name }) => `Geplante Sperrung des Administrationskontos ${name} aufgehoben`,
   ColleagueReturned: ({ name }) => `Administrationskonto ${name} entsperrt`,

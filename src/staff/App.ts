@@ -395,10 +395,8 @@ const Frame = Html.component({
               .children(
                 Icon(h, "warning"),
                 h.p(frame.closed),
-                Navigation.maySee(session, "Settings") &&
-                  h.a
-                    .attr("href", StaffRoute.Settings.href({ params: { section: "maintenance" } }))
-                    .children(texts.settings.section.maintenance),
+                Navigation.maySee(session, "SiteClosing") &&
+                  h.a.attr("href", StaffRoute.SiteClosing.href()).children(texts.titles.SiteClosing),
               ),
           Rights(h, {
             // Asking for a page takes no permission.

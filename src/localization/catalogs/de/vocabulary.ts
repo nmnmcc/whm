@@ -603,6 +603,7 @@ export const vocabulary: Messages["vocabulary"] = {
     contacts: "Kontakte einer Domain eintragen",
     idProtection: "Inhaberschutz einer Domain setzen",
     forwards: "E-Mail-Weiterleitung einer Domain beenden",
+    leads: "Domain auf eine Website weiterleiten",
     charge: "Rechnung abbuchen",
     book: "Meldung eines Zahlungsanbieters buchen",
     forget: "Zahlungsmittel beim Zahlungsanbieter löschen",

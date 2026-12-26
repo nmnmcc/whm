@@ -10,6 +10,7 @@ import { foreign } from "#components/Prose";
 import { RadioBoxes } from "#components/RadioBoxes";
 import type { Wording } from "#components/Words";
 import type { Question } from "#domain/CustomFields";
+import type { HostName } from "#domain/Text";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import type { Contents, Item } from "../../Basket.ts";
@@ -52,6 +53,32 @@ export const ItemPart = <M, Whole extends object>(
     : OrderPart(h, { title: name.text, lang: foreign(words, name), about: address }, ...inOrder).key(id);
 };
 
+/** What the registry of a domain asks before it is ordered, if it asks anything. */
+export const RegistryPart = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  order: Form.Cell<OrderWritten, Whole>,
+  priced: Priced,
+  name: HostName,
+) => {
+  const { asked: own } = words.messages.registry;
+  return Option.match(Option.all([domainIn(priced, name), Form.entryOf(Form.at(order, "domains"), name)]), {
+    onNone: () => [],
+    onSome: ([{ fields: asked }, domain]) =>
+      Array.isReadonlyArrayEmpty(asked)
+        ? []
+        : [
+            OrderPart(
+              h,
+              { title: own.forDomain(words.format.host(name)) },
+              h.p.class("faint").children(own.hint),
+              ...QuestionFields(h, words, fields, Form.at(domain, "questions"), asked),
+            ).key(name),
+          ],
+  });
+};
+
 export const OrderFields = <
   M,
   Whole extends object,
@@ -80,7 +107,7 @@ export const OrderFields = <
   },
 ) => {
   const { cart, checkout: own } = texts.store;
-  const { common, registry } = words.messages;
+  const { common } = words.messages;
   const way = Form.at(order, "way");
   return [
     ...Array.flatMap(contents.items, (item) =>
@@ -91,22 +118,7 @@ export const OrderFields = <
       ),
     ),
     domains,
-    ...Array.flatMap(contents.domains, ({ name }) =>
-      Option.match(Option.all([domainIn(priced, name), Form.entryOf(Form.at(order, "domains"), name)]), {
-        onNone: () => [],
-        onSome: ([{ fields: asked }, domain]) =>
-          Array.isReadonlyArrayEmpty(asked)
-            ? []
-            : [
-                OrderPart(
-                  h,
-                  { title: registry.asked.forDomain(words.format.host(name)) },
-                  h.p.class("faint").children(registry.asked.hint),
-                  ...QuestionFields(h, words, fields, Form.at(domain, "questions"), asked),
-                ).key(name),
-              ],
-      }),
-    ),
+    ...Array.flatMap(contents.domains, ({ name }) => RegistryPart(h, words, fields, order, priced, name)),
     OrderPart(
       h,
       { title: cart.code },

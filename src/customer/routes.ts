@@ -199,6 +199,8 @@ export const CustomerRoute = Route.union({
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
   /** Where a mail leads that has a link to the new password of a service. */
   ServicePassword: Route.make("/service-password/:token", { params: { token: Schema.String } }),
+  /** Where somebody gets into the control panel of a website of a customer who has sent them a link. */
+  GuestPanel: Route.make("/access/:token", { params: { token: Schema.String } }),
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
   /** Where the invitation into the account of somebody else leads. */
   Invitation: Route.make("/invitation/:token", {
@@ -271,6 +273,11 @@ export const CustomerRoute = Route.union({
   SitePart: Route.make("/sites/:domain/:part", {
     params: { domain: HostName, part: ServicePart },
     search: servicePart,
+  }),
+  /** Another domain for a website, beginning with the name that somebody looks for. */
+  NewSiteDomain: Route.make("/sites/:domain/domains/new", {
+    params: { domain: HostName },
+    search: { name: Schema.optionalKey(Schema.String) },
   }),
   Service: Route.make("/services/:id", { params: { id: ServiceId }, search: serviceDeeds }),
   ServicePart: Route.make("/services/:id/:part", {
@@ -410,6 +417,7 @@ const open: ReadonlyArray<Name> = [
   "RestoreEmail",
   "ChoosePassword",
   "ServicePassword",
+  "GuestPanel",
   "Invitation",
   "Enter",
   "Unsubscribe",

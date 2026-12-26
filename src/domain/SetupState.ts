@@ -18,6 +18,8 @@ export const SetupState = Schema.Struct({
   registrars: Names,
   authorities: Names,
   accessPoints: Names,
+  /** Whether customers find the pages closed. */
+  isClosed: Schema.Boolean,
   /** How many mailboxes are read, and how many accounts send. */
   mailboxes: Schema.Struct({ read: Schema.Int, sending: Schema.Int }),
   /** The services with which customers can sign in, and the programs in which they sign in from here, by name. */

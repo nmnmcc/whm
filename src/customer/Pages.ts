@@ -45,6 +45,9 @@ export const pages = {
   VerifyEmail: Component.lazy("VerifyEmail", () =>
     import("./pages/entrance/VerifyEmail.ts").then((file) => file.VerifyEmail),
   ),
+  GuestPanel: Component.lazy("GuestPanel", () =>
+    import("./pages/entrance/GuestPanel.ts").then((file) => file.GuestPanel),
+  ),
   ServicePassword: Component.lazy("ServicePassword", () =>
     import("./pages/entrance/ServicePassword.ts").then((file) => file.ServicePassword),
   ),
@@ -104,6 +107,9 @@ export const pages = {
   Quote: Component.lazy("Quote", () => import("./pages/billing/Quote.ts").then((file) => file.Quote)),
   Affiliate: Component.lazy("Affiliate", () => import("./pages/billing/Affiliate.ts").then((file) => file.Affiliate)),
   Tickets: Component.lazy("Tickets", () => import("./pages/support/Tickets.ts").then((file) => file.Tickets)),
+  NewSiteDomain: Component.lazy("NewSiteDomain", () =>
+    import("./pages/services/NewSiteDomain.ts").then((file) => file.NewSiteDomain),
+  ),
   NewTicket: Component.lazy("NewTicket", () => import("./pages/support/NewTicket.ts").then((file) => file.NewTicket)),
   Ticket: Component.lazy("Ticket", () => import("./pages/support/Ticket.ts").then((file) => file.Ticket)),
   Help: Component.lazy("Help", () => import("./pages/content/Help.ts").then((file) => file.Help)),
@@ -163,6 +169,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     RestoreEmail: (route) => pages.RestoreEmail(h, of(route)),
     ChoosePassword: (route) => pages.ChoosePassword(h, of(route)),
     VerifyEmail: (route) => pages.VerifyEmail(h, of(route)),
+    GuestPanel: (route) => pages.GuestPanel(h, of(route)),
     ServicePassword: (route) => pages.ServicePassword(h, of(route)),
     Invitation: (route) => pages.Invitation(h, of(route)),
     Enter: (route) => pages.Enter(h, of(route)),
@@ -181,6 +188,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Services: (route) => pages.Products(h, of(route)),
     Site: (route) => pages.Service(h, of(route)),
     SitePart: (route) => pages.Service(h, of(route)),
+    NewSiteDomain: (route) => pages.NewSiteDomain(h, of(route)),
     Service: (route) => pages.Service(h, of(route)),
     ServicePart: (route) => pages.Service(h, of(route)),
     Orders: (route) => pages.Orders(h, of(route)),

@@ -76,10 +76,10 @@ export const currentValues = (
           Roles: number(state.staff.roles),
           ApiKeys: number(state.staff.keys),
         }),
-    maintenance: rules.maintenance ? now.closed : now.open,
 
     look: together(rules.brandColor, own.look.corners[rules.brandCorners]),
     SitePages: now.parts(format.count(Array.filter(rules.startParts, ({ isShown }) => isShown).length)),
+    SiteClosing: state.isClosed ? now.closed : now.open,
     OwnWords: number(state.ownWords),
     documents: own.documents.paper[rules.documentPaper],
     web: together(

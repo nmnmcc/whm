@@ -88,10 +88,7 @@ group("A description", () => {
       refusal({ ...invoice, seller: { ...invoice.seller, contact: { ...invoice.seller.contact, phone: "" } } }),
       "einvoice_seller_contact",
     );
-    assert.strictEqual(
-      refusal({ ...invoice, payment: { means: "transfer", account: "", bic: "" } }),
-      "einvoice_payment",
-    );
+    assert.strictEqual(refusal({ ...invoice, payment: { means: "transfer", account: null } }), "einvoice_payment");
     const peppol = sample("peppol", "invoice");
     assert.strictEqual(refusal({ ...peppol, buyer: { ...peppol.buyer, peppolId: null } }), "einvoice_buyer_peppol");
     assert.strictEqual(refusal({ ...peppol, seller: { ...peppol.seller, peppolId: null } }), "einvoice_seller_peppol");

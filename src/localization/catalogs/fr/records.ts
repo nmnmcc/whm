@@ -354,6 +354,10 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Redémarrage de la machine du service ${service}`,
       reinstall: `Réinstallation de la machine du service ${service}`,
     })[action],
+  PassGiven: ({ service, to, until }) =>
+    `Envoi à ${to} d’un lien vers le panneau de contrôle de ${service}, valable jusqu’au ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `Fin de l’accès de ${to} au panneau de contrôle de ${service}`,
+  PassUsed: ({ by, service }) => `Connexion au panneau de contrôle de ${service} avec le lien destiné à ${by}`,
   CancellationRequested: ({ endsOn, service }) => `Fin du service ${service} fixée au ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `Annulation de la résiliation du service ${service}`,
   UsageLimitSet: ({ limit, service }) =>
@@ -642,6 +646,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "Création de l’adresse iCal du calendrier",
   CalendarUnshared: () => "Révocation de l’adresse iCal du calendrier",
   ColleagueLeft: ({ name }) => `Blocage du compte d’administration ${name}`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `Fermeture des pages planifiée à partir du ${format.instant(startsAt)}`
+      : `Fermeture des pages planifiée : ${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `Fermeture des pages prévue le ${format.instant(startsAt)} annulée`,
+  SiteOpened: () => "Pages ouvertes aux clients",
   ColleagueLeaving: ({ at, name }) => `Blocage du compte d’administration ${name} prévu le ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Annulation du blocage prévu du compte d’administration ${name}`,
   ColleagueReturned: ({ name }) => `Déblocage du compte d’administration ${name}`,

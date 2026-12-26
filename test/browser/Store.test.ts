@@ -8,7 +8,7 @@ import { lena, staffEmail } from "#demo/Sample";
 
 import { edKey } from "../support/keys.ts";
 import { Installation, path } from "./installation.ts";
-import { asked, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
+import { asked, brokenWords, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
 import { at, affiliateOf, checkOut, fillCart, looks, send, services } from "./walk.ts";
 
 /** What a domain says and has to say that somebody has elsewhere. The installation has none, so it is played. */
@@ -543,6 +543,29 @@ layer(services, {
       yield* asked(() => page.getByRole("cell", { name: "€13.20", exact: true }).waitFor());
       yield* asked(() => page.goto(at("/")));
       yield* asked(() => page.getByRole("cell", { name: "€13.20", exact: true }).waitFor());
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep the words of the list of products whole on a tablet, in languages with longer ones as well", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      yield* Effect.forEach(["en", "de", "fr"], (locale) =>
+        Effect.gen(function* () {
+          const page = yield* opened(yield* visitor(browser, { baseURL: url, locale, viewport: wide }));
+          yield* asked(() => page.goto(at("/")));
+          const list = page.locator("main .scroll-broad");
+          yield* Effect.forEach([1024, 820, 700, 620], (width) =>
+            Effect.gen(function* () {
+              yield* asked(() => page.setViewportSize({ width, height: 900 }));
+              yield* settled(page);
+              assert.deepStrictEqual(yield* brokenWords(page), [], `${locale} at ${width}`);
+              const beyond = yield* asked(() => list.evaluate((all) => all.scrollWidth - all.clientWidth));
+              assert.strictEqual(beyond, 0, `the list fits in ${locale} at ${width}`);
+            }),
+          );
+        }),
+      );
     }).pipe(Effect.scoped),
   );
 

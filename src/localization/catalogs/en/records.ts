@@ -277,6 +277,10 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Restarted the machine of service ${service}`,
       reinstall: `Reinstalled the machine of service ${service}`,
     })[action],
+  PassGiven: ({ service, to, until }) =>
+    `Sent ${to} a link to the control panel of ${service}, valid until ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `Ended the access of ${to} to the control panel of ${service}`,
+  PassUsed: ({ by, service }) => `Signed in to the control panel of ${service} with the link for ${by}`,
   CancellationRequested: ({ endsOn, service }) => `Set the end of service ${service} to ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `Withdrew the cancellation of service ${service}`,
   UsageLimitSet: ({ limit, service }) =>
@@ -546,6 +550,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "Made an iCal address for the calendar",
   CalendarUnshared: () => "Revoked the iCal address of the calendar",
   ColleagueLeft: ({ name }) => `Locked the account of ${name}`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `Planned to close the pages from ${format.instant(startsAt)}`
+      : `Planned to close the pages: ${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `Cancelled the closing of the pages planned for ${format.instant(startsAt)}`,
+  SiteOpened: () => "Opened the pages for customers",
   ColleagueLeaving: ({ at, name }) => `Planned to lock the account of ${name} on ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Called off locking the account of ${name}`,
   ColleagueReturned: ({ name }) => `Unlocked the account of ${name}`,

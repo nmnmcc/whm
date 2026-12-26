@@ -47,7 +47,7 @@ import * as Search from "./database/Search.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { first, known, Office } from "./Operation.ts";
-import { abilitiesOf } from "./plugins/Registry.ts";
+import { abilitiesOf, registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
 import { standing } from "./Promotions.ts";
 import * as Reach from "./Reach.ts";
@@ -690,6 +690,12 @@ export const extrasAt = (registrar: RegistrarName | null, { fees }: Pick<Offered
       return Predicate.isNull(price) || !canHave(abilities, extra) ? [] : [{ extra, price }];
     }),
   );
+
+/** Whether a registrar can send whoever visits a domain on to another address. */
+export const redirectsAt = (registrar: RegistrarName | null) =>
+  Predicate.isNull(registrar)
+    ? Effect.succeed(false)
+    : Effect.map(registrarOf(registrar), ({ nature }) => Array.contains(nature.recordKinds, "Redirect"));
 
 /** The line for an extra of a domain during a period. */
 export const extraLine = Effect.fnUntraced(function* (

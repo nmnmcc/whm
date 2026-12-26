@@ -267,6 +267,9 @@ catalogs:
     effect:
       specifier: ^4.2.2
       version: 4.2.2
+    fontkit:
+      specifier: ^3.1.1
+      version: 3.1.1
     imapflow:
       specifier: ^2.15.1
       version: 2.15.1
@@ -465,6 +468,9 @@ importers:
       effect:
         specifier: 'catalog:'
         version: 4.2.2
+      fontkit:
+        specifier: 'catalog:'
+        version: 3.1.1
       imapflow:
         specifier: 'catalog:'
         version: 2.15.1

@@ -22,7 +22,7 @@ import {
 import { Refused } from "#domain/Errors";
 import type { CorrectionId, InvoiceId } from "#domain/Ids";
 import { areaOf } from "#domain/Places";
-import type { Settings } from "#domain/Settings";
+import { companyAccount, type Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 import { printedText, shownText } from "#localization/Shown";
 import { shown } from "#localization/Sums";
@@ -51,7 +51,7 @@ const placed = (where: Whereabouts) => {
   return postalOf({ ...address, area: areaOf(address, placeOf(address.country)) });
 };
 
-const sellerOf = (settings: Settings): SellerSource => ({
+export const sellerOf = (settings: Settings): SellerSource => ({
   name: settings.companyName,
   taxId: settings.companyTaxId,
   registration: settings.companyRegistration,
@@ -130,7 +130,7 @@ const described = Effect.fnUntraced(function* (
     purchaseOrder: invoice.purchaseOrder,
     seller: sellerOf(settings),
     buyer: buyerOf(payer, customer.email, customer.receiving),
-    payment: { means, account: settings.bankAccount, bic: settings.bankCode },
+    payment: { means, account: companyAccount(settings) },
     policy,
     taxName: wording.translate(policy.tax1.name),
     untaxed: { category: settings.untaxedCategory, reason: wording.translate(settings.untaxedReason) },

@@ -36,6 +36,7 @@ import {
   MeterId,
   NetworkIssueId,
   OrderId,
+  PassId,
   PayMethodId,
   PayableId,
   PriceChangeId,
@@ -225,6 +226,8 @@ export const Message = Schema.TaggedUnion({
   DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
   ServicePassword: { serviceId: ServiceId, until: Schema.DateTimeUtc, link: Link },
+  /** A customer lets whoever reads the mails of an address into the panel of a website for a while. */
+  PassGiven: { passId: PassId, link: Link },
   /** What programs for mail have to be told, for whoever gets a new mailbox. */
   MailboxSettings: { serviceId: ServiceId, address: Schema.String },
   ServiceSuspended: { serviceId: ServiceId },
@@ -525,6 +528,7 @@ const mails = {
   DebitNoteIssued: ["invoice", "billing"],
   ServiceWelcome: ["product", "services"],
   ServicePassword: ["product", "services"],
+  PassGiven: ["product", "services"],
   MailboxSettings: ["product", "services"],
   ServiceSuspended: ["product", "services"],
   ServiceUnsuspended: ["product", "services"],

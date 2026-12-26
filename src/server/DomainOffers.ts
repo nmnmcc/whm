@@ -6,7 +6,6 @@ import { and, eq } from "drizzle-orm";
 import { Array, Effect, Equal, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import { mayStill } from "#domain/ContactRights";
 import { type DomainOfferInput, type DomainTerms, offeredFor, type OfferedDomain } from "#domain/DomainOffers";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, DomainId, UserId } from "#domain/Ids";
@@ -16,6 +15,7 @@ import { LiveDomainStatus } from "#domain/Vocabulary";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
+import { ofGivers, standing } from "./Givers.ts";
 import * as Holdings from "./Holdings.ts";
 import { mail, mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -29,47 +29,24 @@ const { domainOffers } = tables;
 const byAccount: Limits.Limit = { limit: 20, window: "1 hour" };
 const toAddress: Limits.Limit = { limit: 10, window: "1 day" };
 
-/** An offer with the domain, whose it is, and who is in that account. */
-const details = {
-  domain: {
-    with: {
-      customer: {
-        columns: { currency: true, name: true, ownerId: true },
-        with: { contacts: { columns: { grants: true, rights: true, userId: true } } },
-      },
-    },
-  },
-} as const;
-
-/**
- * Those of the open offers that stand: whoever made them could do so still. A member who has left, was removed or may
- * no more give domains away offers none, so that nobody gets one by an address that they named before.
- */
-const standing = Effect.fnUntraced(function* (where: { readonly domainId: DomainId } | { readonly email: Email }) {
+/** Those of the open offers that stand: whoever made them could do so still. */
+const open = Effect.fnUntraced(function* (where: { readonly domainId: DomainId } | { readonly email: Email }) {
   const { read } = yield* Database;
-  const { now, today } = yield* Office;
-  const open = yield* read.query.domainOffers.findMany({
+  const { today } = yield* Office;
+  const stands = yield* standing("domains.transfer");
+  const found = yield* read.query.domainOffers.findMany({
     where: { ...where, until: { gte: today }, domain: { status: { in: [...LiveDomainStatus.literals] } } },
-    with: details,
+    with: { domain: { with: { customer: ofGivers } } },
     orderBy: { until: "asc", domainId: "asc" },
   });
-  return Array.filter(
-    open,
-    ({ domain: { customer, name }, offererId }) =>
-      customer.ownerId === offererId ||
-      Array.some(
-        customer.contacts,
-        (member) =>
-          member.userId === offererId &&
-          mayStill(member, "domains.transfer", now, today) &&
-          (member.rights?.website ?? name) === name,
-      ),
+  return Array.filter(found, ({ domain: { customer, name }, offererId }) =>
+    stands({ customer, giverId: offererId, name }),
   );
 });
 
 /** To whom a domain is offered now, if to anybody. */
 export const ofDomain = Effect.fn("DomainOffers.ofDomain")(function* (id: DomainId) {
-  const [offer] = yield* standing({ domainId: id });
+  const [offer] = yield* open({ domainId: id });
   return offer === undefined ? null : Struct.pick(offer, ["email", "until"]);
 });
 
@@ -125,7 +102,7 @@ export const withdraw = Effect.fn("DomainOffers.withdraw")(function* (id: Domain
 const toPerson = Effect.fnUntraced(function* (userId: UserId) {
   const { read } = yield* Database;
   const { email, ...person } = yield* asked(read.query.users.findFirst({ where: { id: userId }, ...Logins.proof }));
-  return Logins.isProven(person) ? yield* standing({ email }) : [];
+  return Logins.isProven(person) ? yield* open({ email }) : [];
 });
 type Offered = Effect.Success<ReturnType<typeof toPerson>>[number]["domain"];
 

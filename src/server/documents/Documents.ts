@@ -24,7 +24,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Printed } from "#domain/CustomFields";
 import type { Period } from "#domain/Cycle";
 import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
-import type { Description, Syntax } from "#domain/Electronic";
+import { type Description, isIban, type Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
 import type {
   CorrectionId,
@@ -36,10 +36,11 @@ import type {
   TransactionId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { paperLogoOf } from "#domain/Look";
+import { type LookFile, paperLogoOf } from "#domain/Look";
 import { plainOf } from "#domain/Markdown";
 import type { Party } from "#domain/Party";
-import { companyCountry, type Settings } from "#domain/Settings";
+import type { ShownDocument } from "#domain/Preview";
+import { companyAccount, companyCountry, type Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
 import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
@@ -86,13 +87,17 @@ const papers = { A4: "A4", Letter: "LETTER" } as const;
 /** Lines under each other, without those that say nothing. */
 const under = (...lines: ReadonlyArray<string>) => Array.join(Array.filter(lines, String.isNonEmpty), "\n");
 
+/** An IBAN as it is written on paper. */
+const inFours = (iban: string): string =>
+  Array.join(Array.map(Array.chunksOf(Array.fromIterable(iban), 4), Array.join("")), " ");
+
 /** Everything of a document that depends only on who writes to whom, and on whether money is to come. */
 const letterhead = Effect.fnUntraced(function* ({
+  awaited = null,
   buyer,
-  isOwed = false,
   language,
   seller,
-  settings: { companyEmail, documentFooter, documentHeader, documentPaper, payTo },
+  settings,
   wording: { format, messages, translate },
 }: {
   readonly settings: Settings;
@@ -100,10 +105,11 @@ const letterhead = Effect.fnUntraced(function* ({
   readonly seller: Party;
   readonly language: Language;
   readonly wording: Wording;
-  /** Whether something is still to be paid. Otherwise nobody needs to know where the money goes. */
-  readonly isOwed?: boolean;
+  /** What a transfer is to name, if something is still to be paid. Otherwise nobody needs to know where the money goes. */
+  readonly awaited?: { readonly reference: string } | null;
 }) {
   const { url } = yield* Site.Site;
+  const { companyEmail, companyRegistration, documentFooter, documentHeader, documentPaper } = settings;
   // The country is told to those who are in another one.
   const isAbroad = buyer.country !== seller.country;
   const written = (party: Party, names: ReadonlyArray<string>) => ({
@@ -118,7 +124,7 @@ const letterhead = Effect.fnUntraced(function* ({
   const { addressed } = document;
   const { company, name } = buyer;
   const sender = written(seller, [seller.name]);
-  const account = translate(payTo);
+  const account = settings.documentsNameAccount && awaited !== null ? companyAccount(settings) : null;
   return {
     language,
     paper:
@@ -137,8 +143,21 @@ const letterhead = Effect.fnUntraced(function* ({
     foot: Array.filter(
       [
         under(sender.name, ...sender.lines),
-        under(seller.taxId === "" ? "" : taxIdLine(seller, messages), companyEmail ?? "", translate(documentFooter)),
-        isOwed && account !== "" ? under(document.payTo, account) : "",
+        under(
+          seller.taxId === "" ? "" : taxIdLine(seller, messages),
+          companyRegistration === "" ? "" : document.field(document.register, companyRegistration),
+          companyEmail ?? "",
+          translate(documentFooter),
+        ),
+        account === null
+          ? ""
+          : under(
+              document.payTo,
+              account.name,
+              isIban(account.id) ? inFours(account.id) : account.id,
+              account.bic === "" ? "" : document.field("BIC", account.bic),
+              awaited === null || awaited.reference === "" ? "" : document.field(document.reference, awaited.reference),
+            ),
       ],
       String.isNonEmpty,
     ),
@@ -161,25 +180,27 @@ const pointsOf = (millimetres: number): number => (millimetres / 25.4) * 72;
 /** In millimetres. A higher logo is made narrower, so that the address below it stays in the window of the envelope. */
 const highestLogo = 25;
 
+/** The room that the logo of the operator takes. */
+export const roomFor = ({ height, width: wide }: LookFile, { documentLogoWidth }: Settings) => {
+  const width = Math.min(documentLogoWidth, (highestLogo * wide) / height);
+  return { width: pointsOf(width), height: pointsOf((width * height) / wide) };
+};
+
 /** The logo of the operator. */
 const stationery = Effect.gen(function* () {
   const { settings } = yield* Office;
   const file = paperLogoOf(settings);
   if (file === null) return { logo: null };
   const { content, type } = yield* Effect.orDie(Look.content(file.id));
-  const picture = yield* Stream.mkUint8Array(content);
-  const width = Math.min(settings.documentLogoWidth, (highestLogo * file.width) / file.height);
-  return {
-    logo: {
-      picture: `data:image/${type};base64,${Base64.encode(picture)}`,
-      width: pointsOf(width),
-      height: pointsOf((width * file.height) / file.width),
-    },
-  };
+  const picture = `data:image/${type};base64,${Base64.encode(yield* Stream.mkUint8Array(content))}`;
+  return { logo: { picture, ...roomFor(file, settings) } };
 });
 
 /** A name as a file can have it. */
 const fileName = String.replace(/[^\p{L}\p{M}\p{N}._]+/gu, "-");
+
+/** The name of a file of print. */
+export const printName = (name: string): string => `${fileName(name)}.pdf`;
 
 /** Prints sheets into one file, which carries the e-invoice of a document that is a Factur-X. */
 const printed = Effect.fnUntraced(function* (
@@ -189,7 +210,7 @@ const printed = Effect.fnUntraced(function* (
 ) {
   const printer = yield* Printer;
   return {
-    name: `${fileName(name)}.pdf`,
+    name: printName(name),
     type: "application/pdf",
     content: yield* printer.print({
       stationery: yield* stationery,
@@ -200,7 +221,7 @@ const printed = Effect.fnUntraced(function* (
 });
 
 /** The name that the operator wants for the file of a document. */
-const nameOf = (
+export const nameOf = (
   { companyName, documentFileName }: Settings,
   { day, number, title }: Pick<Sheet, "day" | "number" | "title">,
 ) => fill(documentFileName, { title, number, date: day, company: companyName });
@@ -261,7 +282,7 @@ const suppliedDuring = (
 };
 
 /** An invoice in the language that it is written in. Customers do not see what has no number yet. */
-const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceId, customerId?: CustomerId) {
+export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { allocations, corrections, customer, electronic, items, replaces, ...invoice } = yield* asked(
@@ -339,7 +360,14 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
   ];
   const left = Array.findLast(sums, ({ isTotal }) => isTotal);
   const sheet = {
-    ...(yield* letterhead({ buyer, seller, language, settings, wording, isOwed: status === "unpaid" })),
+    ...(yield* letterhead({
+      buyer,
+      seller,
+      language,
+      settings,
+      wording,
+      awaited: status === "unpaid" ? { reference: number } : null,
+    })),
     day: invoice.issuedOn,
     title,
     number,
@@ -475,34 +503,41 @@ export const invoicesPdf = Effect.fn("Documents.invoicesPdf")(function* (wanted:
   return yield* together(wanted, yield* officeWording);
 });
 
-/** A made-up invoice, on which staff see how their documents look. */
-export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: Language) {
+/** A made-up document, on which staff see how theirs look before they have any. */
+export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: ShownDocument["_tag"]) {
   const { settings, today } = yield* Office;
+  const { language } = settings;
   const wording = wordingFor({ language, region: companyCountry(settings), timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
   const { customer, product } = messages.mail.sample;
   const currency = yield* standard;
-  const { invoice } = yield* facts(wording);
+  const { invoice: number } = yield* facts(wording);
   const total = Amount.Amount.make(20 * 10 ** currency.decimals);
   const price = format.money({ amount: total, currency });
-  return yield* publish(null, {
+  const title = {
+    Invoice: document.invoice,
+    Quote: document.quote,
+    CreditNote: messages.vocabulary.documentKind.credit_note,
+  }[kind];
+  const isInvoice = kind === "Invoice";
+  return {
     ...(yield* letterhead({
       buyer: { name: customer, company: "", taxId: "", country: companyCountry(settings), address: [] },
       seller: Issuing.sellerOf(settings),
       language,
       settings,
       wording,
-      isOwed: true,
+      awaited: isInvoice ? { reference: number } : null,
     })),
     day: today,
-    title: document.invoice,
-    number: invoice,
-    heading: headed(messages, document.invoice, invoice),
-    mark: document.field(document.balance, price),
+    title,
+    number,
+    heading: headed(messages, title, number),
+    mark: isInvoice ? document.field(document.balance, price) : "",
     facts: [
-      { label: document.invoicedOn, value: format.day(today) },
-      { label: document.dueOn, value: format.day(CalendarDate.addDays(today, 14)) },
+      { label: document.issuedOn, value: format.day(today) },
+      ...(isInvoice ? [{ label: document.dueOn, value: format.day(CalendarDate.addDays(today, 14)) }] : []),
       { label: document.currency, value: currency.code },
     ],
     subject: "",
@@ -522,11 +557,14 @@ export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: L
     acceptAt: "",
     signing: null,
     talk: [],
-  });
+  } satisfies Sheet;
 });
 
 /** A credit note or debit note, in the language of the invoice that it corrects. */
-const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: CorrectionId, customerId?: CustomerId) {
+export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (
+  id: CorrectionId,
+  customerId?: CustomerId,
+) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { added, credited, invoice, ...correction } = yield* asked(
@@ -566,7 +604,14 @@ const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: Co
   );
   const left = Array.last(settled);
   const sheet = {
-    ...(yield* letterhead({ buyer, seller, language, settings, wording, isOwed: invoice.status === "unpaid" })),
+    ...(yield* letterhead({
+      buyer,
+      seller,
+      language,
+      settings,
+      wording,
+      awaited: invoice.status === "unpaid" ? { reference: invoice.number ?? "" } : null,
+    })),
     day: correction.issuedOn,
     title,
     number: correction.number,
@@ -647,8 +692,8 @@ export const correctionXml = Effect.fn("Documents.correctionXml")(function* (
   return yield* electronicFile(electronic, syntax, invoice, kind);
 });
 
-/** The document of a quote, in the language of its reader. Customers do not see what was not sent yet. */
-export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, customerId?: CustomerId) {
+/** A quote in the language of its reader. Customers do not see what was not sent yet. */
+export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: QuoteId, customerId?: CustomerId) {
   const { settings } = yield* Office;
   const { buyer, held, own, side, wording } = yield* Quotes.find(id, customerId);
   const { format, messages } = wording;
@@ -659,7 +704,7 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
   const isOpen = own.stage === "delivered";
   const page = isOpen && side._tag === "Customer" ? yield* Site.quotePage(id) : null;
   const planned = depositOf(own, wording);
-  return yield* publish(null, {
+  return {
     ...(yield* letterhead({
       buyer: party,
       seller: Issuing.sellerOf(settings),
@@ -719,8 +764,12 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
     // Whoever accepts an order reads on its page what the lines do not say of it, so nobody signs only these.
     signing: isOpen && held === null ? { place: document.signedAt, name: document.signature } : null,
     talk: [],
-  });
+  } satisfies Sheet;
 });
+
+/** The document of a quote. */
+export const quotePdf = (id: QuoteId, customerId?: CustomerId) =>
+  Effect.flatMap(quoteSheet(id, customerId), (sheet) => publish(null, sheet));
 
 /** The statement of the account for some days, in the language of the customer. */
 export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filter: SpanFilter) {
@@ -745,7 +794,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
       language: customer.language,
       settings,
       wording,
-      isOwed: closing.amount > 0,
+      awaited: closing.amount > 0 ? { reference: "" } : null,
     })),
     day: CalendarDate.min(span.until, today),
     title: own.title,

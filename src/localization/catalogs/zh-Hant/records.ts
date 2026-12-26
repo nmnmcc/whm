@@ -315,6 +315,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `重新啟動服務 ${service} 的機器`,
       reinstall: `重新安裝服務 ${service} 的機器`,
     })[action],
+  PassGiven: ({ service, to, until }) => `向 ${to} 傳送 ${service} 控制面板的連結，有效期限至 ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `取消 ${to} 對 ${service} 控制面板的臨時登入`,
+  PassUsed: ({ by, service }) => `使用傳送給 ${by} 的連結登入 ${service} 的控制面板`,
   CancellationRequested: ({ endsOn, service }) => `將服務 ${service} 的終止日期設為 ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `撤銷服務 ${service} 的取消申請`,
   UsageLimitSet: ({ limit, service }) =>
@@ -550,6 +553,12 @@ export const activity: Messages["activity"] = (format) => ({
   CalendarShared: () => "建立行事曆的 iCal 網址",
   CalendarUnshared: () => "撤銷行事曆的 iCal 網址",
   ColleagueLeft: ({ name }) => `停用管理員 ${name}`,
+  SiteClosingPlanned: ({ endsAt, startsAt }) =>
+    endsAt === null
+      ? `計劃自 ${format.instant(startsAt)} 起關閉頁面`
+      : `計劃關閉頁面：${format.instants({ from: startsAt, until: endsAt })}`,
+  SiteClosingDropped: ({ startsAt }) => `取消原定 ${format.instant(startsAt)} 的頁面關閉`,
+  SiteOpened: () => "向客戶開放頁面",
   ColleagueLeaving: ({ at, name }) => `計劃於 ${format.instant(at)}停用管理員 ${name}`,
   ColleagueStays: ({ name }) => `取消停用管理員 ${name}的計劃`,
   ColleagueReturned: ({ name }) => `啟用管理員 ${name}`,

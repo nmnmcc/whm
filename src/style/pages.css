@@ -820,6 +820,17 @@ fieldset:has([value="sharp"]) > .radios {
     transform-origin: 0 0;
   }
 }
+/* A sheet as it leaves the printer, black on white at night as well. */
+.paper-ground {
+  padding: 1.5rem;
+  background: var(--next);
+}
+.paper {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  background: white;
+}
 .preview-narrow {
   --wide: 24.375rem;
   --high: 40rem;
@@ -1184,6 +1195,13 @@ fieldset:has([value="sharp"]) > .radios {
 .form-beside > .over {
   grid-column: 1 / -1;
 }
+/* What comes first stands outside the form, and what is beside the form stands beside that too. */
+.form-rest {
+  display: contents;
+}
+.form-beside:has(> .form-rest) {
+  grid-template-rows: auto 1fr;
+}
 .sum,
 .sum-bar {
   display: grid;
@@ -1332,12 +1350,15 @@ fieldset:has([value="sharp"]) > .radios {
   display: grid;
   gap: 1rem;
 }
-.form-beside:has(> .order-sum) {
+.form-beside:has(> .order-sum, > .form-rest) {
   @media (width >= 1100px) {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
   @media (width >= 600px) {
-    & > .order-sum {
+    & > .form-rest > :last-child {
+      grid-area: 1 / 2 / span 2;
+    }
+    & :is(&, .form-rest) > .order-sum {
       position: sticky;
       inset-block-start: calc(var(--bar) + var(--gap-m));
       max-block-size: calc(100dvb - var(--bar) - 2 * var(--gap-m));

@@ -32,6 +32,7 @@ const {
   articles,
   campaigns,
   cannedReplies,
+  siteClosings,
   customerNotes,
   followUps,
   issueSummaries,
@@ -109,6 +110,14 @@ export const sources: ReadonlyArray<Source> = [
   },
   { of: "settings", table: settings, record: settings.key, text: settings.value },
   { of: "settings", table: settingDrafts, record: settingDrafts.rule, text: settingDrafts.value },
+  // Nobody reads the text of a closing that is over.
+  {
+    of: "settings",
+    table: siteClosings,
+    record: siteClosings.id,
+    text: siteClosings.text,
+    where: sql`coalesce(${siteClosings.endsAt}, 'infinity') > now()`,
+  },
 ];
 
 /** The marks of pictures in a text, of which the part in brackets is the ID. */

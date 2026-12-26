@@ -17,6 +17,7 @@ import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { Site } from "./Site.ts";
+import * as SiteClosings from "./SiteClosings.ts";
 
 const logoOf = ({ darkLogo, logo }: Settings, url: URL): SiteView["logo"] =>
   logo === null
@@ -27,7 +28,7 @@ const logoOf = ({ darkLogo, logo }: Settings, url: URL): SiteView["logo"] =>
       };
 
 /** With the names of modules that whoever reads it may know. */
-export const siteView = (settings: Settings, modules: NamedModules) =>
+export const siteView = (settings: Settings, modules: NamedModules, isClosed: boolean) =>
   Effect.map(
     Effect.all([
       Currencies.list,
@@ -47,7 +48,7 @@ export const siteView = (settings: Settings, modules: NamedModules) =>
       timeZone: settings.timeZone,
       currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
       domains,
-      isClosed: settings.maintenance,
+      isClosed,
       termsUrl: settings.termsUrl?.href ?? null,
       files: limitsOf(settings),
       networkReaders: settings.networkReaders,
@@ -78,9 +79,10 @@ export const siteView = (settings: Settings, modules: NamedModules) =>
 export const forStaff = (session: StaffSession) =>
   Effect.gen(function* () {
     const { settings } = yield* Office;
+    const { closed } = yield* SiteClosings.standing;
     return {
       ...Struct.pick(settings, ["mailsCarryDocuments", "taxWrittenLines"]),
       session,
-      site: yield* siteView(settings, yield* Modules.named),
+      site: yield* siteView(settings, yield* Modules.named, closed !== null),
     } satisfies typeof Surroundings.Type;
   });

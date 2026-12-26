@@ -235,7 +235,7 @@ export type PermissionGrant = typeof PermissionGrant.Type;
 export const currentOf = (grants: ReadonlyArray<PermissionGrant>, now: DateTime.Utc): ReadonlyArray<PermissionGrant> =>
   Array.filter(grants, ({ until }) => DateTime.isGreaterThan(until, now));
 
-interface Allowed {
+export interface Allowed {
   readonly rights: Rights | null;
   readonly grants: ReadonlyArray<PermissionGrant>;
 }

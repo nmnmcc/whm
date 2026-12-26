@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Stream } from "effect";
 import { TransferColumn, type TransferFile } from "#domain/Affiliates";
 import { isIban } from "#domain/Electronic";
 import type { Cell } from "#domain/Reports";
-import { companyCountry } from "#domain/Settings";
+import { companyAccount, companyCountry } from "#domain/Settings";
 
 import * as Affiliates from "./Affiliates.ts";
 import { encode } from "./Csv.ts";
@@ -21,22 +21,22 @@ const saying = (reference: string, company: string) => (reference === "" ? compa
 /** The transfers to some affiliates as an order for the bank. */
 export const sepa = Effect.fn("Transfers.sepa")(function* ({ affiliates, amounts, paidOn, reference }: TransferFile) {
   const { settings, today } = yield* Office;
-  const { bankAccount, bankCode, companyName } = settings;
+  const own = companyAccount(settings);
   const transfers = yield* Affiliates.transfers({ affiliates, amounts });
   const areSepa = Array.every(
     transfers,
     ({ account, amount }) => amount.currency.code === "EUR" && isIban(account.number),
   );
-  if (!isIban(bankAccount) || !areSepa) return yield* Ledger.refuse("transfers_not_sepa");
+  if (own === null || !isIban(own.id) || !areSepa) return yield* Ledger.refuse("transfers_not_sepa");
   const content = Sepa.order(
     {
       id: yield* Tokens.text(20, Tokens.lettersAndDigits),
       at: yield* DateTime.now,
-      name: companyName,
-      iban: bankAccount,
-      bic: bankCode,
+      name: own.name,
+      iban: own.id,
+      bic: own.bic,
       on: paidOn,
-      reference: saying(reference, companyName),
+      reference: saying(reference, settings.companyName),
     },
     transfers,
   );

@@ -338,6 +338,11 @@ export const Activity = Schema.TaggedUnion({
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
+  /** Somebody else gets into the panel of a website for a while, by a link that was mailed to them. */
+  PassGiven: { ...Service, to: Text, until: Schema.DateTimeUtc },
+  PassWithdrawn: { ...Service, to: Text },
+  /** Somebody signed in to the panel with the link that was mailed to this address. */
+  PassUsed: { ...Service, by: Text },
   /** A mailbox was made at the panel of a service. */
   MailboxMade: { ...Service, address: Text },
   /** A mailbox got another password, or more or less space. */
@@ -663,6 +668,12 @@ export const Activity = Schema.TaggedUnion({
   ColleagueLeft: { name: Text },
   /** It was decided when a colleague is to be shut out. */
   ColleagueLeaving: { name: Text, at: Schema.DateTimeUtc },
+  /** Staff close the pages for customers at that time, or change when they do. */
+  SiteClosingPlanned: { startsAt: Schema.DateTimeUtc, endsAt: Schema.NullOr(Schema.DateTimeUtc) },
+  /** What was planned for that time is taken back. */
+  SiteClosingDropped: { startsAt: Schema.DateTimeUtc },
+  /** Staff have opened the pages for customers again. */
+  SiteOpened: {},
   /** A colleague whose departure was planned stays after all. */
   ColleagueStays: { name: Text },
   ColleagueReturned: { name: Text },

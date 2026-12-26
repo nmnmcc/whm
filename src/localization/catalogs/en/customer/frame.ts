@@ -21,10 +21,7 @@ export const frame = {
     decline: "Decline",
     choose: "Privacy choices",
   },
-  closed: {
-    title: "Maintenance",
-    toOthers: "Closed for customers, open for staff",
-  },
+  closedToOthers: "Closed for customers, open for staff",
   issues: {
     since: (moment: string): string => `Since ${moment}`,
     planned: (moment: string): string => `Planned from ${moment}`,

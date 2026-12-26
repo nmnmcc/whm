@@ -197,13 +197,17 @@ export type Buyer = typeof Buyer.Type;
 export const Means = Schema.Literals(["1", "30", "58", "68"]);
 export type Means = typeof Means.Type;
 
+/** BG-17 with BT-84, BT-86 and BT-85: an account, the code of its bank if it is known, and whose it is. */
+export const BankDetails = Schema.Struct({ id: Schema.String, bic: Schema.String, name: Schema.String });
+export type BankDetails = typeof BankDetails.Type;
+
 /** BG-16. */
 export const Payment = Schema.Struct({
   means: Means,
   /** BT-83, by which the payment is matched with the document. */
   reference: Schema.String,
-  /** BG-17 with BT-84 and BT-86, for a credit transfer. */
-  account: Schema.NullOr(Schema.Struct({ id: Schema.String, bic: Schema.String })),
+  /** For a credit transfer. */
+  account: Schema.NullOr(BankDetails),
 });
 export type Payment = typeof Payment.Type;
 
@@ -332,7 +336,7 @@ export interface Source {
   readonly seller: SellerSource;
   readonly buyer: BuyerSource;
   /** How the customer pays by the way that they chose, if they did, and the account of the operator for transfers. */
-  readonly payment: { readonly means: Modules.Means | null; readonly account: string; readonly bic: string };
+  readonly payment: { readonly means: Modules.Means | null; readonly account: BankDetails | null };
   readonly policy: Tax.Policy;
   /** What the first tax of the policy is called, such as the words for a reverse charge. */
   readonly taxName: string;
@@ -358,20 +362,15 @@ const mailbox = (format: Format, address: string): Endpoint | null =>
  * the service that they chose, or in a way that the standard has no word for.
  */
 const paymentOf = (
-  { account, bic, means }: Source["payment"],
+  { account, means }: Source["payment"],
   currency: CurrencyCode,
   reference: string,
 ): Payment | null => {
   // Whoever pays through a provider, by card, by their account there or by a debit, pays on its pages.
   if (means !== null && means !== "transfer") return { means: "68", reference, account: null };
-  if (account !== "") {
-    return {
-      means: currency === "EUR" && isIban(account) ? "58" : "30",
-      reference,
-      account: { id: account, bic },
-    };
-  }
-  return null;
+  return account === null
+    ? null
+    : { means: currency === "EUR" && isIban(account.id) ? "58" : "30", reference, account };
 };
 
 /** Where the operator receives documents, if they do. */
@@ -397,39 +396,79 @@ const has = (description: Description, category: Category): boolean =>
 const isKnown = (address: PostalAddress | null): boolean =>
   address !== null && address.city !== "" && address.postcode !== "";
 
+const isWithoutTaxId = ({ taxNumber, vatId }: Seller): boolean => vatId === "" && taxNumber === "";
+
+/** What the rules want to know of the operator, by the name that it has among their settings. */
+export const SellerFact = Schema.Literals([
+  "companyAddress",
+  "companyTaxId",
+  "invoiceContact",
+  "invoicePhone",
+  "companyEmail",
+  "bankAccount",
+  "peppolId",
+  "untaxedCategory",
+]);
+export type SellerFact = typeof SellerFact.Type;
+
+/** A rule that only the operator can break, and what is missing then. */
+interface OfSeller {
+  readonly rule: Rule;
+  readonly fact: SellerFact;
+  readonly lacks: (seller: Seller) => boolean;
+}
+const asRule = ({ lacks, rule }: OfSeller) => [rule, ({ seller }: Description) => lacks(seller)] as const;
+
+/** Those of EN 16931. */
+const standardOfSeller: ReadonlyArray<OfSeller> = [
+  // BR-08, BR-09.
+  { rule: "einvoice_seller_address", fact: "companyAddress", lacks: ({ address }) => address === null },
+  // BR-CO-26.
+  {
+    rule: "einvoice_seller_identity",
+    fact: "companyTaxId",
+    lacks: ({ registration, vatId }) => vatId === "" && registration === "",
+  },
+];
+
+/** What the specification of each format adds. */
+const ofSeller: Readonly<Record<Format, ReadonlyArray<OfSeller>>> = {
+  pdf: [],
+  facturx: [],
+  xrechnung: [
+    // BR-DE-3, BR-DE-4.
+    { rule: "einvoice_seller_address", fact: "companyAddress", lacks: ({ address }) => !isKnown(address) },
+    // BR-DE-2, BR-DE-5, BR-DE-6, BR-DE-7.
+    { rule: "einvoice_seller_contact", fact: "invoiceContact", lacks: ({ contact }) => contact.name === "" },
+    { rule: "einvoice_seller_contact", fact: "invoicePhone", lacks: ({ contact }) => contact.phone === "" },
+    { rule: "einvoice_seller_contact", fact: "companyEmail", lacks: ({ contact }) => contact.email === "" },
+  ],
+  // PEPPOL-EN16931-R020.
+  peppol: [{ rule: "einvoice_seller_peppol", fact: "peppolId", lacks: ({ endpoint }) => endpoint === null }],
+};
+
 /** The rules of EN 16931 that what wsctl knows can break, in the order in which the operator would mend them. */
 const standard: ReadonlyArray<readonly [Rule, (description: Description) => boolean]> = [
   // BR-O-11. The numbers of the seller, which the other rules want, are left out for it.
   ["einvoice_untaxed_mixed", (description) => has(description, "O") && description.subtotals.length > 1],
-  // BR-08, BR-09.
-  ["einvoice_seller_address", ({ seller }) => seller.address === null],
-  // BR-10, BR-11.
-  ["einvoice_buyer_address", ({ buyer }) => buyer.address === null],
-  // BR-CO-26.
-  ["einvoice_seller_identity", ({ seller }) => seller.vatId === "" && seller.registration === ""],
+  ...Array.map(standardOfSeller, asRule),
   // BR-S-02, BR-Z-02, BR-E-02, BR-AE-02.
   [
     "einvoice_seller_tax_id",
-    ({ seller, subtotals }) =>
-      seller.vatId === "" && seller.taxNumber === "" && Array.some(subtotals, ({ category }) => category !== "O"),
+    ({ seller, subtotals }) => isWithoutTaxId(seller) && Array.some(subtotals, ({ category }) => category !== "O"),
   ],
+  // BR-10, BR-11.
+  ["einvoice_buyer_address", ({ buyer }) => buyer.address === null],
   // BR-CO-17.
   ["einvoice_tax_mismatch", ({ decimals, subtotals }) => !Array.every(subtotals, agrees(decimals))],
 ];
 
-/** What the specification of each format adds. */
+/** What the specification of each format adds besides. */
 const specifications: Readonly<Record<Format, ReadonlyArray<readonly [Rule, (description: Description) => boolean]>>> =
   {
     pdf: [],
     facturx: [],
     xrechnung: [
-      // BR-DE-3, BR-DE-4.
-      ["einvoice_seller_address", ({ seller }) => !isKnown(seller.address)],
-      // BR-DE-2, BR-DE-5, BR-DE-6, BR-DE-7.
-      [
-        "einvoice_seller_contact",
-        ({ seller: { contact } }) => contact.name === "" || contact.phone === "" || contact.email === "",
-      ],
       // BR-DE-8, BR-DE-9.
       ["einvoice_buyer_address", ({ buyer }) => !isKnown(buyer.address)],
       // BR-DE-15.
@@ -438,8 +477,6 @@ const specifications: Readonly<Record<Format, ReadonlyArray<readonly [Rule, (des
       ["einvoice_payment", ({ payment }) => payment === null],
     ],
     peppol: [
-      // PEPPOL-EN16931-R020.
-      ["einvoice_seller_peppol", ({ seller }) => seller.endpoint === null],
       // PEPPOL-EN16931-R010.
       ["einvoice_buyer_peppol", ({ buyer }) => buyer.endpoint === null],
       // PEPPOL-EN16931-R003.
@@ -474,6 +511,50 @@ const reasonOf = (category: Category, { taxName, untaxed }: Source): Pick<Subtot
   if (category === "O") return { reason: untaxed.reason, reasonCode: "VATEX-EU-O" };
   if (category === "E") return { reason: untaxed.reason, reasonCode: "" };
   return { reason: "", reasonCode: "" };
+};
+
+const sellerFor = (format: Format, seller: SellerSource, isOutside: boolean): Seller => {
+  const vatId = Option.match(read(seller.taxId), { onNone: () => "", onSome: Struct.get("text") });
+  return {
+    name: seller.name,
+    registration: seller.registration,
+    // BR-O-02: what is not subject to the tax names no number for it.
+    vatId: isOutside ? "" : vatId,
+    taxNumber: vatId === "" ? seller.taxId : "",
+    address: seller.address,
+    contact: seller.contact,
+    endpoint: sellerEndpoint(format, seller),
+  };
+};
+
+/**
+ * What is missing of the operator for documents in a format, as far as that can be told before there is one. Nothing
+ * is refused for whoever receives the PDF alone.
+ */
+export const lackingFor = (
+  format: Format,
+  {
+    account,
+    seller: source,
+    taxes,
+    untaxed,
+  }: {
+    readonly seller: SellerSource;
+    readonly account: BankDetails | null;
+    /** Whether any tax is charged, and what the operator says of what is not taxed. */
+    readonly taxes: boolean;
+    readonly untaxed: Untaxed | null;
+  },
+): ReadonlyArray<SellerFact> => {
+  if (format === "pdf") return [];
+  const isOutside = !taxes && untaxed === "O";
+  const seller = sellerFor(format, source, isOutside);
+  return Array.dedupe([
+    ...Array.flatMap([...standardOfSeller, ...ofSeller[format]], ({ fact, lacks }) => (lacks(seller) ? [fact] : [])),
+    ...(!isOutside && isWithoutTaxId(seller) ? (["companyTaxId"] as const) : []),
+    ...(format === "xrechnung" && account === null ? (["bankAccount"] as const) : []),
+    ...(!taxes && untaxed === null ? (["untaxedCategory"] as const) : []),
+  ]);
 };
 
 /**
@@ -517,8 +598,6 @@ export const describe = (source: Source): Result.Result<Description, Rule> => {
     })),
   );
   const isOutside = Array.contains(known, "O");
-  const seller = source.seller;
-  const vatId = Option.match(read(seller.taxId), { onNone: () => "", onSome: Struct.get("text") });
   const description: Description = {
     format,
     type: typeCodes[source.kind],
@@ -531,16 +610,7 @@ export const describe = (source: Source): Result.Result<Description, Rule> => {
     purchaseOrder: source.purchaseOrder,
     note: source.note,
     preceding: source.preceding,
-    seller: {
-      name: seller.name,
-      registration: seller.registration,
-      // BR-O-02: what is not subject to the tax names no number for it.
-      vatId: isOutside ? "" : vatId,
-      taxNumber: vatId === "" ? seller.taxId : "",
-      address: seller.address,
-      contact: seller.contact,
-      endpoint: sellerEndpoint(format, seller),
-    },
+    seller: sellerFor(format, source.seller, isOutside),
     buyer: {
       name: source.buyer.name,
       vatId: isOutside ? "" : Option.match(read(source.buyer.taxId), { onNone: () => "", onSome: Struct.get("text") }),
@@ -557,8 +627,18 @@ export const describe = (source: Source): Result.Result<Description, Rule> => {
     paid: source.paid,
   };
   return pipe(
-    [...standard, ...specifications[format]],
+    [...standard, ...Array.map(ofSeller[format], asRule), ...specifications[format]],
     Array.findFirst(([, isBroken]) => isBroken(description)),
     Option.match({ onNone: () => Result.succeed(description), onSome: ([rule]) => Result.fail(rule) }),
   );
 };
+
+/** What stands in the way of documents in a format, and how many customers receive it. */
+export const FormatState = Schema.Struct({
+  format: Format,
+  /** How many accounts that are not closed receive it, by their own choice or as the usual format. */
+  customers: Schema.Int,
+  /** The rules that say too little for it. Without an access point nothing is sent through Peppol. */
+  lacking: Schema.Array(Schema.Literals([...SellerFact.literals, "accessPoint"])),
+});
+export type FormatState = typeof FormatState.Type;

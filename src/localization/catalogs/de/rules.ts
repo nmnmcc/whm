@@ -167,6 +167,7 @@ export const rule: Messages["rule"] = {
   domain_key_unseen: "Die Nameserver signieren nicht mit diesem Schlüssel",
   domain_signed:
     "Neue Nameserver ohne den Schlüssel der Domain; erst DNSSEC ausschalten, einen Tag später die Nameserver ändern",
+  domain_of_website: "Bereits die Domain der Website",
   domain_not_renewable: "Domain außerhalb des Verlängerungszeitraums oder in einem anderen Konto",
   premium_yearly: "Premium-Domain nur für jeweils ein Jahr",
   domain_ascii_only: "Mit dieser Domainendung nur Buchstaben a bis z, Ziffern und Bindestriche",

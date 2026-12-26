@@ -20,10 +20,7 @@ export const frame: CustomerTexts["frame"] = {
     decline: "Refuser",
     choose: "Choix de confidentialité",
   },
-  closed: {
-    title: "Maintenance",
-    toOthers: "Fermé aux clients, ouvert à l’équipe",
-  },
+  closedToOthers: "Fermé aux clients, ouvert à l’équipe",
   issues: {
     since: (moment: string): string => `Depuis le ${moment}`,
     planned: (moment: string): string => `Prévu à partir du ${moment}`,

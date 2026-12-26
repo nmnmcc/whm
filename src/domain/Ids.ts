@@ -35,6 +35,8 @@ export const SessionId = id().pipe(Schema.brand("SessionId"));
 export type SessionId = typeof SessionId.Type;
 export const BlockId = id().pipe(Schema.brand("BlockId"));
 export type BlockId = typeof BlockId.Type;
+export const SiteClosingId = id().pipe(Schema.brand("SiteClosingId"));
+export type SiteClosingId = typeof SiteClosingId.Type;
 export const TrustedNetworkId = id().pipe(Schema.brand("TrustedNetworkId"));
 export type TrustedNetworkId = typeof TrustedNetworkId.Type;
 
@@ -289,6 +291,9 @@ export type PromotionId = typeof PromotionId.Type;
 
 export const BillableId = id().pipe(Schema.brand("BillableId"));
 export type BillableId = typeof BillableId.Type;
+
+export const PassId = id().pipe(Schema.brand("PassId"));
+export type PassId = typeof PassId.Type;
 
 export const StockWaitId = id().pipe(Schema.brand("StockWaitId"));
 export type StockWaitId = typeof StockWaitId.Type;
