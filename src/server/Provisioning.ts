@@ -997,6 +997,7 @@ const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
 
 const none: PanelAbilities = {
   login: false,
+  passes: false,
   mail: false,
   backups: false,
   shortcuts: [],
@@ -1040,6 +1041,12 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
         const { nature } = yield* Registry.panelOf(module);
         return {
           login: panel.login !== undefined,
+          passes:
+            panel.login !== undefined &&
+            !nature.oneUser &&
+            Predicate.isNotNull(service.domain) &&
+            // Whoever is let into the panel would get into the whole account by a link there.
+            !(panel.links !== undefined && (yield* PanelLinks.letIn(service.customerId))),
           mail: panel.mail !== undefined && Predicate.isNotNull(service.domain),
           backups: panel.backups !== undefined,
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
@@ -1104,8 +1111,8 @@ export const act = Effect.fn("Provisioning.act")(function* (
   });
 });
 
-/** A link that signs someone in to the panel of a service. */
-export const login = Effect.fn("Provisioning.login")(function* (subject: Subject, to: Shortcut | null) {
+/** A link that signs someone in to the panel of a service. Whoever asks for it notes for whom. */
+export const admit = Effect.fn("Provisioning.admit")(function* (subject: Subject, to: Shortcut | null) {
   const { module, panel, serverId, service } = yield* running(subject);
   const { nature } = yield* Registry.panelOf(module);
   if (panel.login === undefined || (to !== null && !Array.contains(nature.shortcuts, to))) {
@@ -1114,6 +1121,12 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   const url = yield* panel
     .login(heldOf(service), to)
     .pipe(logged(module, "login", service.username, about(subject.customerId, subject.id, serverId)));
+  return { url, service };
+});
+
+/** Signs whoever has a service in to its panel. */
+export const login = Effect.fn("Provisioning.login")(function* (subject: Subject, to: Shortcut | null) {
+  const { service, url } = yield* admit(subject, to);
   yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>

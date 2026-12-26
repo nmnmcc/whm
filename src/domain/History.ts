@@ -57,6 +57,9 @@ export const needsOfHistory = {
   QuoteMade: "quotes",
 
   ServiceActed: "services",
+  PassGiven: "services",
+  PassWithdrawn: "services",
+  PassUsed: "services",
   MailboxMade: "services",
   MailboxChanged: "services",
   MailboxRemoved: "services",

@@ -20,7 +20,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
-import { Account, auditAccount, first, Office, withAccount } from "./Operation.ts";
+import { Account, auditAccount, type Customer, first, Office, withAccount } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
 import { entryPage, pageBelow } from "./Site.ts";
@@ -29,11 +29,14 @@ const { customers, tokens } = tables;
 
 const validFor = Duration.minutes(5);
 
+/** Whether the operator has such links at all, and the customer has not refused them. */
+export const areAllowed = ({ entryLinks }: Pick<Customer, "entryLinks">) =>
+  Effect.map(Office, ({ settings }) => settings.entryLinks && entryLinks);
+
 const requireAllowed = Effect.gen(function* () {
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
   if (customer.status === "closed") return yield* refuse("account_closed");
-  return settings.entryLinks && customer.entryLinks ? undefined : yield* refuse("entry_links_off");
+  return (yield* areAllowed(customer)) ? undefined : yield* refuse("entry_links_off");
 });
 
 /** The account, as one of those that someone gets into. */

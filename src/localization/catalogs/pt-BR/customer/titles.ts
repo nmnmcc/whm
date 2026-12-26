@@ -17,6 +17,7 @@ export const titles: CustomerTexts["titles"] = {
   KeepSecondStep: "Manter a segunda etapa",
   ChoosePassword: "Nova senha",
   ServicePassword: "Nova senha",
+  GuestPanel: "Painel de controle",
   VerifyEmail: "Confirmar e-mail",
   RestoreEmail: "Recuperar o e-mail",
   Invitation: "Participar da conta",

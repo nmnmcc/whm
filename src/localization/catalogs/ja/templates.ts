@@ -59,6 +59,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DebitNoteIssued: "追加請求書",
     ServiceWelcome: "サービス開設のお知らせ",
     ServicePassword: "サービスのパスワード",
+    PassGiven: "サイトへの一時アクセス",
     MailboxSettings: "メールボックスの設定",
     ServiceSuspended: "サービスの停止",
     ServiceUnsuspended: "サービスの再開",

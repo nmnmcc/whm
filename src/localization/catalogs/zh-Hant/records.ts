@@ -315,6 +315,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `重新啟動服務 ${service} 的機器`,
       reinstall: `重新安裝服務 ${service} 的機器`,
     })[action],
+  PassGiven: ({ service, to, until }) => `向 ${to} 傳送 ${service} 控制面板的連結，有效期限至 ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `取消 ${to} 對 ${service} 控制面板的臨時登入`,
+  PassUsed: ({ by, service }) => `使用傳送給 ${by} 的連結登入 ${service} 的控制面板`,
   CancellationRequested: ({ endsOn, service }) => `將服務 ${service} 的終止日期設為 ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `撤銷服務 ${service} 的取消申請`,
   UsageLimitSet: ({ limit, service }) =>

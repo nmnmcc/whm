@@ -326,6 +326,10 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `サービス ${service} のマシンを再起動`,
       reinstall: `サービス ${service} のマシンを再インストール`,
     })[action],
+  PassGiven: ({ service, to, until }) =>
+    `${service} のコントロールパネルへのリンクを ${to} に送信（有効期限 ${format.moment(until)}）`,
+  PassWithdrawn: ({ service, to }) => `${to} による ${service} のコントロールパネルへのアクセスを終了`,
+  PassUsed: ({ by, service }) => `${by} 宛てのリンクで ${service} のコントロールパネルにログイン`,
   CancellationRequested: ({ endsOn, service }) => `サービス ${service} の終了日を ${format.day(endsOn)} に設定`,
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   UsageLimitSet: ({ limit, service }) =>

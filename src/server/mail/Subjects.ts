@@ -1261,6 +1261,26 @@ const abouts = {
       facts: (wording) => ({ ...factsOf(wording), until: wording.format.instantWithZone(until), link }),
     };
   }),
+  PassGiven: Effect.fnUntraced(function* ({ link, passId }) {
+    const { read } = yield* Database;
+    const { now } = yield* Office;
+    // It may be taken back before the mail is written.
+    const { service, until } = yield* asked(
+      read.query.passes.findFirst({
+        where: { id: passId, until: { gt: now } },
+        with: { service: { columns: { id: true }, with: { customer: { columns: { name: true } } } } },
+      }),
+    );
+    const { factsOf } = yield* aboutService(...RunningServiceStatus.literals)(service.id);
+    return {
+      facts: (wording) => ({
+        ...factsOf(wording),
+        customer: service.customer.name,
+        validUntil: wording.format.instantWithZone(until),
+        link,
+      }),
+    };
+  }),
   MailboxSettings: Effect.fnUntraced(function* ({ address, serviceId }) {
     const { service } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
     return { facts: () => ({ mailbox: address, server: service.server?.hostname ?? "" }) };

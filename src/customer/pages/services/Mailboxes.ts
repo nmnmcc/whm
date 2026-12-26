@@ -120,7 +120,9 @@ export const Mailboxes = Html.component({
                   look: "main",
                 }),
                 hasWebmail &&
-                  OpenPanel(h, { props: { id, to: "webmail", label: panel.shortcut.webmail, look: "side" } }),
+                  OpenPanel(h, {
+                    props: { entrance: { id }, to: "webmail", label: panel.shortcut.webmail, look: "side" },
+                  }),
               ],
             }),
             service.isWebsite && Tabs(h, words, texts, rights, service, "mail"),

@@ -354,6 +354,10 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Redémarrage de la machine du service ${service}`,
       reinstall: `Réinstallation de la machine du service ${service}`,
     })[action],
+  PassGiven: ({ service, to, until }) =>
+    `Envoi à ${to} d’un lien vers le panneau de contrôle de ${service}, valable jusqu’au ${format.moment(until)}`,
+  PassWithdrawn: ({ service, to }) => `Fin de l’accès de ${to} au panneau de contrôle de ${service}`,
+  PassUsed: ({ by, service }) => `Connexion au panneau de contrôle de ${service} avec le lien destiné à ${by}`,
   CancellationRequested: ({ endsOn, service }) => `Fin du service ${service} fixée au ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `Annulation de la résiliation du service ${service}`,
   UsageLimitSet: ({ limit, service }) =>

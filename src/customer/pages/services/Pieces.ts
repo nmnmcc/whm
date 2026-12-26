@@ -217,7 +217,7 @@ export const Pieces = Html.component({
         Backups: () =>
           rights.backups
             ? link(own.show, hrefOf(service, "backups"), piece)
-            : OpenPanel(h, { props: { id, to: "backups", label: own.open, look: "text" } }),
+            : OpenPanel(h, { props: { entrance: { id }, to: "backups", label: own.open, look: "text" } }),
         Addon: () => null,
       });
 

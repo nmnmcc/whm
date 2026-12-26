@@ -65,7 +65,8 @@ export const OwnTable = <M>(
       {
         name: null,
         cell: ({ id, signsIn }) =>
-          signsIn && OpenPanel(h, { key: id, props: { id, to: null, label: services.panel.open, look: "text" } }),
+          signsIn &&
+          OpenPanel(h, { key: id, props: { entrance: { id }, to: null, label: services.panel.open, look: "text" } }),
       },
     ],
   });

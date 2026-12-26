@@ -28,6 +28,9 @@ export const rightsOf = (
     /** Whether another domain can lead to it. */
     addsDomains: isOpen && isWebsite && domain !== null && may("whole") && (may("orders") || may("domains.change")),
     signsIn: opens && abilities.login,
+    passes: opens && abilities.passes,
+    /** Staff who are there for the customer let nobody in. */
+    givesPasses: opens && abilities.passes && !isStaff,
     mail: opens && abilities.mail,
     backups: opens && abilities.backups,
     shortcuts: opens ? abilities.shortcuts : [],

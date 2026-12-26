@@ -1228,6 +1228,7 @@ const outdated = Effect.gen(function* () {
     sharedSecrets,
     ticketDrafts,
     ticketVisits,
+    passes,
     passwordLinks,
     signIns,
     tokens,
@@ -1239,6 +1240,8 @@ const outdated = Effect.gen(function* () {
   const unmissed: ReadonlyArray<Retention.Rows> = [
     [changes, lt(changes.at, sql`now() - interval '1 day'`)],
     [tokens, lt(tokens.expiresAt, now)],
+    // Whoever gave one sees for a while who had it, and how often they came.
+    [passes, lt(passes.until, ago(30))],
     [passwordLinks, lt(passwordLinks.expiresAt, now)],
     [blocks, lt(blocks.until, now)],
     [sessions, lt(sessions.expiresAt, now)],
