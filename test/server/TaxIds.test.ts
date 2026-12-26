@@ -8,7 +8,6 @@ import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { receivesAsUsual } from "#domain/Electronic";
 import type { CustomerId } from "#domain/Ids";
-import { Rate } from "#domain/Rate";
 import { CountryCode } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Database, Writer } from "#server/database/Database";
@@ -21,7 +20,6 @@ import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, operation } from "#server/Operation";
 import * as Store from "#server/Store";
 import * as TaxIds from "#server/TaxIds";
-import * as TaxRules from "#server/TaxRules";
 
 import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
@@ -36,23 +34,13 @@ const address: Address = {
   lines: ["Ring 1"],
 };
 
-const addRule = (country: string, rate: number) =>
-  operation(
-    TaxRules.add({
-      level: 1,
-      name: { en: "VAT", de: "USt." },
-      country: CountryCode.make(country),
-      area: null,
-      rate: Rate.make(rate),
-      follows: false,
-    }),
-  );
+const vat = { en: "VAT", de: "USt." };
 
 /** A shop in Germany that adds taxes to its prices and asks VIES. */
 const shop = Effect.gen(function* () {
   yield* World.setRules({ companyAddress: addressIn("DE"), companyTaxId: "DE 111 111 111", taxes: true });
-  yield* addRule("DE", 19_000);
-  yield* addRule("AT", 20_000);
+  yield* World.addTax("DE", 19_000, vat);
+  yield* World.addTax("AT", 20_000, vat);
   yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
 });
 
@@ -376,7 +364,7 @@ layer(World.layer, { buildPerTest: true })("An invoice with taxes, written while
   test.effect("keeps them if the authority did not know the number at first, or nobody asked one", () =>
     Effect.gen(function* () {
       yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true });
-      yield* addRule("AT", 20_000);
+      yield* World.addTax("AT", 20_000, vat);
       const early = yield* company("ATU12345678");
       yield* billed(early);
       yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });

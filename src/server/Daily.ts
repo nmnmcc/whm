@@ -319,7 +319,9 @@ const ratesDue = Effect.gen(function* () {
 const exchangeRates = atOnce({
   due: ratesDue,
   act: Effect.flatMap(inquiry(ratesDue), ({ count: amount }) =>
-    amount === 0 ? Effect.succeed(0) : Effect.as(Currencies.takeRates, amount),
+    amount === 0
+      ? Effect.succeed(0)
+      : Currencies.lookUp.pipe(Effect.andThen(operation(Currencies.takeRates)), Effect.as(amount)),
   ),
 });
 

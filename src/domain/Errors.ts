@@ -181,6 +181,7 @@ export const ProgramRule = Schema.Literals([
   "invoice_unknown",
   "dispute_not_answerable",
   "currency_not_published",
+  "tax_rate_not_published",
   "invoice_on_hold",
   "invoice_renewal_exists",
   "invoice_sells_credit",

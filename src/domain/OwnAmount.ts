@@ -3,7 +3,7 @@
  * and their type says so: none is taken for an amount in the currency of a customer, and all of them are found where
  * they are kept when another currency becomes the default.
  */
-import { Array, Option, Record, Schema, SchemaAST } from "effect";
+import { Array, Equal, Option, Record, Schema, SchemaAST } from "effect";
 
 import { Amount } from "./Amount.ts";
 import { isMarked } from "./Marks.ts";
@@ -96,3 +96,10 @@ export const inAnother = <S extends Schema.Top>(schema: S) => {
   return (value: S["Type"], into: (own: OwnAmount) => OwnAmount): Option.Option<S["Type"]> =>
     read(saidIn(type.ast, value, into));
 };
+
+/** Whether there is any in a value of a schema. */
+export const hasOwn = <S extends Schema.Top>(schema: S, value: S["Type"]): boolean =>
+  !Equal.equals(
+    saidIn(Schema.toType(schema).ast, value, (own) => OwnAmount.make(own + 1)),
+    value,
+  );

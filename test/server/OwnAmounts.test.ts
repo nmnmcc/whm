@@ -4,6 +4,7 @@ import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { Array, Record } from "effect";
 
 import type { Amount } from "#domain/Amount";
+import { OwnAmountPlace } from "#domain/Currencies";
 import * as tables from "#server/database/schema/index";
 import type { KeptSettings } from "#server/Operation";
 import { places } from "#server/OwnAmounts";
@@ -80,6 +81,11 @@ describe("Amounts in the default currency", () => {
         "ways.minimum",
       ],
     );
+  });
+
+  it("are counted for whoever changes the default currency, wherever they are", () => {
+    const named = Array.map(places, ({ table }) => getTableName(table));
+    assert.sameMembers(named, [...OwnAmountPlace.literals]);
   });
 
   it("are the only ones whose table does not say which currency they are in", () => {

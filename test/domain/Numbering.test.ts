@@ -1,11 +1,14 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { areDistinct, isAnew, Series, write } from "#domain/Numbering";
+import { areDistinct, isAnew, preview, Series, write } from "#domain/Numbering";
 
 const day = CalendarDate.make("2026-03-09");
 const series = (format: string, restarts: Series["restarts"] = "never") => ({ format, restarts });
+
+const shown = (wanted: Series, next: number) =>
+  Array.map(preview(wanted, { day, next }), ({ day: on, isTaken, number }) => [on, number, isTaken]);
 
 const isAccepted = (input: typeof Series.Encoded) => Option.isSome(Schema.decodeOption(Series)(input));
 
@@ -35,6 +38,25 @@ describe("Numbers of documents", () => {
     assert.isFalse(isAccepted(series("{YEAR}-{NUMBER}", "monthly")));
     assert.isTrue(isAccepted(series("{YEAR}-{NUMBER}", "yearly")));
     assert.isTrue(isAccepted(series("{YEAR}-{MONTH}-{NUMBER}", "monthly")));
+  });
+
+  it("are shown as they go on over the turn of the year, with those that are there twice", () => {
+    assert.deepStrictEqual(shown(series("INV-{NUMBER}"), 7), [
+      ["2026-12-31", "INV-7", false],
+      ["2027-01-01", "INV-8", false],
+      ["2028-01-01", "INV-9", false],
+    ]);
+    // The month is another one by then.
+    assert.deepStrictEqual(shown(series("{YEAR}{MONTH}-{NUMBER}", "monthly"), 7), [
+      ["2026-12-31", "202612-1", false],
+      ["2027-01-01", "202701-1", false],
+      ["2028-01-01", "202801-1", false],
+    ]);
+    assert.deepStrictEqual(shown(series("{NUMBER}", "yearly"), 7), [
+      ["2026-12-31", "7", false],
+      ["2027-01-01", "1", false],
+      ["2028-01-01", "1", true],
+    ]);
   });
 
   it("tell the kinds of documents apart", () => {

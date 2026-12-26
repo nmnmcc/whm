@@ -245,6 +245,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   padding-block: 0;
   border: 0;
   font-weight: 400;
+  text-align: start;
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
@@ -1209,6 +1210,13 @@ div.empty {
   & .number {
     overflow-wrap: normal;
     text-align: end;
+
+    & .written {
+      overflow-wrap: inherit;
+    }
+    & .value-lines > div {
+      justify-content: end;
+    }
   }
   /* A number ends where the next column begins. */
   & .number:has(+ :not(.number)) {

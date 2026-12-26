@@ -192,6 +192,7 @@ export const rule: Messages["rule"] = {
   first_invoice_unpaid: "Primeira fatura do pedido não paga",
   dispute_not_answerable: "Contestação só no provedor de pagamento",
   currency_not_published: "Sem taxa do Banco Central Europeu para a moeda padrão",
+  tax_rate_not_published: "Nenhuma alíquota publicada para este país",
   invoice_on_hold: "Fatura suspensa",
   invoice_renewal_exists: "Já existe uma fatura não paga",
   invoice_sells_credit: "Fatura de crédito; sem outros itens",

@@ -193,6 +193,7 @@ export const rule: Messages["rule"] = {
   first_invoice_unpaid: "Première facture de la commande impayée",
   dispute_not_answerable: "Contestation à traiter chez le prestataire de paiement",
   currency_not_published: "Aucun taux de la Banque centrale européenne pour la devise par défaut",
+  tax_rate_not_published: "Aucun taux publié pour ce pays",
   invoice_on_hold: "Facture en attente",
   invoice_renewal_exists: "Facture impayée déjà présente",
   invoice_sells_credit: "Facture de crédit ; aucune autre ligne possible",

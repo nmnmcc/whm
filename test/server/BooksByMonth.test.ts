@@ -7,16 +7,13 @@ import { stateOf } from "#domain/Books";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { BooksHandoverId, CustomerId } from "#domain/Ids";
 import type { TransactionEdit } from "#domain/Payments";
-import { Rate } from "#domain/Rate";
 import type { Settings } from "#domain/Settings";
 import { spanOfMonth } from "#domain/Spans";
-import { CountryCode } from "#domain/Text";
 import * as BooksByMonth from "#server/BooksByMonth";
 import * as Invoices from "#server/Invoices";
 import * as Journal from "#server/Journal";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import * as TaxRules from "#server/TaxRules";
 import * as Transactions from "#server/Transactions";
 
 import * as Desk from "../support/desk.ts";
@@ -151,16 +148,7 @@ layer(World.layer, { buildPerTest: true })("The books by month", (test) => {
         taxes: true,
         companyAddress: addressIn("DE"),
       });
-      yield* operation(
-        TaxRules.add({
-          level: 1,
-          name: { en: "VAT" },
-          country: CountryCode.make("DE"),
-          area: null,
-          rate: Rate.make(19_000),
-          follows: false,
-        }),
-      );
+      yield* World.addTax("DE", 19_000);
       const { id } = yield* World.addCustomer("Jonas", { address: addressIn("DE") });
       const invoice = yield* invoiced(id, 1000, true);
       yield* World.pay(invoice, "pi_1");

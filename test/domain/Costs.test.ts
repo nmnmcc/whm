@@ -72,8 +72,8 @@ describe("The prices for several years", () => {
 
   it("leave what remains without taxes and costs", () => {
     const [price, asked] = [Amount.make(1200), Amount.make(700)];
-    const vat = { name: { en: "VAT" }, rate: Rate.make(20_000), follows: false };
-    const none = { name: {}, rate: Rate.make(0), follows: false };
+    const vat = { name: { en: "VAT" }, rate: Rate.make(20_000) };
+    const none = { name: {}, rate: Rate.make(0) };
     assert.strictEqual(marginOf(price, asked, null), 500);
     assert.strictEqual(marginOf(price, asked, { compound: false, tax1: vat, tax2: none }), 300);
   });

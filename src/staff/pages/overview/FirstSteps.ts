@@ -42,8 +42,8 @@ const places: Readonly<Record<Step, Place>> = {
   mail: { icon: "send", tag: "Connections", href: here("mail") },
   taxes: {
     icon: "percent",
-    tag: "Settings",
-    href: () => StaffRoute.Settings.href({ params: { section: "taxes" } }),
+    tag: "TaxRules",
+    href: () => StaffRoute.TaxRules.href(),
   },
   currencies: {
     icon: "currency",

@@ -664,7 +664,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/quotes/new")));
       yield* forProspect;
       assert.isTrue(yield* asked(() => taxed.isChecked()));
-      yield* asked(() => page.goto(at("/admin/settings/taxes")));
+      yield* asked(() => page.goto(at("/admin/tax-rules")));
       yield* asked(() => page.getByLabel("Tax lines written by hand").uncheck());
       yield* asked(() => page.getByRole("button", { name: "Save" }).click());
       // It holds once it is published, and the others that wait in the sample do not matter here.

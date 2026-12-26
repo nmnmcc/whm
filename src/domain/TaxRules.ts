@@ -1,10 +1,10 @@
 /** The taxes of countries and their parts, as staff edit them, and which of them someone pays. */
-import { Array, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
+import { Array, Option, Order, pipe, Predicate, Schema, String } from "effect";
 
 import type { Address } from "./Address.ts";
 import { memberStates } from "./EuropeanUnion.ts";
 import { TaxRuleId } from "./Ids.ts";
-import { fitting } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { Rate, zero } from "./Rate.ts";
 import type { Settings } from "./Settings.ts";
 import { isFree, type Level, type Policy } from "./Tax.ts";
@@ -16,9 +16,21 @@ import { type Translated, TranslatedLine } from "./Translated.ts";
 export const TaxLevel = Schema.Literals([1, 2]);
 export type TaxLevel = typeof TaxLevel.Type;
 
-/** Whether someone publishes the rate of a place. */
-export const canFollow = ({ area, country }: { readonly area: string | null; readonly country: string | null }) =>
-  Predicate.isNull(area) && Array.some(memberStates, (state) => state === country);
+const isMemberState = (country: string): boolean => Array.some(memberStates, (state) => state === country);
+
+/** A country whose usual rate is published. */
+export const MemberState = CountryCode.check(Schema.makeFilter(isMemberState, expects("whole_member_state")));
+
+/**
+ * Where the rate of a rule comes from: somebody has entered it, or it is the one that a member state of the European
+ * Union has published, and changes as soon as the state changes it. That can be another state than the one that the rule
+ * is for, such as that of a small company that charges the taxes of its own country everywhere.
+ */
+export const RateSource = Schema.TaggedUnion({
+  Fixed: { rate: Rate },
+  Published: { country: MemberState },
+});
+export type RateSource = typeof RateSource.Type;
 
 /** Without a country or an area it is for any. On each level the most specific rule counts. */
 export const TaxRuleInput = Schema.Struct({
@@ -27,21 +39,40 @@ export const TaxRuleInput = Schema.Struct({
   country: Schema.NullOr(CountryCode),
   /** The area of an address, by its code where its country has a list of them. */
   area: Schema.NullOr(Line),
-  rate: Rate,
-  /** Whether the rate is changed as soon as the state changes its own. The rates of the European Union are published. */
-  follows: Schema.Boolean,
+  source: RateSource,
 }).check(
   fitting("area", "area_with_country", ({ country, area }) => Predicate.isNull(area) || Predicate.isNotNull(country)),
-  fitting("follows", "whole_member_state", ({ area, country, follows }) => !follows || canFollow({ area, country })),
+  fitting("source", "whole_member_state", ({ area, source }) => source._tag === "Fixed" || Predicate.isNull(area)),
 );
 export type TaxRuleInput = typeof TaxRuleInput.Type;
 
-export const TaxRuleView = Schema.Struct({ ...TaxRuleInput.fields, id: TaxRuleId });
+export const TaxRuleView = Schema.Struct({
+  ...TaxRuleInput.fields,
+  id: TaxRuleId,
+  /** The rate that it has now. */
+  rate: Rate,
+  /** How many accounts are where it applies. Those without an address are where the operator is. */
+  customers: Schema.Int,
+});
 export type TaxRuleView = typeof TaxRuleView.Type;
 
-/** What rules for the European Union can be added: those of the states that have none, by the usual name of the tax. */
-export const UnionProposal = Schema.Struct({ name: TranslatedLine, countries: Schema.Array(CountryCode) });
-export const UnionRules = UnionProposal.mapFields(Struct.pick(["name"]));
+/** What rules for the European Union can be added, by the usual name of the tax. */
+export const UnionProposal = Schema.Struct({
+  name: TranslatedLine,
+  /** The states that have none. */
+  countries: Schema.Array(CountryCode),
+  /** The parts of states in which the tax is not charged and that have none. */
+  areas: Schema.Array(Schema.Struct({ country: CountryCode, area: Line })),
+});
+export const UnionRules = Schema.Struct({
+  name: UnionProposal.fields.name,
+  /**
+   * The state whose published rate all of them get, as of a company that sells so little to other states that it charges
+   * the taxes of its own. Without one, each gets the rate of the state that it is for.
+   */
+  rateOf: Schema.NullOr(MemberState),
+});
+export type UnionRules = typeof UnionRules.Type;
 
 /** What decides which taxes someone pays. */
 export interface Taxed extends Confirmable {
@@ -55,19 +86,33 @@ interface Region {
   readonly area: string;
 }
 
-type Rule = Omit<TaxRuleView, "id">;
+/** What of a rule decides what somebody pays. */
+export type TaxRule = Pick<TaxRuleView, "area" | "country" | "level" | "name" | "rate">;
+type Place = Pick<TaxRule, "area" | "country">;
 
 const isFor =
   ({ area, country }: Region) =>
-  (rule: Rule): boolean =>
+  (rule: Place): boolean =>
     (Predicate.isNull(rule.country) || rule.country === country) &&
     (Predicate.isNull(rule.area) || String.toLowerCase(rule.area) === String.toLowerCase(area));
 
 /** Puts a rule for an area before one for its country, and that before one for everywhere. */
-const specificFirst: (rules: ReadonlyArray<Rule>) => ReadonlyArray<Rule> = Array.sortBy(
-  Order.mapInput(Order.Boolean, ({ area }: Rule) => Predicate.isNull(area)),
-  Order.mapInput(Order.Boolean, ({ country }: Rule) => Predicate.isNull(country)),
+const specificFirst = Order.combine(
+  Order.mapInput(Order.Boolean, ({ area }: Place) => Predicate.isNull(area)),
+  Order.mapInput(Order.Boolean, ({ country }: Place) => Predicate.isNull(country)),
 );
+
+/** The rule of a level that counts somewhere. */
+export const ruleAt = <A extends Pick<TaxRule, "area" | "country" | "level">>(
+  rules: ReadonlyArray<A>,
+  region: Region,
+  wanted: TaxLevel,
+): Option.Option<A> =>
+  pipe(
+    Array.filter(rules, (rule) => rule.level === wanted && isFor(region)(rule)),
+    Array.sortBy(specificFirst),
+    Array.head,
+  );
 
 const none: Level = { name: {}, rate: zero };
 
@@ -77,7 +122,7 @@ const none: Level = { name: {}, rate: zero };
  * the tax.
  */
 export const taxation = (
-  all: ReadonlyArray<Rule>,
+  all: ReadonlyArray<TaxRule>,
   {
     companyAddress,
     taxCompound: compound,
@@ -92,13 +137,10 @@ export const taxation = (
 ) => {
   const rules = taxes ? all : [];
   const levelAt = (region: Region, wanted: TaxLevel): Level =>
-    pipe(
-      Array.filter(rules, ({ level }) => level === wanted),
-      Array.filter(isFor(region)),
-      specificFirst,
-      Array.head,
-      Option.match({ onNone: () => none, onSome: ({ name, rate }) => ({ name, rate }) }),
-    );
+    Option.match(ruleAt(rules, region, wanted), {
+      onNone: () => none,
+      onSome: ({ name, rate }) => ({ name, rate }),
+    });
   const home: Region = companyAddress ?? { country: null, area: "" };
   const at = (region: Region): Policy => {
     const levels = { tax1: levelAt(region, 1), tax2: levelAt(region, 2) };

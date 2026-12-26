@@ -191,6 +191,7 @@ export const rule: Messages["rule"] = {
   first_invoice_unpaid: "注文の最初の請求書が未払いです",
   dispute_not_answerable: "異議申し立ては決済サービス側でのみ対応できます",
   currency_not_published: "既定の通貨に、欧州中央銀行のレートがありません",
+  tax_rate_not_published: "この国の公表された税率なし",
   invoice_on_hold: "請求書は保留中です",
   invoice_renewal_exists: "未払いの請求書がすでにあります",
   invoice_sells_credit: "残高の請求書には、ほかの明細を追加できません",

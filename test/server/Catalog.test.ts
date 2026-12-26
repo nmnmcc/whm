@@ -31,6 +31,7 @@ import * as Servers from "#server/Servers";
 import * as TaxRules from "#server/TaxRules";
 import * as Templates from "#server/Templates";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const cents = (amount: number) => Amount.make(amount);
@@ -466,19 +467,12 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
 
   test.effect("has one tax of each level for a place", () =>
     Effect.gen(function* () {
-      const rule = {
-        level: 1,
-        name: { en: "VAT" },
-        country: CountryCode.make("DE"),
-        area: null,
-        rate: Rate.make(19_000),
-        follows: false,
-      };
-      const input = { ...rule, level: 1 } as const;
-      const id = yield* operation(TaxRules.add(input));
-      assert.strictEqual(yield* refusalOf(TaxRules.add(input)), "tax_rules_region_taken");
-      yield* operation(TaxRules.add({ ...input, level: 2 }));
-      yield* operation(TaxRules.edit(id, { ...input, rate: Rate.make(16_000) }));
+      const germany = { name: { en: "VAT" }, country: CountryCode.make("DE"), area: null };
+      const input = { ...germany, level: 1, source: { _tag: "Fixed", rate: Rate.make(19_000) } } as const;
+      const id = yield* TaxRules.add(input);
+      assert.strictEqual(yield* Desk.answerOf(TaxRules.add(input)), "tax_rules_region_taken");
+      yield* TaxRules.add({ ...input, level: 2 });
+      yield* TaxRules.edit(id, { ...input, source: { ...input.source, rate: Rate.make(16_000) } });
       assert.deepStrictEqual(Array.map(yield* inquiry(TaxRules.list), Struct.get("rate")), [16_000, 19_000]);
     }),
   );

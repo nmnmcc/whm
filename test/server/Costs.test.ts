@@ -14,7 +14,6 @@ import * as ExtensionPrices from "#server/ExtensionPrices";
 import * as Extensions from "#server/Extensions";
 import { inquiry, operation } from "#server/Operation";
 import * as Pricing from "#server/Pricing";
-import * as TaxRules from "#server/TaxRules";
 
 import * as World from "../support/world.ts";
 
@@ -107,15 +106,7 @@ layer(World.layer, { buildPerTest: true })("What a registrar asks", (test) => {
   test.effect("is less than a price by the taxes that it contains as well", () =>
     Effect.gen(function* () {
       yield* World.setRules({ taxes: true, taxInclusive: true, taxDomains: true });
-      const vat = {
-        level: 1,
-        country: null,
-        area: null,
-        name: { en: "VAT" },
-        rate: Rate.make(20_000),
-        follows: false,
-      } as const;
-      yield* operation(TaxRules.add(vat));
+      yield* World.addTax(null, 20_000);
       yield* read;
       World.isWith(yield* entryOf(com), { prices: yearly(1200), margins: yearly(1000 - 1044) });
       const [proposal] = yield* inquiry(ExtensionPrices.propose(pricing({}, [com])));

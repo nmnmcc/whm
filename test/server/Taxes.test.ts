@@ -21,20 +21,11 @@ import * as Store from "#server/Store";
 import * as TaxRules from "#server/TaxRules";
 import * as Upgrades from "#server/Upgrades";
 
-import { addressIn, wholeCountry } from "../support/places.ts";
+import * as Desk from "../support/desk.ts";
+import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
-const addRule = (country: string, rate: number, name = { en: "VAT", de: "USt." }) =>
-  operation(
-    TaxRules.add({
-      level: 1,
-      name,
-      country: CountryCode.make(country),
-      area: null,
-      rate: Rate.make(rate),
-      follows: false,
-    }),
-  );
+const addRule = (country: string, rate: number, name = { en: "VAT", de: "USt." }) => World.addTax(country, rate, name);
 
 /** A shop in Germany whose prices contain the German tax. */
 const germanShop = (rules: Parameters<typeof World.setRules>[0] = {}) =>
@@ -192,7 +183,8 @@ const askedFor = World.Outside.use(({ calls }) =>
 const rules = Effect.map(
   inquiry(TaxRules.list),
   Array.map(
-    ({ area, country, follows, rate }) => `${country}${area === null ? "" : ` ${area}`} ${rate}${follows ? " *" : ""}`,
+    ({ area, country, rate, source }) =>
+      `${country}${area === null ? "" : ` ${area}`} ${rate}${source._tag === "Published" ? " *" : ""}`,
   ),
 );
 
@@ -209,10 +201,10 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
       const { countries, name } = yield* inquiry(TaxRules.unionProposal);
       assert.lengthOf(countries, 26);
       assert.deepInclude(name, { en: "VAT", fr: "TVA" });
-      yield* TaxRules.addUnion(name);
+      yield* TaxRules.addUnion({ name, rateOf: null });
       const added = ["AT 20000 *", "DE 7000", "ES CE 0", "ES GC 0", "ES ML 0", "ES TF 0", "ES 21000 *"];
       assert.deepStrictEqual(yield* rules, added);
-      yield* TaxRules.addUnion(name);
+      yield* TaxRules.addUnion({ name, rateOf: null });
       assert.deepStrictEqual(yield* rules, added);
     }),
   );
@@ -220,7 +212,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
   test.effect("are followed on the day on which they change, also by what is renewed on that day", () =>
     Effect.gen(function* () {
       yield* shop;
-      yield* TaxRules.addUnion({ en: "VAT" });
+      yield* TaxRules.addUnion({ name: { en: "VAT" }, rateOf: null });
       const { id } = yield* World.addCustomer("Ada", { address: addressIn("AT") });
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.running(id, product);
@@ -251,7 +243,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
     Effect.gen(function* () {
       const { trouble } = yield* World.Outside;
       yield* shop;
-      yield* TaxRules.addUnion({ en: "VAT" });
+      yield* TaxRules.addUnion({ name: { en: "VAT" }, rateOf: null });
       yield* publish({ AT: 21_000, DE: 19_000, ES: 21_000 });
       yield* World.setDay("2025-01-16");
       yield* Ref.set(trouble, World.unreachable);
@@ -271,17 +263,21 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
       assert.lengthOf(yield* askedFor, 0);
       const [rule] = yield* inquiry(TaxRules.list);
       assert(rule !== undefined);
-      const { id, ...values } = rule;
-      yield* operation(TaxRules.edit(id, { ...values, follows: true }));
-      yield* World.work;
+      const following = { ...rule, source: { _tag: "Published", country: CountryCode.make("AT") } } as const;
+      yield* TaxRules.edit(rule.id, following);
       assert.deepStrictEqual(yield* rules, ["AT 20000 *"]);
+      // Nobody is asked again for what is kept up to date.
+      yield* TaxRules.edit(rule.id, { ...following, name: { en: "USt." } });
+      assert.lengthOf(yield* askedFor, 1);
+      const none = { ...rule, source: { _tag: "Published", country: CountryCode.make("FR") } } as const;
+      assert.strictEqual(yield* Desk.answerOf(TaxRules.edit(rule.id, none)), "tax_rate_not_published");
     }),
   );
 
   test.effect("that are missing for a state leave its rule alone, which staff see", () =>
     Effect.gen(function* () {
       yield* shop;
-      yield* TaxRules.addUnion({ en: "VAT" });
+      yield* TaxRules.addUnion({ name: { en: "VAT" }, rateOf: null });
       yield* publish({ DE: 19_000, ES: 22_000 });
       const failure = yield* Effect.flip(TaxRules.follow);
       World.isWith(failure, { _tag: "ModuleError", reason: "Refused" });
@@ -291,12 +287,11 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
 
   test.effect("cannot be followed by a rule for an area, whoever writes it", () =>
     Effect.gen(function* () {
-      const values = { level: 1 as const, name: { en: "VAT" }, rate: Rate.make(0), follows: true };
+      const values = { level: 1 as const, name: { en: "VAT" }, rate: Rate.make(0), follows: CountryCode.make("ES") };
       const write = (place: { readonly country: KnownCountry | null; readonly area: KnownArea | null }) =>
         Effect.exit(operation(Writer.use((writer) => writer.insert(tables.taxRules).values({ ...values, ...place }))));
       assert.isTrue(Exit.isFailure(yield* write(yield* verifyArea({ country: CountryCode.make("ES"), area: "GC" }))));
-      assert.isTrue(Exit.isFailure(yield* write({ country: null, area: null })));
-      assert.isTrue(Exit.isSuccess(yield* write({ country: wholeCountry("ES"), area: null })));
+      assert.isTrue(Exit.isSuccess(yield* write({ country: null, area: null })));
     }),
   );
 });

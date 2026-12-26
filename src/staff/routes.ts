@@ -131,7 +131,7 @@ import { ReceiptFilter } from "#domain/Receipts";
 import { ReportName } from "#domain/Reports";
 import { SearchFilter } from "#domain/Search";
 import { StaffServiceFilter } from "#domain/Services";
-import { isGuarded, Renewed, Section } from "#domain/Settings";
+import { isGuarded, Renewed, RulesPage } from "#domain/Settings";
 import { VersionInAddress } from "#domain/SettingsVersions";
 import { SpanFilter } from "#domain/Spans";
 import { KeyFilter } from "#domain/Staff";
@@ -828,7 +828,7 @@ export const StaffRoute = Route.union({
   Extension: Route.make("/admin/extensions/:extension", { params: { extension: Extension } }),
 
   Setup: Route.make("/admin/setup", { search: { find: text } }),
-  Settings: Route.make("/admin/settings/:section", { params: { section: Section } }),
+  Settings: Route.make("/admin/settings/:section", { params: { section: RulesPage } }),
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),
   Server: Route.make("/admin/servers/:id", {
@@ -880,11 +880,25 @@ export const StaffRoute = Route.union({
   Imports: Route.make("/admin/imports"),
   NewImport: Route.make("/admin/imports/new"),
   Currencies: Route.make("/admin/currencies", {
-    search: { edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])) },
+    search: {
+      edit: Schema.optionalKey(Schema.Union([New, CurrencyCode])),
+      /** The currency that is to be the default one. */
+      standard: Schema.optionalKey(CurrencyCode),
+    },
   }),
   Numbers: Route.make("/admin/numbers", { search: { edit: Schema.optionalKey(DocumentKind) } }),
-  UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
-  TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
+  TaxRules: Route.make("/admin/tax-rules", {
+    search: {
+      edit: editing(TaxRuleId),
+      /** The form that adds the rules of the European Union. */
+      union: Schema.optionalKey(New),
+      /** Whether the states of the European Union in which nobody is have a row each. */
+      states: Schema.optionalKey(Schema.Literal("all")),
+      /** For what and for whom the taxes are tried. */
+      product: Schema.optionalKey(ProductId),
+      country: Schema.optionalKey(CountryCode),
+    },
+  }),
   Blocks: Route.make("/admin/block-list", {
     search: {
       of: Schema.optionalKey(Schema.Literals(["Network", "MailDomain"])),
@@ -1270,7 +1284,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewApplication: "settings.change",
   Application: "settings",
   Plugins: "settings",
-  UnionTaxRules: "settings",
+
   MailTemplates: "settings",
   MailTemplate: "settings",
   Notifications: "settings",

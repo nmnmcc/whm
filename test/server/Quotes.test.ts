@@ -6,7 +6,8 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, QuoteId } from "#domain/Ids";
 import type { Prospect, QuoteInput, QuoteLine } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
-import { CountryCode, Email } from "#domain/Text";
+import { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import * as Currencies from "#server/Currencies";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
@@ -145,6 +146,16 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* refusal(operation(Quotes.send(id)), "quote_accepted");
       yield* refusal(operation(Quotes.remove(id)), "quote_accepted");
       World.isWith(yield* view(customerId, id), { stage: "accepted", total: 3200 });
+    }),
+  );
+
+  test.effect("cost what they said, also once another currency is the default", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* delivered(customerId);
+      yield* operation(Currencies.makeStandard(CurrencyCode.make("JPY")));
+      World.isWith(yield* view(customerId, id), { total: 3200, currency: { code: World.usd, decimals: 2 } });
+      World.isWith(yield* World.invoiceNow(yield* accept(customerId, id)), { total: 3200 });
     }),
   );
 

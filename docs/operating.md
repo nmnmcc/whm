@@ -10,7 +10,7 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 
 1. follows the [tax rates](billing.md#rates-of-the-european-union) that are published,
 2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Take the exchange rates
-   of the European Central Bank every day** in **Settings → Automation** is on,
+   of the European Central Bank every day** in **Settings → Currencies** is on,
 3. asks the registrars what [extensions cost](billing.md#costs-and-margins), and sets the prices whose rule says so,
 4. brings the prices of premium names of domains up to date,
 5. tells customers of [new prices](billing.md#new-prices-for-what-runs), and puts them into the store on their day,
@@ -322,7 +322,8 @@ that has gone out and a service that was terminated stay so. **Undo** in the mes
 has just been changed.
 
 Some of what is under **Settings** is no rule but a list, such as currencies, tax rules, departments, mail accounts, roles and
-page texts, and the files of the look. That holds as soon as it is saved, and is in no version. So does what the first steps
+page texts, and the files of the look. That holds as soon as it is saved, and is in no version. The numbers of documents hold
+at once as well, and are in a version. So does what the first steps
 ask for, and what [another program](api.md) saves, which makes a version as well.
 
 ## What the staff plan

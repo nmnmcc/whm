@@ -416,6 +416,20 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
     }),
   );
 
+  test.effect("stays what it was, and what follows earns as much, once another currency is the default", () =>
+    Effect.gen(function* () {
+      const { affiliateId, buyer, code } = yield* earned;
+      yield* agree(affiliateId, { commission: { _tag: "Fixed", amount: OwnAmount.make(500) }, recurring: false });
+      yield* operation(Currencies.makeStandard(CurrencyCode.make("JPY")));
+      const balance = balanceOf(affiliateId);
+      assert.deepStrictEqual(yield* balance, [0, 100, 0]);
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(buyer, { products: [World.cartProduct(plan)] }, code);
+      yield* World.pay(invoice, "second");
+      assert.deepStrictEqual(yield* balance, [0, 600, 0]);
+    }),
+  );
+
   test.effect("is a share of the price without the taxes in it", () =>
     Effect.gen(function* () {
       yield* operation(

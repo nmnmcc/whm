@@ -158,6 +158,18 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
     }),
   );
 
+  test.effect("cost what was agreed, and their renewals as much as before, once another currency is the default", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ premiumDomains: pricing, invoiceDaysBefore: { months: 14, years: 14, domains: 14 } });
+      yield* search("premium.com");
+      const { customer, domain } = yield* World.holding({ name: "premium.com" });
+      yield* operation(Currencies.makeStandard(jpy));
+      World.isWith(yield* World.domainNow(domain.id), { firstAmount: 26_400, recurringAmount: 20_000 });
+      yield* World.liveThrough("2026-01-02");
+      World.isWith((yield* World.unpaid(customer.id))[0], { total: 20_000 });
+    }),
+  );
+
   test.effect("are followed by staff when the registrar asks another price", () =>
     Effect.gen(function* () {
       yield* sell;

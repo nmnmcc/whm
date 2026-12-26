@@ -1,5 +1,5 @@
 /** The business rules of the operator, one section at a time. */
-import { Array, Match, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
+import { Array, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,7 +8,6 @@ import { blankAddress, OptionalCountryField } from "#components/Address";
 import { formatOptions, PeppolIdFields } from "#components/Electronic";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
@@ -22,13 +21,12 @@ import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
 import { noNumber } from "#domain/Problem";
-import { AccountNames, isGuarded, Section, type Settings as Rules, usualSeries } from "#domain/Settings";
+import { AccountNames, isGuarded, RulesPage } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
-import { LockableField, OutdatedText, ProfileField, ProjectPart, RegistrationMode, Restart } from "#domain/Vocabulary";
+import { LockableField, OutdatedText, ProfileField, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
-import { connectionsOf } from "../../Links.ts";
 import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -37,7 +35,7 @@ import { readersIn } from "../content/ArticleFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { ChargeFields } from "./ChargeFields.ts";
-import { Letterhead, TaxExample } from "./Consequences.ts";
+import { Letterhead } from "./Consequences.ts";
 import { documentFields, SampleDocument } from "./DocumentFields.ts";
 import { frameFields, frontFields } from "./FrontFields.ts";
 import { lookFields } from "./LookFields.ts";
@@ -93,10 +91,10 @@ type Unit = keyof StaffTexts["setup"]["settings"]["units"];
 type From = keyof StaffTexts["setup"]["settings"]["from"];
 
 /** What happens to an unpaid invoice on which day has a page of its own. */
-const Listed = Schema.Literals(Array.filter(Section.literals, (section) => section !== "flow"));
+const Listed = Schema.Literals(Array.filter(RulesPage.literals, (section) => section !== "flow"));
 
 /** The sections with what is written and drawn. The others are lists of numbers, choices and switches. */
-const written: ReadonlyArray<Section> = [
+const written: ReadonlyArray<RulesPage> = [
   "company",
   "look",
   "front",
@@ -137,7 +135,7 @@ export const Settings = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { connections, settings: labels, setup, titles } = texts;
+      const { settings: labels, setup, titles } = texts;
       const own = setup.settings;
       const { vocabulary } = words.messages;
       const { section } = h.props;
@@ -160,7 +158,7 @@ export const Settings = Html.component({
             .group(name, { label: own.groups[name] }, ...children)
             .attr("id", anchorOf(name))
             .key(name);
-        const { affiliates, companyAddress, companyEmail, companyName, projects, renewAhead, taxes, untaxedCategory } =
+        const { affiliates, companyAddress, companyEmail, companyName, projects, renewAhead, untaxedCategory } =
           form.whole.value;
 
         /** A number of days or hours, and from when they are counted. */
@@ -196,31 +194,6 @@ export const Settings = Html.component({
             counted(counts, unit, from === undefined ? {} : { from }),
           );
 
-        const restarts = Array.map(Restart.literals, (value) => ({
-          value,
-          label: words.messages.vocabulary.restart[value],
-        }));
-        const format = (series: Form.Cell<Values["invoiceNumbers"], Values>) =>
-          fields.text(Form.at(series, "format"), { label: own.format, hint: said("invoiceNumbers").hint });
-        /** How documents are numbered that can do without numbers of their own. */
-        const numbers = (
-          name: "creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers",
-          usual: Values["invoiceNumbers"],
-          none: string,
-        ) => {
-          const { path, set, value } = cell(name);
-          return [
-            fields.optionalSelect(
-              {
-                path,
-                value: value === null ? null : value.restarts,
-                set: (chosen) => set(chosen === null ? null : { ...(value ?? usual), restarts: chosen }),
-              },
-              { ...said(name), none, options: restarts },
-            ),
-            value !== null && format({ path, set, value }),
-          ];
-        };
         return {
           company: () => [
             group("identity", ...identityFields(h, words, texts, fields, visit.reading.region)),
@@ -249,18 +222,6 @@ export const Settings = Html.component({
           web: () => webFields(texts, fields, said),
           documents: () => documentFields(texts, fields, said),
           invoices: () => [
-            group(
-              "numbers",
-              fields.select(Form.at(cell("invoiceNumbers"), "restarts"), {
-                label: said("invoiceNumbers").label,
-                options: restarts,
-              }),
-              format(cell("invoiceNumbers")),
-              ...numbers("proformaNumbers", usualSeries.proforma, own.noProforma),
-              ...numbers("creditNoteNumbers", usualSeries.credit_note, own.withInvoices),
-              ...numbers("debitNoteNumbers", usualSeries.debit_note, own.withInvoices),
-              h.p(h.a.attr("href", StaffRoute.Numbers.href()).children(titles.Numbers)),
-            ),
             group(
               "issue",
               fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
@@ -446,26 +407,6 @@ export const Settings = Html.component({
                   ),
               ),
             ),
-          ],
-          taxes: () => [
-            fields.checkbox(cell("taxes"), said("taxes")),
-            // The others say how taxes are charged.
-            ...(taxes
-              ? [
-                  group(
-                    "sums",
-                    fields.checkbox(cell("taxInclusive"), said("taxInclusive")),
-                    fields.checkbox(cell("taxCompound"), said("taxCompound")),
-                    fields.checkbox(cell("taxPerLine"), said("taxPerLine")),
-                  ),
-                  group(
-                    "taxed",
-                    fields.checkbox(cell("taxDomains"), said("taxDomains")),
-                    fields.checkbox(cell("taxLateFees"), said("taxLateFees")),
-                    fields.checkbox(cell("taxWrittenLines"), said("taxWrittenLines")),
-                  ),
-                ]
-              : []),
           ],
           einvoicing: () => [
             group(
@@ -682,7 +623,7 @@ export const Settings = Html.component({
                 }),
               ),
             ),
-            group("rates", fields.checkbox(cell("pricesFollowRates"), said("pricesFollowRates"))),
+
             group(
               "logs",
               counted(cell("keepModuleLogs"), "days", said("keepModuleLogs")),
@@ -693,7 +634,6 @@ export const Settings = Html.component({
               fields.checkbox(cell("watchServers"), said("watchServers")),
               fields.checkbox(cell("lookAtDomains"), said("lookAtDomains")),
               fields.checkbox(cell("askForReleases"), said("askForReleases")),
-              fields.checkbox(cell("ratesDaily"), said("ratesDaily")),
             ),
           ],
           retention: () => [
@@ -785,28 +725,7 @@ export const Settings = Html.component({
       };
 
       /** What the rules lead to, beside them. */
-      const besides = (values: Values, { companyAddress }: Pick<Rules, "companyAddress">, currency: Currency) =>
-        Match.value(section).pipe(
-          Match.when("company", () => Letterhead(h, texts, values)),
-          Match.when("taxes", () =>
-            h.aside.class("card stack stays").children(
-              values.taxes &&
-                companyAddress !== null &&
-                TaxExample(h, {
-                  props: {
-                    home: companyAddress,
-                    currency,
-                    ...Struct.pick(values, ["taxCompound", "taxInclusive", "taxPerLine"]),
-                  },
-                }),
-              Lines(h, own.also, [
-                { key: "rules", name: titles.TaxRules, href: StaffRoute.TaxRules.href() },
-                { key: "authorities", name: connections.kinds.authority, href: connectionsOf("authority") },
-              ]),
-            ),
-          ),
-          Match.orElse(() => null),
-        );
+      const besides = (values: Values) => (section === "company" ? Letterhead(h, texts, values) : null);
 
       return Page(h, {
         props: { title: labels.section[section] },
@@ -826,7 +745,7 @@ export const Settings = Html.component({
                       props: { subject: { section }, initial: filled(now) },
                       view: (form) => {
                         const fields = Fields.of(h, words, form, isWritten ? "pairs" : "rows");
-                        const aside = besides(form.whole.value, now, currency);
+                        const aside = besides(form.whole.value);
                         const parts = groupsOf(form, fields, currency);
                         const groups = groupsAmong(Struct.keys(own.groups), parts);
                         return h.div.class("stack").children(

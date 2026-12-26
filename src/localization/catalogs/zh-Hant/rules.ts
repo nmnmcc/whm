@@ -191,6 +191,7 @@ export const rule: Messages["rule"] = {
   first_invoice_unpaid: "訂單的首張帳單未付",
   dispute_not_answerable: "爭議只能在付款平台處理",
   currency_not_published: "歐洲中央銀行沒有預設貨幣的匯率",
+  tax_rate_not_published: "沒有該國公布的稅率",
   invoice_on_hold: "帳單已擱置",
   invoice_renewal_exists: "已有未付帳單",
   invoice_sells_credit: "儲值帳單不能新增其他項目",

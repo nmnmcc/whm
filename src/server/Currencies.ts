@@ -2,29 +2,32 @@
  * The currencies on offer, and amounts that the operator sets once for
  * everyone, such as a fee, in the currency of a customer.
  */
-import { and, type Column, eq, or, sql } from "drizzle-orm";
+import { and, type Column, count, eq, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Effect, HashMap, Number, Option, Predicate, Struct } from "effect";
+import { Array, Effect, HashMap, Number, Option, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { type Cost, inCurrency } from "#domain/Costs";
-import type { CurrencyEdit, CurrencyInput } from "#domain/Currencies";
+import { type CurrencyEdit, type CurrencyInput, type ExchangeView, mostRepriced } from "#domain/Currencies";
 import { Refused } from "#domain/Errors";
 import { UnitPrice } from "#domain/Metering";
 import { convert, type Quoted } from "#domain/Money";
 import { converting, inAnother, type OwnAmount, worth } from "#domain/OwnAmount";
+import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
 import type { CurrencyCode } from "#domain/Text";
 
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { currencies, prices, tldFees, tldPrices, usagePrices } from "./database/schema/index.ts";
+import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { bank, ExchangeRates } from "./modules/ExchangeRates.ts";
 import { asked, audit, first, inquiry, KeptSettings, known, Office, office, operation } from "./Operation.ts";
 import * as OwnAmounts from "./OwnAmounts.ts";
 import * as Settings from "./Settings.ts";
+
+const { currencies, prices, tldFees, tldPrices, usagePrices } = tables;
 
 /** The currency in which the operator thinks. */
 export const standard = Database.use(({ read }) =>
@@ -254,54 +257,138 @@ const follow = Effect.fnUntraced(function* (from: Quoted, to: Quoted) {
   return Number.sumAll(Array.map(changed, (rows) => rows.length));
 });
 
-/** The rates that the central bank publishes today. */
-const published = Effect.gen(function* () {
+/**
+ * Asks the central bank which rates it has published last, and notes them beside the currencies. Nothing costs anything
+ * else by that.
+ */
+export const lookUp = Effect.gen(function* () {
+  if (Array.isReadonlyArrayEmpty(yield* inquiry(others))) return;
   const { latest } = yield* ExchangeRates;
   const { today } = yield* office;
-  return yield* latest.pipe(Modules.logged(bank, "rates", today, Modules.nothing));
-});
-
-/**
- * Takes the rates of the central bank for the currencies that it publishes;
- * the others keep theirs. Prices that follow the rates are made anew, also
- * if the rates are those of the last time, as they may have been changed by
- * hand since.
- */
-export const takeRates = Effect.gen(function* () {
-  if (Array.isReadonlyArrayEmpty(yield* inquiry(others))) return;
-  const { day, rates } = yield* published;
+  const { day, rates } = yield* latest.pipe(Modules.logged(bank, "rates", today, Modules.nothing));
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const { settings } = yield* Office;
-      const all = yield* writer.select().from(currencies).orderBy(currencies.code).for("update");
-      const own = yield* known(Effect.succeed(Option.getOrUndefined(Array.findFirst(all, Struct.get("isDefault")))));
-      const base = HashMap.get(rates, own.code);
-      if (Option.isNone(base)) return yield* new Refused({ rule: "currency_not_published" });
-      const taken = yield* Effect.forEach(
-        Array.filter(all, ({ isDefault }) => !isDefault),
-        (currency) =>
-          Option.match(HashMap.get(rates, currency.code), {
-            onNone: () => Effect.succeed({ ...currency, isNew: false }),
-            onSome: (euros) => {
-              const rate = euros / base.value;
-              return rate === currency.rate
-                ? Effect.succeed({ ...currency, isNew: false })
-                : Effect.as(writer.update(currencies).set({ rate }).where(eq(currencies.code, currency.code)), {
-                    ...currency,
-                    rate,
-                    isNew: true,
-                  });
-            },
-          }),
+      yield* Effect.forEach(
+        yield* writer.select({ code: currencies.code }).from(currencies).orderBy(currencies.code).for("update"),
+        ({ code }) => {
+          const published = Option.getOrNull(HashMap.get(rates, code));
+          return writer
+            .update(currencies)
+            .set({ published, publishedOn: Predicate.isNull(published) ? null : day })
+            .where(eq(currencies.code, code));
+        },
+        { discard: true },
       );
-      const followed = settings.pricesFollowRates
-        ? Number.sumAll(yield* Effect.forEach(taken, (currency) => follow(own, currency)))
-        : 0;
-      if (Array.some(taken, Struct.get("isNew")) || followed > 0) {
-        yield* audit({ _tag: "ExchangeRatesTaken", day, pricesFollowed: settings.pricesFollowRates });
-      }
-      return undefined;
     }),
   );
+}).pipe(Effect.withSpan("Currencies.lookUp"));
+
+/** What one unit of the default currency is worth in another by the bank. Nothing if it has no rate for one of them. */
+const byBank =
+  (own: Pick<Currency, "published">) =>
+  ({ published }: Pick<Currency, "published">): number | null =>
+    Predicate.isNull(own.published) || Predicate.isNull(published) ? null : published / own.published;
+
+/**
+ * Takes the rates that the central bank has published last for the currencies that have one; the others keep theirs.
+ * Prices that follow the rates are made anew, also if the rates are those of the last time, as they may have been changed
+ * by hand since.
+ */
+export const takeRates = Effect.gen(function* () {
+  const writer = yield* Writer;
+  const { settings } = yield* Office;
+  const all = yield* writer.select().from(currencies).orderBy(currencies.code).for("update");
+  const own = yield* known(Effect.succeed(Option.getOrUndefined(Array.findFirst(all, Struct.get("isDefault")))));
+  const { publishedOn: day } = own;
+  if (Predicate.isNull(day)) return yield* new Refused({ rule: "currency_not_published" });
+  const rateOf = byBank(own);
+  const taken = Array.filterMap(all, (currency) => {
+    const rate = rateOf(currency);
+    return currency.isDefault || Predicate.isNull(rate) ? Result.failVoid : Result.succeed({ before: currency, rate });
+  });
+  const changed = Array.filter(taken, ({ before, rate }) => rate !== before.rate);
+  yield* Effect.forEach(
+    changed,
+    ({ before, rate }) => writer.update(currencies).set({ rate }).where(eq(currencies.code, before.code)),
+    { discard: true },
+  );
+  const followed = settings.pricesFollowRates
+    ? Number.sumAll(yield* Effect.forEach(taken, ({ before, rate }) => follow(own, { ...before, rate })))
+    : 0;
+  if (Array.isReadonlyArrayNonEmpty(changed) || followed > 0) {
+    yield* audit({ _tag: "ExchangeRatesTaken", day, pricesFollowed: settings.pricesFollowRates });
+  }
+  return undefined;
 }).pipe(Effect.withSpan("Currencies.takeRates"));
+
+/** The products whose shortest cycle would have another price by other rates of some currencies. */
+const repriced = Effect.fnUntraced(function* (own: Currency, next: ReadonlyArray<Currency>) {
+  if (Array.isReadonlyArrayEmpty(next)) return [];
+  const { read } = yield* Database;
+  const found = yield* read.query.products.findMany({
+    where: { status: { ne: "retired" } },
+    columns: { id: true, name: true },
+    with: { prices: { columns: { currency: true, cycle: true, price: true } } },
+    orderBy: { position: "asc" },
+  });
+  return Array.flatMap(found, ({ id, name, prices: listed }) => {
+    const priceIn = (cycle: PaidCycle, code: CurrencyCode) =>
+      Array.findFirst(listed, (one) => one.cycle === cycle && one.currency === code);
+    const shortest = Array.findFirst(PaidCycle.literals, (cycle) =>
+      Option.map(priceIn(cycle, own.code), ({ price }) => ({ cycle, price })),
+    );
+    return Array.flatMap(Array.fromOption(shortest), ({ cycle, price }) => {
+      const changes = Array.flatMap(next, (currency) =>
+        Array.flatMap(Array.fromOption(priceIn(cycle, currency.code)), (now) => {
+          const then = convert(price, own, currency);
+          const { code, decimals } = currency;
+          return then === now.price
+            ? []
+            : [
+                {
+                  now: { amount: now.price, currency: { code, decimals } },
+                  next: { amount: then, currency: { code, decimals } },
+                },
+              ];
+        }),
+      );
+      return Array.isReadonlyArrayEmpty(changes) ? [] : [{ productId: id, name, cycle, changes }];
+    });
+  });
+});
+
+/** The currencies with the rates that the bank has for them, and what would cost something else by these. */
+export const exchangeView = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { customers } = tables;
+  const all = yield* list;
+  const own = yield* standard;
+  const rateOf = byBank(own);
+  const paying = yield* read
+    .select({ currency: customers.currency, count: count() })
+    .from(customers)
+    .groupBy(customers.currency);
+  const next = Array.filterMap(all, (currency) => {
+    const rate = rateOf(currency);
+    return currency.isDefault || Predicate.isNull(rate) ? Result.failVoid : Result.succeed({ ...currency, rate });
+  });
+  const changing = settings.pricesFollowRates ? yield* repriced(own, next) : [];
+  return {
+    currencies: Array.map(all, ({ code, decimals, isDefault, rate, ...currency }) => ({
+      code,
+      decimals,
+      isDefault,
+      rate,
+      customers: Option.match(
+        Array.findFirst(paying, (one) => one.currency === code),
+        { onNone: () => 0, onSome: Struct.get("count") },
+      ),
+      published: isDefault ? null : rateOf(currency),
+    })),
+    publishedOn: own.publishedOn,
+    prices: Array.take(changing, mostRepriced),
+    repriced: changing.length,
+  } satisfies ExchangeView;
+}).pipe(Effect.withSpan("Currencies.exchangeView"));

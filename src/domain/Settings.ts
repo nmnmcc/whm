@@ -627,6 +627,8 @@ export const Section = Schema.Literals([
   "maintenance",
   "flow",
   "invoices",
+  "numbers",
+  "currencies",
   "services",
   "domains",
   "taxes",
@@ -643,6 +645,17 @@ export const Section = Schema.Literals([
   "einvoicing",
 ]);
 export type Section = typeof Section.Type;
+
+/** Sections whose rules stand on the page of the records that they are about. */
+const Embedded = Section.pick(["numbers", "currencies", "taxes"]);
+/** Sections with a page of rules and nothing else. */
+export const RulesPage = Schema.Literals(
+  Array.filter(
+    Section.literals,
+    (section): section is Exclude<Section, typeof Embedded.Type> => !Schema.is(Embedded)(section),
+  ),
+);
+export type RulesPage = typeof RulesPage.Type;
 
 const Guarded = Section.pick(["security", "web", "retention"]);
 type Guarded = typeof Guarded.Type;
@@ -689,10 +702,10 @@ export const sectionOf: Readonly<
   payTo: "documents",
   documentFileName: "documents",
   mailsCarryDocuments: "documents",
-  invoiceNumbers: "invoices",
-  proformaNumbers: "invoices",
-  creditNoteNumbers: "invoices",
-  debitNoteNumbers: "invoices",
+  invoiceNumbers: "numbers",
+  proformaNumbers: "numbers",
+  creditNoteNumbers: "numbers",
+  debitNoteNumbers: "numbers",
   invoiceDaysBefore: "flow",
   billOnRegistrationDay: "invoices",
   renewAhead: "invoices",
@@ -811,8 +824,8 @@ export const sectionOf: Readonly<
   mailFooter: "mails",
   dailyHour: "automation",
   taskLimits: "automation",
-  ratesDaily: "automation",
-  pricesFollowRates: "automation",
+  ratesDaily: "currencies",
+  pricesFollowRates: "currencies",
   keepModuleLogs: "automation",
   deleteActivitiesAfter: "retention",
   deleteMailsAfter: "retention",

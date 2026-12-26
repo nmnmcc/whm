@@ -13,10 +13,11 @@ import * as MailAccounts from "../MailAccounts.ts";
 import * as MailSending from "../MailSending.ts";
 import * as Modules from "../Modules.ts";
 import * as Network from "../Network.ts";
-import * as Numbers from "../Numbers.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as OwnAmounts from "../OwnAmounts.ts";
 import * as Plugins from "../Plugins.ts";
 import * as Provisioning from "../Provisioning.ts";
+import * as Sequences from "../Sequences.ts";
 import * as Servers from "../Servers.ts";
 import * as ServerServices from "../ServerServices.ts";
 import * as Settings from "../Settings.ts";
@@ -40,8 +41,9 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     settingsVersions: ({ query }) => inquiry(Settings.versions(query)),
     settingsVersion: ({ params }) => inquiry(Settings.version(params.number)),
 
-    numbers: () => inquiry(Numbers.list()),
-    advanceNumber: ({ params, payload }) => operation(Numbers.advance(params.document, payload)),
+    numbers: () => inquiry(Sequences.all()),
+    editNumbers: ({ params, payload }) => operation(Sequences.edit(params.document, payload)),
+    stopNumbers: ({ params }) => operation(Sequences.stop(params.document)),
 
     servers: () => inquiry(Servers.list),
     addServer: ({ payload }) => operation(Servers.add(payload)),
@@ -95,11 +97,14 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     editCurrency: ({ params, payload }) => operation(Currencies.edit(params.code, payload)),
     removeCurrency: ({ params }) => operation(Currencies.remove(params.code)),
     makeStandard: ({ params }) => operation(Currencies.makeStandard(params.code)),
-    takeRates: () => explained(Currencies.takeRates),
+    exchange: () => inquiry(Currencies.exchangeView),
+    ownAmounts: () => inquiry(OwnAmounts.counts),
+    lookUpRates: () => explained(Currencies.lookUp),
+    takeRates: () => operation(Currencies.takeRates),
 
     taxRules: () => inquiry(TaxRules.list),
-    addTaxRule: ({ payload }) => operation(TaxRules.add(payload)),
-    editTaxRule: ({ params, payload }) => operation(TaxRules.edit(params.id, payload)),
+    addTaxRule: ({ payload }) => explained(TaxRules.add(payload)),
+    editTaxRule: ({ params, payload }) => explained(TaxRules.edit(params.id, payload)),
     removeTaxRule: ({ params }) => operation(TaxRules.remove(params.id)),
 
     blocks: () => inquiry(Blocks.list),
@@ -115,6 +120,6 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     captchaFigures: () => inquiry(Captcha.figures),
     saveCaptcha: ({ payload }) => operation(Captcha.save(payload)),
     unionTaxRules: () => inquiry(TaxRules.unionProposal),
-    addUnionTaxRules: ({ payload }) => explained(TaxRules.addUnion(payload.name)),
+    addUnionTaxRules: ({ payload }) => explained(TaxRules.addUnion(payload)),
   }),
 );
