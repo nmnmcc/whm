@@ -699,6 +699,14 @@ textarea {
   }
 }
 
+/* What decides which fields follow is as wide as they are. */
+fieldset > nav.segments {
+  inline-size: 100%;
+
+  & > * {
+    flex: 1;
+  }
+}
 .segments {
   display: flex;
   flex-wrap: wrap;

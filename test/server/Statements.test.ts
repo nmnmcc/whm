@@ -62,7 +62,14 @@ const refunded = (id: CustomerId, reference: string, value: number, way: Refund[
 const noted = (id: CustomerId, values: Pick<MoneyIn, "amount" | "asCredit" | "invoices" | "reference">) =>
   World.onAccount(
     id,
-    Transactions.receive({ ...values, paidOn: World.begin, gateway: "Bank", fee: Amount.zero, note: "" }),
+    Transactions.receive({
+      ...values,
+      paidOn: World.begin,
+      gateway: "Bank",
+      fee: Amount.zero,
+      note: "",
+      notify: false,
+    }),
   );
 
 /** What the ledger says a customer owes now: what is left of unpaid invoices, less their credit. */
@@ -178,13 +185,19 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       const { id } = yield* World.addCustomer();
       const first = yield* invoiced(id, 1000);
       const second = yield* invoiced(id, 2000);
-      yield* noted(id, { amount: positive(3500), asCredit: true, invoices: [second.id, first.id], reference: "t1" });
+      yield* noted(id, {
+        amount: positive(3500),
+        asCredit: true,
+        invoices: World.sharing([second.id, first.id]),
+        reference: "t1",
+      });
       yield* noted(id, { amount: positive(700), asCredit: false, invoices: [], reference: "t2" });
       yield* World.onAccount(
         id,
         Transactions.payOut({
           amount: positive(500),
           fromCredit: true,
+          notify: false,
           paidOn: World.begin,
           gateway: "Bank",
           reference: "t3",

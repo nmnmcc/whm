@@ -584,14 +584,18 @@ beside the button has the kept payment methods of the customer, to charge one of
 on which the money arrived, which may be before today, and reports count it there.
 
 For everything else, **Record payment** is on the page of a customer, and in **Billing → Payments**, where you first
-choose the customer:
+choose the customer. **Direction** says which way the money went:
 
-- **One transfer for several invoices.** They are listed with the oldest debt first. Choose them in the order in which they are
-  to be paid. Each gets what there is left to pay for it, until the money is used up. What is left over becomes credit, if you
-  leave that on.
-- **A payment without an invoice**, such as one in advance. It becomes credit, or is only noted.
-- **Money paid out**, when you have paid a customer something that belongs to no invoice. It is taken from the credit, or only
-  noted.
+- **Received.** Beside the amount are the unpaid invoices of the customer, those due first at the top. Each gets what there
+  is left to pay for it, until the money is used up. Untick what it does not pay, or write how much an invoice gets: the
+  others share what remains. What is left over becomes credit if **Customer credit** is ticked, and is only noted if not.
+  The last line says how much of the money is allocated.
+- **Paid out**, for what you have paid a customer that belongs to no invoice. wsctl notes it and sends no money. It is taken
+  from the credit, which has to be enough for it, or only noted.
+
+With **Send mail to**, the customer gets one mail for all of it, which names the amount, the invoices and the credit that
+there is now, and has the documents of the invoices that are paid. Otherwise nobody is told, nor of an invoice that is
+paid with it.
 
 **Billing → Payments** has all of it. It can be narrowed down to a period, a payment method, and money that came in or
 went out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it

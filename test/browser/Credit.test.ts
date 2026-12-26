@@ -8,6 +8,7 @@ import { CustomerId, TransactionId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 
 import { dollars } from "../support/world.ts";
+import { owing } from "./owing.ts";
 import { asked, listenTo, obstacles, opened, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
@@ -123,6 +124,67 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The credit
         Array.filter(problems, (problem) => !String.includes("409")(problem)),
         [],
       );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("takes what a payment leaves over, and goes down with what is paid out", () =>
+    Effect.gen(function* () {
+      const { id, invoices, staff } = yield* owing({ name: "Mara Vogt", email: "mara@example.com" }, [2000, 1500]);
+      const [one, two] = invoices;
+      assert(one !== undefined && two !== undefined);
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at(`/admin/customers/${id}/new-transaction`), { waitUntil: "networkidle" }));
+      const share = (number: string | null) => main.getByLabel(`Allocation to ${number}`);
+      const shares = Effect.forEach(invoices, ({ number }) => asked(() => share(number).inputValue()));
+      const row = (text: string) => main.locator("tbody tr").filter({ hasText: text });
+
+      // Each gets what is left to pay for it, in the order in which they are due, and the credit takes the rest.
+      yield* asked(() => main.getByLabel("Amount").fill("40"));
+      yield* asked(() => row("Customer credit").getByText("€5.00").waitFor());
+      assert.deepStrictEqual(yield* shares, ["20.00", "15.00"]);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      // What one gets less goes to the others, and what none of them needs is credit.
+      yield* asked(() => main.getByLabel("Amount").fill("30"));
+      yield* asked(() => share(one.number).fill("12"));
+      yield* asked(() => row("Customer credit").getByText("€3.00").waitFor());
+      yield* asked(() => row(`${two.number}`).getByRole("checkbox").uncheck());
+      yield* asked(() => row("Customer credit").getByText("€18.00").waitFor());
+      yield* asked(() => row(`${two.number}`).getByRole("checkbox").check());
+      yield* asked(() => row("Customer credit").getByText("€3.00").waitFor());
+      yield* asked(() => main.getByText("€30.00 / €30.00").waitFor());
+      yield* asked(() => main.getByLabel("Reference").fill("T-4711"));
+      yield* asked(() => main.getByRole("button", { name: "Record €30.00" }).click());
+      yield* asked(() => page.waitForURL("**/admin/transactions/*"));
+      const states = Effect.forEach(invoices, (invoice) => staff.staffBilling.invoice({ params: { id: invoice.id } }));
+      assert.deepStrictEqual(
+        Array.map(yield* states, ({ balance, status }) => ({ status, left: balance.amount })),
+        [
+          { status: "unpaid", left: 800 },
+          { status: "paid", left: 0 },
+        ],
+      );
+
+      yield* asked(() => page.goto(at(`/admin/customers/${id}/new-transaction`), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("link", { name: "Paid out" }).click());
+      yield* asked(() => main.getByText("Credit €3.00").waitFor());
+      yield* asked(() => main.getByLabel("Amount").fill("2.50"));
+      yield* asked(() => main.locator(".sum-total").getByText("€0.50").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => main.getByLabel("Reference").fill("O-1"));
+      yield* asked(() => main.getByRole("button", { name: "Record €2.50" }).click());
+      yield* asked(() => page.waitForURL("**/admin/transactions/*"));
+      const held = yield* staff.staffBilling.creditHoldings({ query: { customerId: id } });
+      assert.deepStrictEqual(
+        Array.map(held.entries, ({ credit }) => credit.amount),
+        [50],
+      );
+      assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
 

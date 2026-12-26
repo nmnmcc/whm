@@ -32,7 +32,16 @@ export const MoneyFields = <M, Whole extends object>(
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
   fields: Fields.Fields<M, Whole>,
   { amount, fee, gateway, note, paidOn, reference }: Cells<Whole>,
-  currency: Currency,
+  {
+    currency,
+    direction,
+    hint,
+  }: {
+    readonly currency: Currency;
+    readonly direction: "in" | "out";
+    /** What there is to know of the amount. */
+    readonly hint?: string | undefined;
+  },
 ) => {
   const { document } = words.messages;
   const { billing } = texts;
@@ -40,22 +49,24 @@ export const MoneyFields = <M, Whole extends object>(
   const choices = gatewayChoices(words.naming);
   const isKnown = (name: string) => Array.some(choices, ({ value }) => value === name);
   return h.div.class("stack").children(
-    fields.day(paidOn, { label: billing.money.paidOn }),
-    fields.select(
-      { ...gateway, path: "way", value: isKnown(gateway.value) ? gateway.value : "" },
-      {
-        label: document.method,
-        options: [...choices, { value: "", label: own.otherWay }],
-      },
+    h.div.class("columns columns-s").children(
+      amount !== undefined && fields.amount(amount, currency, { label: document.amount, hint }),
+      fields.day(paidOn, { label: billing.money.days[direction] }),
+      fields.select(
+        { ...gateway, path: "way", value: isKnown(gateway.value) ? gateway.value : "" },
+        {
+          label: document.method,
+          options: [...choices, { value: "", label: own.otherWay }],
+        },
+      ),
+      !isKnown(gateway.value) && fields.text(gateway, { label: own.nameOfWay }),
+      fields.amount(fee, currency, { label: billing.fee }),
     ),
-    !isKnown(gateway.value) && fields.text(gateway, { label: own.nameOfWay }),
     // Cash and cheques have no number.
     fields.text(reference, {
       label: document.reference,
       isDemanded: isKnown(gateway.value),
     }),
-    amount !== undefined && fields.amount(amount, currency, { label: document.amount }),
-    fields.amount(fee, currency, { label: billing.fee }),
     fields.text(note, { label: billing.internalNote }),
   );
 };

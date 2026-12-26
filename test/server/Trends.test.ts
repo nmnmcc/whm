@@ -213,7 +213,8 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
         Transactions.receive({
           amount: Amount.Positive.make(500),
           asCredit: false,
-          invoices: [invoice.id],
+          notify: false,
+          invoices: World.sharing([invoice.id]),
           reference: "t1",
           paidOn: World.begin,
           gateway: "Bank",

@@ -110,10 +110,10 @@ const offering = (
   };
 };
 
-/** The field on its own, where a way begins with a customer. */
+/** The field on its own, where a way begins with a customer or goes on with another one. */
 export const WhichCustomer = Html.component({
   name: "WhichCustomer",
-  props: Schema.Struct({}),
+  props: Schema.Struct({ chosen: Schema.optionalKey(CustomerId) }),
   model: Schema.Struct({ search: Schema.String }),
   message: UiSchema.TaggedEnum({ Typed: { text: Schema.String }, Picked: { value: Schema.String } }),
   events: UiSchema.TaggedEnum({ Picked: { id: CustomerId } }),
@@ -123,12 +123,16 @@ export const WhichCustomer = Html.component({
   update: {
     Typed: (_, { text }) => ({ search: String.trim(text) }),
     Picked: ($, { value }) =>
-      Option.match(decode(value), { onNone: () => $.model, onSome: (id) => $.emit({ _tag: "Picked", id }) }),
+      Option.match(decode(value), {
+        onNone: () => $.model,
+        onSome: (id) => $.set({ search: "" }).emit({ _tag: "Picked", id }),
+      }),
   },
   view: (h, { search }) => {
     const { texts } = h.reads;
+    const { chosen } = h.props;
     return CustomerCards(h, {
-      props: { chosen: "", search },
+      props: { chosen: chosen ?? "", search },
       view: (cards) => {
         const { empty, found } = offering(h.reads, search, cards);
         return Lookup(h, {
@@ -139,7 +143,7 @@ export const WhichCustomer = Html.component({
               isRequired: true,
             },
             options: found,
-            value: null,
+            value: chosen ?? null,
             empty,
           },
           onEmit: {

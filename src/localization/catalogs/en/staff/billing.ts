@@ -276,11 +276,13 @@ export const billing = {
   money: {
     edit: "Edit payment",
     paidOn: "Payment date",
-    payOut: "Record payout",
-    invoices: "Invoices paid",
+    /** The day on which money came, or went to a customer. */
+    days: { in: "Received on", out: "Paid on" },
+    record: (amount: string) => `Record ${amount}`,
+    /** What a customer has, below what is paid to them. */
+    creditNow: (amount: string) => `Credit ${amount}`,
+    mailTo: (email: string) => `Send mail to ${email}`,
     owed: (number: string, amount: string, due: string) => `${number}: ${amount}, due on ${due}`,
-    rest: "Remainder",
-    asCredit: "Remainder as credit",
     fromCredit: "Deduct from credit",
     taken: "Taken by the payment provider",
     takenAt: (amount: string, rate: string) => `${amount} at ${rate}`,

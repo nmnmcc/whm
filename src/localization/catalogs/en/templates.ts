@@ -50,6 +50,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     SharedPaid: "Receipt for whoever paid with a link",
     PaymentRefunded: "Payment refunded",
     PaymentCredited: "Payment turned into credit",
+    PaymentRecorded: "Payment recorded",
+    PayoutRecorded: "Payout recorded",
     CreditChanged: "Credit changed",
     CreditNoteIssued: "Credit note",
     DebitNoteIssued: "Debit note",

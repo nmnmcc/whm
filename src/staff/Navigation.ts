@@ -613,9 +613,38 @@ export interface Here {
   readonly page: Page;
 }
 
+/** The list that something will be in which is made for a customer. */
+const listOf = (route: StaffRoute) => {
+  switch (route._tag) {
+    case "NewOrder":
+      return StaffRoute.Orders;
+    case "NewService":
+      return StaffRoute.Services;
+    case "NewDomain":
+      return StaffRoute.Domains;
+    case "NewInvoice":
+      return StaffRoute.Invoices;
+    case "NewBillable":
+      return StaffRoute.Billables;
+    case "NewTransaction":
+      return StaffRoute.Transactions;
+    default:
+      return null;
+  }
+};
+
+/**
+ * The address by which a page has its place in the menu. What is made for a customer has one below that of the
+ * customer, and belongs to the list that it will be in.
+ */
+const placed = (route: StaffRoute): string => {
+  const list = listOf(route);
+  return list === null ? StaffRoute.printPath(route) : `${list.href()}/new`;
+};
+
 /** Where a page is in the menu, if it is there. */
 export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Here | null => {
-  const path = StaffRoute.printPath(route);
+  const path = placed(route);
   const isAt = (one: Page) =>
     Array.some(allOf(one), (each) => currentFor(each, path) !== undefined) ||
     (one.tag === "Setup" && Option.isSome(setupOf(route)));
@@ -637,7 +666,7 @@ const wayTo = (
   route: StaffRoute,
   hasItself: boolean,
 ): ReadonlyArray<Step> => {
-  const path = StaffRoute.printPath(route);
+  const path = placed(route);
   // The address of one can begin like that of another, so the longest is the nearest.
   const near = Array.reduce<Entry, Entry>(
     Array.filter(one.beside, (each) => currentFor(each, path) !== undefined),
@@ -670,7 +699,7 @@ export const placeOf = (texts: StaffTexts, route: StaffRoute): ReadonlyArray<Ste
 
 /** The pages above one that is not in the menu itself. */
 export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): ReadonlyArray<Step> => {
-  const path = StaffRoute.printPath(route);
+  const path = placed(route);
   // The menu has nothing about whoever is signed in. That is beside it, below their name.
   if (here === null) {
     return pipe(
@@ -689,7 +718,7 @@ export const sharedBy = (
   route: StaffRoute,
   session: Pick<StaffSession, "name" | keyof Session>,
 ): Shared | null => {
-  const path = StaffRoute.printPath(route);
+  const path = placed(route);
   const together = Array.map(here === null ? ownFor(session) : here.page.beside, ({ href, tag }) => ({
     label: texts.titles[tag],
     href: href(),
