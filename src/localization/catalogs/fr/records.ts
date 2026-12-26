@@ -125,7 +125,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "note",
   calendarEvent: "événement",
   campaign: "campagne",
-  billable: "élément à facturer",
   cannedReply: "réponse type",
   category: "catégorie",
   contact: "contact",
@@ -434,6 +433,13 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `Reprise de ${format.money(amount)} de commission`,
   CommissionSettled: ({ amount, reference }) =>
     `Versement de ${format.money(amount)} de commission consigné (${reference})`,
+  BillableAdded: ({ billable }) => `Ajout de l’élément à facturer « ${billable} »`,
+  BillableEdited: ({ billable, cost }) =>
+    cost === null
+      ? `Modification de l’élément à facturer « ${billable} »`
+      : `Modification de l’élément à facturer « ${billable} » : ${format.money(cost.before)} → ${format.money(cost.after)}`,
+  BillableStopped: ({ billable }) => `Arrêt de l’élément à facturer « ${billable} »`,
+  BillableDeleted: ({ billable }) => `Suppression de l’élément à facturer « ${billable} »`,
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

@@ -9,12 +9,13 @@ import type { CustomerSession } from "#domain/Access";
 import type { Amount } from "#domain/Amount";
 import { costOf } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
-import { amountOf, FeeTerms, type FeeView, type TicketBill, type TicketPayer, validity } from "#domain/Fees";
+import { amountOf, FeeTerms, type FeeView, type TicketBill, validity } from "#domain/Fees";
 import type { AdminId, TicketFeeId, TicketId } from "#domain/Ids";
 import type { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
 import { counted } from "#localization/Counted";
 
+import * as BillableList from "./BillableList.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ticketBillables, ticketFees } from "./database/schema/index.ts";
 import { type Fee, lineOf, standingOf } from "./Fees.ts";
@@ -38,7 +39,6 @@ import {
   type Ticket,
   update,
 } from "./Support.ts";
-import * as Taxes from "./Taxes.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** Runs something with the account whose ticket it is. Nobody else pays for anything. */
@@ -138,16 +138,7 @@ export const payer = Effect.fn("TicketBills.payer")(function* (id: TicketId) {
     read.query.tickets.findFirst({ where: { id, ...seenBy(yield* colleague) }, columns: { customerId: true } }),
   );
   if (customerId === null) return yield* refuse("ticket_without_customer");
-  return yield* Effect.gen(function* () {
-    const { currency, customer } = yield* Account;
-    const { taxes } = yield* Taxes.ofAccount(customer);
-    return {
-      currency,
-      language: customer.language,
-      taxes,
-      nextInvoiceOn: yield* Outlook.nextInvoiceOn,
-    } satisfies TicketPayer;
-  }).pipe(ofAccount(customerId));
+  return yield* ofAccount(customerId)(BillableList.payer);
 });
 
 /** Something that was proposed in a ticket and that nobody has answered, locked until the operation ends. */

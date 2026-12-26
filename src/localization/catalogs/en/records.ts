@@ -351,6 +351,13 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionReversed: ({ amount }) => `Reversed ${format.money(amount)} of commission`,
   CommissionSettled: ({ amount, reference }) =>
     `Recorded the payout of ${format.money(amount)} of commission (${reference})`,
+  BillableAdded: ({ billable }) => `Added the billable item “${billable}”`,
+  BillableEdited: ({ billable, cost }) =>
+    cost === null
+      ? `Changed the billable item “${billable}”`
+      : `Changed the billable item “${billable}”: ${format.money(cost.before)} → ${format.money(cost.after)}`,
+  BillableStopped: ({ billable }) => `Stopped the billable item “${billable}”`,
+  BillableDeleted: ({ billable }) => `Deleted the billable item “${billable}”`,
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null
@@ -689,7 +696,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   staffNote: "note",
   calendarEvent: "event",
   campaign: "campaign",
-  billable: "billable item",
   cannedReply: "canned reply",
   category: "category",
   contact: "contact",

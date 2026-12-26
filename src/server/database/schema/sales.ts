@@ -1127,6 +1127,12 @@ export const billables = snakeCase.table(
     taxable: boolean().notNull(),
     /** When it is invoiced next. Nothing is left to invoice if there is none. */
     plan: json(Plan),
+    /** What only staff read. */
+    note: text().notNull().default(""),
+    /** Who noted it, unless wsctl or another program did. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

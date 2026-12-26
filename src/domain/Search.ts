@@ -3,7 +3,17 @@ import { Schema, Struct } from "effect";
 
 import { Cycle } from "./Cycle.ts";
 import { DisputeState } from "./Disputes.ts";
-import { ContactId, DisputeId, DomainId, ProjectId, QuoteId, ServerId, TicketId, TransactionId } from "./Ids.ts";
+import {
+  BillableId,
+  ContactId,
+  DisputeId,
+  DomainId,
+  ProjectId,
+  QuoteId,
+  ServerId,
+  TicketId,
+  TransactionId,
+} from "./Ids.ts";
 import { MistakeEntry } from "./Logs.ts";
 import { RecordId } from "./Matter.ts";
 import { Money } from "./Money.ts";
@@ -67,6 +77,7 @@ export const Hit = Schema.TaggedUnion({
     amount: Money,
     customer: CustomerName,
   },
+  Billable: { id: BillableId, description: Schema.String, amount: Money, customer: CustomerName },
   /** A payment that somebody disputes at the bank, by the name that the provider has for that. */
   Dispute: { id: DisputeId, reference: Schema.String, state: DisputeState, amount: Money, customer: CustomerName },
   /** A card that a customer keeps, by its last four digits. */
@@ -91,6 +102,7 @@ export const needsOfHit: Readonly<Record<HitKind, Permission>> = {
   Project: "projects",
   Server: "settings",
   Payment: "billing",
+  Billable: "billing",
   Dispute: "billing",
   Card: "billing",
   Mistake: "logs",

@@ -2026,6 +2026,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
       taxable: true,
       plan: { _tag: "NextInvoice" },
+      note: "",
     }),
   });
   // What everybody who deals with Lena should know.

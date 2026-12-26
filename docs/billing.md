@@ -476,22 +476,38 @@ page has a button for what the daily work would invoice today, for example after
 
 ### Work by the hour, and whatever else you are paid for
 
-**Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one from the page of the customer,
-in words of your own or with the name and price of a product. The time worked on [projects](projects.md#time) becomes
-such items when it is billed, and so does an amount that staff [bill from a ticket](support.md#billing-from-a-ticket). Each
-has a plan:
+**Billing → Billable items** holds what is no service: an amount, or hours at a rate. You add one there, on the page of the
+customer, or with **New** in the bar at the top, in words of your own or with the name and price of a product. The time worked on
+[projects](projects.md#time) becomes such items when it is billed, and so does an amount that staff
+[bill from a ticket](support.md#billing-from-a-ticket). The internal note is only for staff. Each item has a plan:
 
-- **Not yet** keeps it until you decide.
-- **With the next invoice** puts it on what the daily work invoices next for that customer, such as a renewal.
+- **Not planned** keeps it until you decide.
+- **Next invoice** puts it on what the daily work invoices next for that customer, such as a renewal. The form shows the day on
+  which that is.
 - **On a day** has the daily work invoice it on that day. Today means with the next daily work.
 - **Repeatedly** has it invoiced again every so many days, weeks, months or years, without an end or as often as you
   say.
 
-**Invoice now** does it at once and once, whatever the plan says, and **Renewals** on the page of the customer does so together
-with services and domains. Tick several items in the list to do it for all of them: each customer gets one invoice for what
-you chose. **With the next invoice** changes the plan of several at once. What recurs keeps its days, and is refused. An invoice
-that has only such items on it is due after 14 days. The page of an item lists all invoices that it was on. If it is taken off
-an invoice, or the invoice is cancelled, it is back at **Not yet**, unless its plan goes on.
+With a day of its own you also say how many days the customer has to pay, and whether they get a mail about the invoice. What
+is invoiced on the same day comes on one invoice: it is due on the earliest of these days, and is mailed if anything on it is to
+be. Anything else is due after 14 days.
+
+The list opens with all that is not invoiced yet, first what nobody has planned. The other views have what is planned, what was
+invoiced for the last time, and everything. Each row says how many hours it is, who recorded it and when, and when it is
+invoiced. Below stands what all of it comes to, for each currency.
+
+Tick several items to deal with all of them:
+
+- **Invoice now** gives each customer one invoice for what you chose, at once and once, whatever the plan says. The page of an
+  item has the same button, and **Renewals** on the page of the customer does it together with services and domains.
+- **With the next invoice** and **On a day** plan them. What repeats keeps its days, so these are not there as long as such an item
+  is ticked.
+- **Delete** removes what was never on an invoice.
+
+The page of an item shows the last invoices and the next days in a line, all invoices that it was on with what it came to there,
+and what was changed and by whom. **Edit** shows below each field that you change what it was before. It changes only the
+invoices that follow. What was on an invoice stays with the books: **Stop** has it not be invoiced any more, and you can plan it
+again. If it is taken off an invoice, or the invoice is cancelled, it is back at **Not planned**, unless its plan goes on.
 
 ### Another due date
 

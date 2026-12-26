@@ -1,5 +1,5 @@
 import type { BankEntryState, StatementColumn } from "#domain/BankEntries";
-import type { Step } from "#domain/Billables";
+import type { BillableShelf, Step } from "#domain/Billables";
 
 import { type Count, pluralOf } from "../../../Plural.ts";
 
@@ -150,22 +150,18 @@ export const billing = {
   },
   billables: {
     edit: "Edit billable item",
-    invoicing: "Invoiced",
     worth: "Price",
     fixed: "Fixed amount",
     byHours: "By the hour",
     hours: "Hours",
     rate: "Price per hour",
-    cost: "Amount each time",
     plan: "Invoiced",
-    held: "Not yet",
     nextInvoice: "With the next invoice",
     onDay: "On a day",
     again: "Repeatedly",
     over: "Never",
     day: "Day",
-    nextDay: "Next on",
-    every: "Every",
+    period: "Interval",
     step: "Unit",
     left: "Remaining times",
     endless: "no end",
@@ -173,24 +169,28 @@ export const billing = {
     fromProduct: "Take from product",
     interval: (step: Step, n: Count) =>
       ({
-        day: plural(n, { one: `Every day`, other: `Every ${n.text} days` }),
-        week: plural(n, { one: `Every week`, other: `Every ${n.text} weeks` }),
-        month: plural(n, { one: `Every month`, other: `Every ${n.text} months` }),
-        year: plural(n, { one: `Every year`, other: `Every ${n.text} years` }),
+        day: plural(n, { one: `every day`, other: `every ${n.text} days` }),
+        week: plural(n, { one: `every week`, other: `every ${n.text} weeks` }),
+        month: plural(n, { one: `every month`, other: `every ${n.text} months` }),
+        year: plural(n, { one: `every year`, other: `every ${n.text} years` }),
       })[step],
-    repeated: (every: string, day: string, left: Count | null) =>
-      left === null
-        ? `${every}, next on ${day}`
-        : plural(left, {
-            one: `${every}, once more on ${day}`,
-            other: `${every}, next on ${day}, ${left.text} more times`,
-          }),
     steps: { day: "Days", week: "Weeks", month: "Months", year: "Years" },
-    states: { planned: "Planned", held: "Not planned", over: "Done" },
-    on: (day: string) => `On ${day}`,
+    states: { open: "Not invoiced", held: "Not planned", planned: "Planned", over: "Invoiced" } satisfies Readonly<
+      Record<BillableShelf, string>
+    >,
     offer: (name: string, cycle: string, price: string) => `${name}, ${cycle}: ${price}`,
     invoiceQuestion: (n: Count) => plural(n, { one: `Invoice ${n.text} item`, other: `Invoice ${n.text} items` }),
     invoiceConsequence: "One invoice per customer, issued at once",
+    search: "Description or customer",
+    recorded: "Recorded",
+    nextOn: "Next invoice",
+    worked: (n: Count) => plural(n, { one: `${n.text} hour`, other: `${n.text} hours` }),
+    daysToPay: "Payment term",
+    stop: "Stop",
+    stopQuestion: (name: string) => `Stop “${name}”`,
+    stopConsequence: "Not invoiced any more, and can be planned again",
+    removeQuestion: (n: Count) => plural(n, { one: `Delete ${n.text} item`, other: `Delete ${n.text} items` }),
+    joined: (one: string, other: string) => `${one}, ${other}`,
   },
   refunding: {
     title: "Refund",

@@ -4,7 +4,9 @@ import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Schema, Stream, String, Struct } from "effect";
 
 import { contactName } from "#domain/Accounts";
+import { costOf } from "#domain/Billables";
 import {
+  BillableId,
   ContactId,
   CustomerId,
   DisputeId,
@@ -59,6 +61,7 @@ import * as Taxes from "./Taxes.ts";
 
 const {
   activities,
+  billables,
   contacts,
   customers,
   disputes,
@@ -272,6 +275,23 @@ export const places = {
       return Array.map(found, ({ amount, customer: { money: currency, ...customer }, id, reference }) => [
         id,
         { _tag: "Payment", id, reference, amount: { amount, currency }, customer },
+      ]);
+    }),
+  }),
+  Billable: place({
+    table: billables,
+    text: searchable.billable(billables),
+    holder: billables.customerId,
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.billables.findMany({
+        where: { id: { in: Array.map(ids, (id) => BillableId.make(id)) } },
+        columns: { id: true, description: true, worth: true },
+        with: { customer: ofCustomer },
+      });
+      return Array.map(found, ({ customer: { money: currency, ...customer }, worth, ...billable }) => [
+        billable.id,
+        { _tag: "Billable", ...billable, amount: { amount: costOf(worth), currency }, customer },
       ]);
     }),
   }),
