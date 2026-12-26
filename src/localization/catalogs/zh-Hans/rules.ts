@@ -110,6 +110,8 @@ export const rule: Messages["rule"] = {
   task_not_skippable: "无法跳过，只能推迟",
   task_without_rule: "没有可恢复的规则；需在设置中指定",
   zone_changed: "DNS 记录在此期间已更改",
+  too_many_asked: "等待同意的地址过多",
+  asked_lately: "24 小时内已向该地址征求过同意",
   zone_hindered: "无法与其他记录并存：相同的记录只能有一条，同一名称下 CNAME 只能单独存在",
   time_free: "其中有不收费的工时",
   time_in_future: "工时在未来",

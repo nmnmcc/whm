@@ -351,6 +351,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Maschine des Dienstes ${service} neu gestartet`,
       reinstall: `Maschine des Dienstes ${service} neu installiert`,
     })[action],
+  ForwardConsentAsked: ({ to }) => `${to} um Zustimmung zur E-Mail-Weiterleitung gebeten`,
+  ForwardConsentGiven: ({ by }) => `${by} hat der E-Mail-Weiterleitung zugestimmt`,
+  ForwardConsentDeclined: ({ by }) => `${by} hat die E-Mail-Weiterleitung abgelehnt`,
   PassGiven: ({ service, to, until }) =>
     `Link zur Verwaltungsoberfläche von ${service} an ${to} gesendet, gültig bis ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Zugang von ${to} zur Verwaltungsoberfläche von ${service} beendet`,

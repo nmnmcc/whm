@@ -180,6 +180,8 @@ export const domains = {
     rule: "Rule",
     result: "Result",
     noRule: "No forward for this address",
+    /** What follows for a target outside the account. */
+    asks: "Consent by e-mail",
   },
   transfer: {
     locked: "Locked",

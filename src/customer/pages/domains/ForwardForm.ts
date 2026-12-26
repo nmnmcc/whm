@@ -7,6 +7,7 @@ import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
+import { Familiar } from "#domain/ForwardConsents";
 import { DomainId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import { Forward } from "#domain/Zone";
@@ -14,6 +15,7 @@ import { Forward } from "#domain/Zone";
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { hrefOf, visit } from "./Address.ts";
+import { Asking } from "./Awaited.ts";
 
 class ChangeForwards extends UiHttpApi.CommandService<ChangeForwards>()("customer/ChangeForwards", {
   ...commands,
@@ -44,7 +46,12 @@ const Message = UiSchema.TaggedEnum({ Changed: {} });
 
 export const ForwardForm = Html.component({
   name: "ForwardFront",
-  props: Schema.Struct({ id: DomainId, name: HostName, replaced: Schema.Array(Forward) }),
+  props: Schema.Struct({
+    id: DomainId,
+    name: HostName,
+    replaced: Schema.Array(Forward),
+    familiar: Schema.NullOr(Familiar),
+  }),
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
@@ -56,7 +63,7 @@ export const ForwardForm = Html.component({
       const { texts, words } = h.reads;
       const { common, registry } = words.messages;
       const { forwarding: own } = texts.domains;
-      const { id, name, replaced } = h.props;
+      const { familiar, id, name, replaced } = h.props;
       const [first] = replaced;
       const host = words.format.host(name);
       const address = `${first?.mailbox ?? ""}@${host}`;
@@ -78,6 +85,7 @@ export const ForwardForm = Html.component({
                 unit: `@${host}`,
               }),
               fields.lines(fields.cell("targets"), { label: own.targets, hint: own.targetsHint, rows: 3 }),
+              Asking(h, words, texts, { familiar, replaced, targets: form.whole.value.targets }),
               fields.finish(first === undefined ? common.add : common.save, hrefOf(name, "forwarding")),
             );
           },

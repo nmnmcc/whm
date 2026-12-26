@@ -62,6 +62,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "Nota de débito {{note}} da fatura {{invoice}}, {{total}}",
     ServiceWelcome: `Serviço disponível: ${service}`,
     ServicePassword: `Senha: ${service}`,
+    ForwardRequested: "{{customer}} quer encaminhar e-mails para você",
     PassGiven: `{{customer}} dá acesso a ${service}`,
     MailboxSettings: "Caixa de e-mail {{mailbox}}",
     ServiceSuspended: `Serviço suspenso: ${service}`,
@@ -216,6 +217,7 @@ export const letters: LetterWords = {
     key: "Chave de API",
     lastUsed: "Último uso",
     limit: "Limite",
+    forwarded: "E-mails para",
     linkUntil: "Link válido até",
     lockedUntil: "Bloqueio até",
     mailUser: "Nome de usuário",
@@ -294,6 +296,7 @@ export const letters: LetterWords = {
     first_come: "O domínio fica com quem pedir primeiro. Esta é a única mensagem sobre ele.",
     follow:
       "Alguém pediu que as notícias sobre a rede fossem enviadas a este endereço. Sem a confirmação, nenhuma outra mensagem chega.",
+    forward_consent: "Nada é encaminhado sem o seu consentimento. Se você não fizer nada, nada chega.",
     former_links: "Os links anteriores não funcionam mais.",
     former_methods:
       "As formas de pagamento do titular anterior foram excluídas. Nada é cobrado automaticamente até que haja uma nova.",

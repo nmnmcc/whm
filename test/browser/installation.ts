@@ -154,26 +154,23 @@ const linked = Effect.fnUntraced(function* (email: string) {
     : yield* new Cause.NoSuchElementError(`Nobody has invited ${email}`);
 });
 
-/** The same for the link of the only pass that somebody has for the panel of a website. */
-const passed = Effect.fnUntraced(function* (email: string) {
-  const sql = yield* SqlClient.SqlClient;
-  const token = Base64Url.encode(email);
-  const found = yield* sql`
-    UPDATE passes SET digest = sha256(convert_to(${token}, 'UTF8')) WHERE email = ${email} RETURNING id`;
-  return Array.isReadonlyArrayNonEmpty(found)
-    ? `${path}/access/${token}`
-    : yield* new Cause.NoSuchElementError(`${email} has no pass`);
-});
+/** The links of mails to an address, by the table that has their digests: its column with the address, and their page. */
+const links = {
+  passes: { of: "email", page: "access" },
+  forward_consents: { of: "email", page: "forward" },
+  method_links: { of: "recipient", page: "payment-method" },
+} as const;
 
-/** The same for the link with which somebody leaves a payment method. */
-const askedFor = Effect.fnUntraced(function* (email: string) {
+/** The same for the only link of a kind that somebody has got. */
+const linkIn = Effect.fnUntraced(function* (table: keyof typeof links, email: string) {
   const sql = yield* SqlClient.SqlClient;
+  const { of, page } = links[table];
   const token = Base64Url.encode(email);
   const found = yield* sql`
-    UPDATE method_links SET digest = sha256(convert_to(${token}, 'UTF8')) WHERE recipient = ${email} RETURNING id`;
+    UPDATE ${sql(table)} SET digest = sha256(convert_to(${token}, 'UTF8')) WHERE ${sql(of)} = ${email} RETURNING id`;
   return Array.isReadonlyArrayNonEmpty(found)
-    ? `${path}/payment-method/${token}`
-    : yield* new Cause.NoSuchElementError(`Nobody has asked ${email} for a payment method`);
+    ? `${path}/${page}/${token}`
+    : yield* new Cause.NoSuchElementError(`${email} has no link in ${table}`);
 });
 
 /** Offers a payment provider that is set up already. When staff do so, wsctl asks it whether it works. */
@@ -200,6 +197,8 @@ export class Installation extends Context.Service<
     readonly invitationTo: (email: string) => Effect.Effect<string>;
     /** The address of the page to which the mail leads that lets somebody into the panel of a website. */
     readonly passOf: (email: string) => Effect.Effect<string>;
+    /** The address of the page on which somebody says whether mail may be forwarded to them. */
+    readonly forwardTo: (email: string) => Effect.Effect<string>;
     /** The address of the page on which somebody leaves a payment method, once a mail has asked them for one. */
     readonly methodLinkTo: (email: string) => Effect.Effect<string>;
     /** Offers a payment provider that is set up, without asking it. */
@@ -286,8 +285,9 @@ export class Installation extends Context.Service<
       const newcomer = (person: typeof Introduction.Encoded) =>
         within(name, signUp(url, person)).pipe(Effect.provideContext(context), Effect.orDie, Effect.asVoid);
       const invitationTo = (email: string) => Effect.orDie(within(name, linked(email)));
-      const passOf = (email: string) => Effect.orDie(within(name, passed(email)));
-      const methodLinkTo = (email: string) => Effect.orDie(within(name, askedFor(email)));
+      const passOf = (email: string) => Effect.orDie(within(name, linkIn("passes", email)));
+      const forwardTo = (email: string) => Effect.orDie(within(name, linkIn("forward_consents", email)));
+      const methodLinkTo = (email: string) => Effect.orDie(within(name, linkIn("method_links", email)));
       const offer = (gateway: string) => Effect.orDie(within(name, offered(gateway)));
       return Installation.of({
         url,
@@ -296,6 +296,7 @@ export class Installation extends Context.Service<
         signUp: newcomer,
         invitationTo,
         passOf,
+        forwardTo,
         methodLinkTo,
         offer,
         serveAlso: serve,

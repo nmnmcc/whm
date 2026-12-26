@@ -354,6 +354,9 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Redémarrage de la machine du service ${service}`,
       reinstall: `Réinstallation de la machine du service ${service}`,
     })[action],
+  ForwardConsentAsked: ({ to }) => `Demande d’accord à ${to} pour une redirection d’e-mails`,
+  ForwardConsentGiven: ({ by }) => `Accord de ${by} pour une redirection d’e-mails`,
+  ForwardConsentDeclined: ({ by }) => `Refus de ${by} pour une redirection d’e-mails`,
   PassGiven: ({ service, to, until }) =>
     `Envoi à ${to} d’un lien vers le panneau de contrôle de ${service}, valable jusqu’au ${format.moment(until)}`,
   PassWithdrawn: ({ service, to }) => `Fin de l’accès de ${to} au panneau de contrôle de ${service}`,

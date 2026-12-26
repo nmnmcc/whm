@@ -2,23 +2,32 @@
  * What customers do with the mail of a service without going to its panel. At some panels wsctl could reach every mailbox
  * of the server, so it changes only what the panel lists for this very account.
  */
-import { Array, Effect, Equal, Predicate } from "effect";
+import { Array, Effect, Predicate } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
+import { isAmong, parting, type Passages } from "#domain/ForwardConsents";
 import type { CustomerId } from "#domain/Ids";
-import type { MailboxEdit, NewMailbox, SiteForward, SiteForwardsChange, SiteMail, Unmatched } from "#domain/SiteMail";
+import type {
+  MailboxEdit,
+  NewMailbox,
+  SiteForward,
+  SiteForwardsChange,
+  SiteMailView,
+  Unmatched,
+} from "#domain/SiteMail";
 import { RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { given } from "./database/Search.ts";
+import * as ForwardConsents from "./ForwardConsents.ts";
 import { mail as send } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { requireProvenActor } from "./Logins.ts";
 import * as MailProfile from "./MailProfile.ts";
 import { logged } from "./Modules.ts";
-import { asked, auditAccount, inquiry, operation, withAccount } from "./Operation.ts";
+import { asked, auditAccount, inquiry, ofAccount, operation, withAccount } from "./Operation.ts";
 import { about, heldOf, running, type Subject } from "./Provisioning.ts";
 import * as Reach from "./Reach.ts";
 import * as Services from "./Services.ts";
@@ -58,8 +67,11 @@ export const view = Effect.fn("SiteMail.view")(function* (subject: Subject) {
     { mailboxes: mail.mailboxes(held), forwards: mail.forwards(held), unmatched: mail.unmatched(held) },
     { concurrency: "unbounded" },
   ).pipe(
-    Effect.map((all): SiteMail => all),
     keeping("mail", held.username),
+    Effect.zipWith(
+      inquiry(ofAccount(subject.customerId)(ForwardConsents.beside(ForwardConsents.atService(subject.id)))),
+      (all, beside): SiteMailView => ({ ...all, ...beside }),
+    ),
   );
 });
 
@@ -146,22 +158,46 @@ export const removeMailbox = Effect.fn("SiteMail.removeMailbox")(function* (subj
   yield* note(subject, service, (reference) => ({ _tag: "MailboxRemoved", ...reference, address }));
 });
 
-const isAmong = (all: ReadonlyArray<SiteForward>, one: SiteForward) => Array.some(all, Equal.equals(one));
+/**
+ * Puts forwards in the place of others. Whoever reads outside the account is asked first, if somebody has to be.
+ */
+const writeForwards = Effect.fnUntraced(function* (
+  subject: Subject,
+  asks: boolean,
+  wanted: (all: Passages<SiteForward>) => Effect.Effect<SiteForwardsChange, NotFound>,
+) {
+  const { customerId, id } = subject;
+  const place = ForwardConsents.atService(id);
+  const { held, keeping, mail, service } = yield* mailOf(subject);
+  const consents = yield* inquiry(ofAccount(customerId)(ForwardConsents.prepare(place, asks)));
+  const now = yield* mail.forwards(held).pipe(keeping("forwards", held.username));
+  const all = { now, awaited: consents.awaited };
+  const parted = parting(all, yield* wanted(all), consents.familiar);
+  yield* ForwardConsents.requireAsked(consents, parted);
+  yield* mail.changeForwards(held, parted.ready).pipe(keeping("changeForwards", held.username));
+  yield* operation(withAccount(customerId)(ForwardConsents.record(place, parted)));
+  return yield* note(subject, service, (reference) => ({ _tag: "SiteForwardsChanged", ...reference }));
+});
 
-/** Puts forwards in the place of others. */
+/** Changes forwards. One that waits for its reader is taken back like any other. */
 export const changeForwards = Effect.fn("SiteMail.changeForwards")(function* (
   subject: Subject,
-  { added, removed }: SiteForwardsChange,
+  change: SiteForwardsChange,
 ) {
-  const { held, keeping, mail, service } = yield* mailOf(subject);
-  const now = yield* mail.forwards(held).pipe(keeping("forwards", held.username));
-  if (!Array.every(removed, (one) => isAmong(now, one))) return yield* new NotFound();
-  const change = {
-    added: Array.filter(added, (one) => !isAmong(now, one)),
-    removed: Array.filter(removed, (one) => !isAmong(added, one)),
-  };
-  yield* mail.changeForwards(held, change).pipe(keeping("changeForwards", held.username));
-  return yield* note(subject, service, (reference) => ({ _tag: "SiteForwardsChanged", ...reference }));
+  yield* writeForwards(subject, yield* ForwardConsents.isAsking, ({ awaited, now }) =>
+    Array.every(change.removed, (one) => isAmong(now, one) || isAmong(awaited, one))
+      ? Effect.succeed(change)
+      : Effect.fail(new NotFound()),
+  );
+});
+
+/** Has the mail go on to those who have agreed to that by now. */
+export const passAgreed = Effect.fn("SiteMail.passAgreed")(function* (subject: Subject) {
+  const agreed = yield* inquiry(
+    ofAccount(subject.customerId)(ForwardConsents.agreedAt(ForwardConsents.atService(subject.id))),
+  );
+  if (Array.isReadonlyArrayEmpty(agreed)) return;
+  yield* writeForwards(subject, false, () => Effect.succeed({ added: agreed, removed: [] }));
 });
 
 /** Says what becomes of mail to an address that nobody has. Only a mailbox of the service can get it. */

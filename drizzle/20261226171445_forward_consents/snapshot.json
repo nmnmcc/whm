@@ -1,0 +1,720 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "06ebfc85-07f1-48f7-90c0-2724d0a1b164",
+  "prevIds": [
+    "eaf0ba00-cdea-40a7-ab66-a66a026414c6",
+    "f3746fb7-3e69-4e72-bc49-4328742c758a",
+    "0fe97bc3-fa1d-4e8c-b767-fd3fe4682543"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "awaited_forwards"
+      ],
+      "writes": [
+        "s|tbl|public.awaited_forwards",
+        "n|tbl|public.awaited_forwards",
+        "e|tbl|public.awaited_forwards",
+        "n|rel|public.awaited_forwards",
+        "n|type|public.awaited_forwards",
+        "n|rel|public.awaited_forwards_pkey",
+        "n|rel|public.awaited_forwards_consent_id_domain_id_service_id_mailbox_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "forward_consents"
+      ],
+      "writes": [
+        "s|tbl|public.forward_consents",
+        "n|tbl|public.forward_consents",
+        "e|tbl|public.forward_consents",
+        "n|rel|public.forward_consents",
+        "n|type|public.forward_consents",
+        "n|rel|public.forward_consents_pkey",
+        "n|rel|public.forward_consents_customer_id_email_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "awaited_forwards",
+        "awaited_forwards_domain_id_index"
+      ],
+      "writes": [
+        "s|idx|public.awaited_forwards_domain_id_index",
+        "n|idx|public.awaited_forwards_domain_id_index",
+        "e|idx|public.awaited_forwards_domain_id_index",
+        "n|rel|public.awaited_forwards_domain_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.awaited_forwards",
+        "n|sch|public",
+        "n|col|public.awaited_forwards.domain_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "awaited_forwards",
+        "awaited_forwards_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.awaited_forwards_service_id_index",
+        "n|idx|public.awaited_forwards_service_id_index",
+        "e|idx|public.awaited_forwards_service_id_index",
+        "n|rel|public.awaited_forwards_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.awaited_forwards",
+        "n|sch|public",
+        "n|col|public.awaited_forwards.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forward_consents",
+        "forward_consents_digest_index"
+      ],
+      "writes": [
+        "s|idx|public.forward_consents_digest_index",
+        "n|idx|public.forward_consents_digest_index",
+        "e|idx|public.forward_consents_digest_index",
+        "n|rel|public.forward_consents_digest_index"
+      ],
+      "reads": [
+        "n|tbl|public.forward_consents",
+        "n|sch|public",
+        "n|col|public.forward_consents.digest"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forward_consents",
+        "forward_consents_email_index"
+      ],
+      "writes": [
+        "s|idx|public.forward_consents_email_index",
+        "n|idx|public.forward_consents_email_index",
+        "e|idx|public.forward_consents_email_index",
+        "n|rel|public.forward_consents_email_index"
+      ],
+      "reads": [
+        "n|tbl|public.forward_consents",
+        "n|sch|public",
+        "n|col|public.forward_consents.email"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forward_consents",
+        "forward_consents_until_index"
+      ],
+      "writes": [
+        "s|idx|public.forward_consents_until_index",
+        "n|idx|public.forward_consents_until_index",
+        "e|idx|public.forward_consents_until_index",
+        "n|rel|public.forward_consents_until_index"
+      ],
+      "reads": [
+        "n|tbl|public.forward_consents",
+        "n|sch|public",
+        "n|col|public.forward_consents.until"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "awaited_forwards"
+      ],
+      "writes": [
+        "s|fk|public.awaited_forwards.awaited_forwards_consent_id_forward_consents_id_fkey",
+        "n|fk|public.awaited_forwards.awaited_forwards_consent_id_forward_consents_id_fkey",
+        "e|fk|public.awaited_forwards.awaited_forwards_consent_id_forward_consents_id_fkey",
+        "n|con|public.awaited_forwards.awaited_forwards_consent_id_forward_consents_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.awaited_forwards",
+        "n|sch|public",
+        "n|tbl|public.forward_consents",
+        "n|sch|public",
+        "n|col|public.awaited_forwards.consent_id",
+        "n|col|public.forward_consents.id",
+        "e|uniqueness|public.forward_consents.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "awaited_forwards"
+      ],
+      "writes": [
+        "s|fk|public.awaited_forwards.awaited_forwards_domain_id_domains_id_fkey",
+        "n|fk|public.awaited_forwards.awaited_forwards_domain_id_domains_id_fkey",
+        "e|fk|public.awaited_forwards.awaited_forwards_domain_id_domains_id_fkey",
+        "n|con|public.awaited_forwards.awaited_forwards_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.awaited_forwards",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.awaited_forwards.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "awaited_forwards"
+      ],
+      "writes": [
+        "s|fk|public.awaited_forwards.awaited_forwards_service_id_services_id_fkey",
+        "n|fk|public.awaited_forwards.awaited_forwards_service_id_services_id_fkey",
+        "e|fk|public.awaited_forwards.awaited_forwards_service_id_services_id_fkey",
+        "n|con|public.awaited_forwards.awaited_forwards_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.awaited_forwards",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.awaited_forwards.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forward_consents"
+      ],
+      "writes": [
+        "s|fk|public.forward_consents.forward_consents_customer_id_customers_id_fkey",
+        "n|fk|public.forward_consents.forward_consents_customer_id_customers_id_fkey",
+        "e|fk|public.forward_consents.forward_consents_customer_id_customers_id_fkey",
+        "n|con|public.forward_consents.forward_consents_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forward_consents",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.forward_consents.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "awaited_forwards",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "forward_consents",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "consent_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "mailbox",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "asked_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "until",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "agreed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "awaited_forwards_domain_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "domain_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "awaited_forwards_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "forward_consents_digest_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "digest",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "forward_consents_email_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "forward_consents_until_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "until",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "awaited_forwards_consent_id_forward_consents_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "consent_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "forward_consents",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "awaited_forwards_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "awaited_forwards_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "forward_consents_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "awaited_forwards_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "forward_consents_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "awaited_forwards_consent_id_domain_id_service_id_mailbox_unique",
+        "nameExplicit": false,
+        "columns": [
+          "consent_id",
+          "domain_id",
+          "service_id",
+          "mailbox"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forward_consents",
+        "name": "forward_consents_customer_id_email_unique",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id",
+          "email"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "awaited_forwards",
+        "name": "awaited_forwards_where",
+        "value": "num_nonnulls(\"domain_id\", \"service_id\") = 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

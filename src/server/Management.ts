@@ -3,10 +3,12 @@
  * The registrar has the only record of most of it, and is asked each time.
  */
 import { Array, Effect, Equal, Match, Option, Predicate, Record, Schema, Struct } from "effect";
+import { RateLimiter } from "effect/persistence";
 
 import type { Answers } from "#domain/CustomFields";
 import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
 import { Refused } from "#domain/Errors";
+import { isAmong, parting, type Passages } from "#domain/ForwardConsents";
 import {
   apart,
   Contacts,
@@ -24,6 +26,7 @@ import {
   changed,
   differenceOf,
   type Forward,
+  type ForwardingView,
   type ForwardsChange,
   type ForwardsInput,
   hindering,
@@ -42,6 +45,7 @@ import {
 
 import { Actor, asCustomer } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
+import * as ForwardConsents from "./ForwardConsents.ts";
 import { refuse } from "./Ledger.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
 import { NameServers } from "./modules/NameServers.ts";
@@ -268,52 +272,79 @@ export const changeRecords = (subject: Subject, change: ZoneChange) =>
 export const sendOn = (subject: Subject, site: HostName, web: WebLead) =>
   writeRecords(subject, (now) => Effect.succeed(changed(now, redirecting(now, site, web))));
 
-/** To whom the mail of a domain goes on. */
-export const forwards = (subject: Subject) =>
-  consult(subject, "get forwards", allowOwned("forwards"), (registrar, { name }) =>
+/** To whom the mail of a domain goes on, and to whom it will once they agree. */
+export const forwards = Effect.fn("Management.forwards")(function* (subject: Subject) {
+  const { customerId, id } = subject;
+  const told = yield* consult(subject, "get forwards", allowOwned("forwards"), (registrar, { name }) =>
     Effect.flatMap(offered(registrar.forwards), ({ get }) => get(name)),
   );
+  const beside = yield* inquiry(ofAccount(customerId)(ForwardConsents.beside(ForwardConsents.atDomain(id))));
+  return { ...told, ...beside } satisfies ForwardingView;
+});
 
-/** Has the registrar send the mail of a domain to other addresses, by those that it has now. */
+/**
+ * Has the registrar send the mail of a domain to other addresses, by those that it has now. Whoever reads outside the
+ * account is asked first, if somebody has to be.
+ */
 const writeForwards = (
   subject: Subject,
-  wanted: (now: ReadonlyArray<Forward>) => Effect.Effect<ReadonlyArray<Forward>, Refused>,
+  asking: Effect.Effect<boolean, never, Actor>,
+  wanted: (all: Passages<Forward>) => Effect.Effect<ForwardsChange, Refused>,
 ) =>
-  perform(subject, {
-    name: "forwards",
-    begin: (domain) => Effect.as(owned("forwards")(domain), domain.name),
-    ask: (registrar, name) =>
-      Effect.gen(function* () {
-        const { get, set } = yield* offered(registrar.forwards);
-        const { forwards: now } = yield* get(name);
-        yield* set(name, yield* wanted(now ?? []));
-      }),
-    record: () => Effect.void,
+  Effect.gen(function* () {
+    const place = ForwardConsents.atDomain(subject.id);
+    const limiter = yield* RateLimiter.RateLimiter;
+    yield* perform(subject, {
+      name: "forwards",
+      begin: (domain) =>
+        Effect.gen(function* () {
+          yield* owned("forwards")(domain);
+          return { name: domain.name, consents: yield* ForwardConsents.prepare(place, yield* asking) };
+        }),
+      ask: (registrar, { consents, name }) =>
+        Effect.gen(function* () {
+          const { get, set } = yield* offered(registrar.forwards);
+          const now = (yield* get(name)).forwards ?? [];
+          const all = { now, awaited: consents.awaited };
+          const parted = parting(all, yield* wanted(all), consents.familiar);
+          yield* ForwardConsents.requireAsked(consents, parted).pipe(
+            Effect.provideService(RateLimiter.RateLimiter, limiter),
+          );
+          const { added, removed } = parted.ready;
+          yield* set(name, [...Array.filter(now, (one) => !isAmong(removed, one)), ...added]);
+          return parted;
+        }),
+      record: (_, parted) => ForwardConsents.record(place, parted),
+    });
   });
 
-/** Has the registrar send the mail of a domain to these addresses, and to no others. */
+/** Has the registrar send the mail of a domain to these addresses, and to no others. What waits for its reader stays. */
 export const setForwards = (subject: Subject, { forwards: wanted }: ForwardsInput) =>
-  writeForwards(subject, () => Effect.succeed(wanted));
-
-const isAmong = (all: ReadonlyArray<Forward>, one: Forward) => Array.some(all, (other) => Equal.equals(other, one));
-
-/** What forwards are after a change. */
-const redirected = (now: ReadonlyArray<Forward>, { added, removed }: ForwardsChange) => {
-  const kept = Array.filter(now, (forward) => !isAmong(removed, forward));
-  return [...kept, ...Array.filter(added, (forward) => !isAmong(kept, forward))];
-};
+  writeForwards(subject, ForwardConsents.isAsking, ({ now }) =>
+    Effect.succeed({ added: wanted, removed: Array.filter(now, (one) => !isAmong(wanted, one)) }),
+  );
 
 /** Puts forwards in the place of others, as with records. */
 export const changeForwards = (subject: Subject, change: ForwardsChange) =>
-  writeForwards(subject, (now) =>
-    Array.every(change.removed, (forward) => isAmong(now, forward))
-      ? Effect.succeed(redirected(now, change))
+  writeForwards(subject, ForwardConsents.isAsking, ({ awaited, now }) =>
+    Array.every(change.removed, (forward) => isAmong(now, forward) || isAmong(awaited, forward))
+      ? Effect.succeed(change)
       : refuse("zone_changed"),
   );
 
 /** Has the mail to some names at a domain go on to the same names at a website, wherever it went before. */
 export const passOn = (subject: Subject, site: HostName, names: ReadonlyArray<string>) =>
-  writeForwards(subject, (now) => Effect.succeed(redirected(now, passingOn(now, site, names))));
+  // The customer has ordered that, though nobody of them is here when it is done.
+  writeForwards(subject, Effect.succeed(true), ({ now }) => Effect.succeed(passingOn(now, site, names)));
+
+/** Has the mail go on to those who have agreed to that by now. */
+export const passAgreed = Effect.fn("Management.passAgreed")(function* (subject: Subject) {
+  const agreed = yield* inquiry(
+    ofAccount(subject.customerId)(ForwardConsents.agreedAt(ForwardConsents.atDomain(subject.id))),
+  );
+  if (Array.isReadonlyArrayEmpty(agreed)) return;
+  yield* writeForwards(subject, Effect.succeed(false), () => Effect.succeed({ added: agreed, removed: [] }));
+});
 
 /** Has the registrar hide the registrant of a domain that has this as an extra, and show whoever else has one. */
 export const applyProtection = (subject: Subject) =>

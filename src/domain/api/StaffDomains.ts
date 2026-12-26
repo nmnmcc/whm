@@ -11,7 +11,7 @@ import {
   StaffDomainFilter,
   StaffDomainView,
 } from "../Domains.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { DomainJob } from "../Job.ts";
 import { Page } from "../Page.ts";
@@ -31,6 +31,7 @@ import {
 } from "./Registrar.ts";
 
 const error = [Refused, NotFound];
+const limited = [...error, TooMany];
 const params = { id: DomainId };
 
 export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
@@ -50,7 +51,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     HttpApiEndpoint.put("answerRegistry", "/domains/:id/registry", {
       params,
       payload: Schema.Struct({ answers: Answers }),
-      error,
+      error: limited,
     }).annotate(NeedsOfStaff, "services.commands"),
     /** Deletes the record of one that is not here any more, if no invoice was paid for it or is to be. */
     HttpApiEndpoint.delete("removeRecord", "/domains/:id", { params, error }).annotate(NeedsOfStaff, "services.change"),
@@ -58,7 +59,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
     HttpApiEndpoint.post("work", "/domains/:id/work", {
       params,
       payload: Schema.Struct({ work: DomainJob }),
-      error,
+      error: limited,
     }).annotate(NeedsOfStaff, "services.commands"),
     /** Where registrars knew something else than what was recorded. A record follows its registrar with `sync`. */
     HttpApiEndpoint.get("findings", "/domain-findings", {

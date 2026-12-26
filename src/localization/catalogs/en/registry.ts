@@ -86,6 +86,9 @@ export const registry = {
     saved: "Records saved; in effect within hours",
   },
   forwards: {
+    /** The state of a forward, and until when the reader of its target can agree to it. */
+    active: "Active",
+    waits: (until: string) => `Waits for consent until ${until}`,
     label: "Addresses",
     mailbox: (domain: string) => `Name before @${domain}`,
     mailboxHint: "* for every name not in the list",

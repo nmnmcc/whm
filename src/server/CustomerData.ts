@@ -34,6 +34,7 @@ const {
   emailLogs,
   fieldValues,
   formerAccounts,
+  forwardConsents,
   invoiceItems,
   invoices,
   jointPayments,
@@ -118,7 +119,12 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       billables: own(billables, billables.customerId),
       fields: of(fieldValues, fieldValues.serviceId, servicesOf),
     },
-    domains: { domains: own(domains, domains.customerId), watchedNames: own(watchedNames, watchedNames.customerId) },
+    domains: {
+      domains: own(domains, domains.customerId),
+      watchedNames: own(watchedNames, watchedNames.customerId),
+      // Who was asked whether mail may be forwarded to them. What is in the links is not kept.
+      forwardConsents: own(forwardConsents, forwardConsents.customerId),
+    },
     billing: {
       invoices: own(invoices, invoices.customerId),
       invoiceItems: of(invoiceItems, invoiceItems.invoiceId, invoicesOf),

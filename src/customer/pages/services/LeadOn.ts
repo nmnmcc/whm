@@ -106,7 +106,11 @@ export const LeadOn = Html.component({
       const forwards = pipe(
         AsyncResult.value(forwarding),
         Option.filter(({ isServed }) => isServed && Array.isReadonlyArrayNonEmpty(names)),
-        Option.map((told) => told.forwards ?? []),
+        // Whoever was asked already is not asked again.
+        Option.map(({ awaited, forwards: now }) => [
+          ...(now ?? []),
+          ...Array.map(awaited, ({ mailbox, target }) => ({ mailbox, target })),
+        ]),
         Option.getOrNull,
       );
       const isElsewhere =

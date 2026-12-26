@@ -292,6 +292,12 @@ export type PromotionId = typeof PromotionId.Type;
 export const BillableId = id().pipe(Schema.brand("BillableId"));
 export type BillableId = typeof BillableId.Type;
 
+export const ForwardConsentId = id().pipe(Schema.brand("ForwardConsentId"));
+export type ForwardConsentId = typeof ForwardConsentId.Type;
+
+export const AwaitedForwardId = id().pipe(Schema.brand("AwaitedForwardId"));
+export type AwaitedForwardId = typeof AwaitedForwardId.Type;
+
 export const PassId = id().pipe(Schema.brand("PassId"));
 export type PassId = typeof PassId.Type;
 

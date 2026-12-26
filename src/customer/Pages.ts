@@ -45,6 +45,9 @@ export const pages = {
   VerifyEmail: Component.lazy("VerifyEmail", () =>
     import("./pages/entrance/VerifyEmail.ts").then((file) => file.VerifyEmail),
   ),
+  ForwardConsent: Component.lazy("ForwardConsent", () =>
+    import("./pages/entrance/ForwardConsent.ts").then((file) => file.ForwardConsent),
+  ),
   GuestPanel: Component.lazy("GuestPanel", () =>
     import("./pages/entrance/GuestPanel.ts").then((file) => file.GuestPanel),
   ),
@@ -169,6 +172,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     RestoreEmail: (route) => pages.RestoreEmail(h, of(route)),
     ChoosePassword: (route) => pages.ChoosePassword(h, of(route)),
     VerifyEmail: (route) => pages.VerifyEmail(h, of(route)),
+    ForwardConsent: (route) => pages.ForwardConsent(h, of(route)),
     GuestPanel: (route) => pages.GuestPanel(h, of(route)),
     ServicePassword: (route) => pages.ServicePassword(h, of(route)),
     Invitation: (route) => pages.Invitation(h, of(route)),

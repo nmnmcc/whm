@@ -7,6 +7,7 @@ import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Words } from "#components/Words";
+import { Familiar } from "#domain/ForwardConsents";
 import { ServiceId } from "#domain/Ids";
 import { minimumLength } from "#domain/Password";
 import { OwnServiceView } from "#domain/Services";
@@ -17,6 +18,7 @@ import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { hasUnconfirmedAddress } from "../../UnconfirmedAddress.ts";
 import { Visit } from "../../Visit.ts";
+import { Asking } from "../domains/Awaited.ts";
 import { hrefOf, visit as going } from "./Address.ts";
 import { titleOf } from "./Frame.ts";
 import { SiteMailTag } from "./Queries.ts";
@@ -191,7 +193,11 @@ export const MailboxForm = Html.component({
 /** An address whose mail goes on to others, new or as it is. */
 export const SiteForwardForm = Html.component({
   name: "SiteForwardFront",
-  props: Schema.Struct({ service: OwnServiceView, replaced: Schema.Array(SiteForward) }),
+  props: Schema.Struct({
+    service: OwnServiceView,
+    replaced: Schema.Array(SiteForward),
+    familiar: Schema.NullOr(Familiar),
+  }),
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
@@ -204,7 +210,7 @@ export const SiteForwardForm = Html.component({
       const { common } = words.messages;
       const { mail: own } = texts.services;
       const { forwarding } = texts.domains;
-      const { replaced, service } = h.props;
+      const { familiar, replaced, service } = h.props;
       const [first] = replaced;
       const subject = { id: service.id, replaced };
       const host = titleOf(words, service);
@@ -226,6 +232,7 @@ export const SiteForwardForm = Html.component({
                 hint: forwarding.targetsHint,
                 rows: 3,
               }),
+              Asking(h, words, texts, { familiar, replaced, targets: form.whole.value.targets }),
               fields.finish(first === undefined ? common.add : common.save, hrefOf(service, "mail")),
             );
           },

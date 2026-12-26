@@ -62,6 +62,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "Debit note {{note}} for invoice {{invoice}}, {{total}}",
     ServiceWelcome: `${service}, ready`,
     ServicePassword: `Password: ${service}`,
+    ForwardRequested: "{{customer}} would like to forward mail to you",
     PassGiven: `{{customer}} shares access to ${service}`,
     MailboxSettings: "Mailbox {{mailbox}}",
     ServiceSuspended: `${service}, suspended`,
@@ -216,6 +217,7 @@ export const letters: LetterWords = {
     key: "API key",
     lastUsed: "Last used",
     limit: "Limit",
+    forwarded: "Mail to",
     linkUntil: "Link valid until",
     lockedUntil: "Locked until",
     mailUser: "User name",
@@ -294,6 +296,7 @@ export const letters: LetterWords = {
     first_come: "Whoever orders the domain first gets it. This is the only message about it.",
     follow:
       "Someone wants news about the network to be sent to this address. Without a confirmation, no more messages come.",
+    forward_consent: "No mail is forwarded without your consent. If you do nothing, nothing comes.",
     former_links: "Links from before no longer work.",
     former_methods:
       "The payment methods of the former owner are deleted. Nothing is charged automatically until there is a new one.",

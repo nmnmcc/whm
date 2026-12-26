@@ -53,6 +53,7 @@ export const mail: Messages["mail"] = {
     see_ticket: "Abrir chamado",
     see_todo: "Abrir tarefa",
     see_view: "Abrir visualização",
+    answer_request: "Responder",
     sign_in: "Entrar",
     see_sign_ins: "Ver seus acessos",
   },

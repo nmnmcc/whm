@@ -1,5 +1,5 @@
 /** Where the names and the mail of a domain go on to, and what becomes of one address. */
-import { Array, Option, Record, Schema, String } from "effect";
+import { Array, Option, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -23,6 +23,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { hrefOf } from "./Address.ts";
+import { byAddress, States, Targets } from "./Awaited.ts";
 import { ForwardForm } from "./ForwardForm.ts";
 import { Tabs } from "./Frame.ts";
 import { GetForwards, GetRecords } from "./Queries.ts";
@@ -152,6 +153,8 @@ export const Forwarding = Html.component({
       );
       const mail = Option.getOrNull(AsyncResult.value(h.queries.mail));
       const forwards = mail?.forwards ?? null;
+      const awaited = mail?.awaited ?? [];
+      const familiar = mail?.familiar ?? null;
       const isServed = (zone?.isServed ?? true) && (mail?.isServed ?? true);
       const canWeb = records !== null && Array.isReadonlyArrayNonEmpty(ways);
 
@@ -166,7 +169,9 @@ export const Forwarding = Html.component({
         search.record === undefined
           ? null
           : Option.getOrNull(Array.findFirst(web, (record) => recordKey(record) === search.record));
-      const editedMail = Array.filter(forwards ?? [], ({ mailbox }) => `${mailbox}@` === search.record);
+      const editedMail = Array.flatMap([...(forwards ?? []), ...awaited], ({ mailbox, target }) =>
+        `${mailbox}@` === search.record ? [{ mailbox, target }] : [],
+      );
       const isNewWeb = search.form === "web" && canWeb;
       const isNewMail = search.form === "mail" && forwards !== null;
       const views = [
@@ -218,19 +223,14 @@ export const Forwarding = Html.component({
                       h,
                       { title: own.mail },
                       Table(h, words, {
-                        rows: Record.toEntries(Array.groupBy(all, ({ mailbox }) => mailbox)),
-                        key: ([mailbox]) => mailbox,
+                        rows: byAddress(all, awaited),
+                        key: ({ mailbox }) => mailbox,
                         empty: { add: null },
                         columns: [
-                          { name: own.address, cell: ([mailbox]) => Breaking(h, `${mailbox}@${host}`) },
-                          {
-                            name: own.target,
-                            cell: ([, same]) =>
-                              h.div.children(
-                                ...Array.map(same, ({ target }) => h.div.key(target).children(Breaking(h, target))),
-                              ),
-                          },
-                          { name: null, cell: ([mailbox]) => link(`${mailbox}@${host}`, `${mailbox}@`) },
+                          { name: own.address, cell: ({ mailbox }) => Breaking(h, `${mailbox}@${host}`) },
+                          { name: own.target, cell: (same) => Targets(h, same) },
+                          { name: common.payMethods.state, cell: (same) => States(h, words, same) },
+                          { name: null, cell: ({ mailbox }) => link(`${mailbox}@${host}`, `${mailbox}@`) },
                         ],
                       }),
                     ),
@@ -245,7 +245,7 @@ export const Forwarding = Html.component({
                   .class("stack")
                   .children(
                     views.length > 1 && Views(h, own.new, views),
-                    isNewMail && ForwardForm(h, { props: { id, name, replaced: [] } }),
+                    isNewMail && ForwardForm(h, { props: { id, name, familiar, replaced: [] } }),
                     isNewWeb &&
                       RecordForm(h, { props: { id, name, kinds: ways, records, replaced: null, part: "forwarding" } }),
                   ),
@@ -260,7 +260,7 @@ export const Forwarding = Html.component({
               slots: {
                 form: h.div.children(
                   Array.isReadonlyArrayNonEmpty(editedMail) &&
-                    ForwardForm(h, { props: { id, name, replaced: editedMail } }),
+                    ForwardForm(h, { props: { id, name, familiar, replaced: editedMail } }),
                   editedWeb !== null &&
                     records !== null &&
                     RecordForm(h, {

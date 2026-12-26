@@ -76,6 +76,15 @@ export const entrance: CustomerTexts["entrance"] = {
     once: (time: string) => `1 回だけ表示可能、${time} まで`,
     show: "パスワードを表示する",
   },
+  forwardConsent: {
+    from: "転送元のアドレス",
+    to: "転送先",
+    by: "回答期限",
+    agree: "同意する",
+    decline: "拒否する",
+    agreed: "同意済み、今後メールが届きます",
+    declined: "拒否済み、メールは転送されません",
+  },
   unsubscribe: {
     others: "その他のメール",
     billing: "請求書とお支払い",

@@ -512,6 +512,19 @@ export const relations = defineRelations(schema, (r) => ({
       alias: "planned_domain",
     }),
   },
+  forwardConsents: {
+    customer: r.one.customers({ from: r.forwardConsents.customerId, to: r.customers.id, optional: false }),
+    forwards: r.many.awaitedForwards(),
+  },
+  awaitedForwards: {
+    consent: r.one.forwardConsents({
+      from: r.awaitedForwards.consentId,
+      to: r.forwardConsents.id,
+      optional: false,
+    }),
+    domain: r.one.domains({ from: r.awaitedForwards.domainId, to: r.domains.id }),
+    service: r.one.services({ from: r.awaitedForwards.serviceId, to: r.services.id }),
+  },
   passes: {
     service: r.one.services({ from: r.passes.serviceId, to: r.services.id, optional: false }),
   },

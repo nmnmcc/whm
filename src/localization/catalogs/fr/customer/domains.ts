@@ -194,6 +194,7 @@ export const domains: CustomerTexts["domains"] = {
     rule: "Règle",
     result: "Résultat",
     noRule: "Aucune redirection pour cette adresse",
+    asks: "Accord par e-mail",
   },
   transfer: {
     locked: "Verrouillé",

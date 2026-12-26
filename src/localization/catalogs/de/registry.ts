@@ -82,6 +82,8 @@ export const registry: RegistryWords = {
     saved: "Einträge gespeichert; wirksam innerhalb von Stunden",
   },
   forwards: {
+    active: "Aktiv",
+    waits: (until) => `Wartet bis ${until} auf Zustimmung`,
     label: "Adressen",
     mailbox: (domain: string) => `Name vor @${domain}`,
     mailboxHint: "* für jeden Namen, der nicht in der Liste steht",

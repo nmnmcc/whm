@@ -9,7 +9,7 @@ import { ContactsInput, DomainContacts } from "../Registrant.ts";
 import { Signing, SigningInput } from "../Signing.ts";
 import {
   Compared,
-  Forwarding,
+  ForwardingView,
   ForwardsChange,
   ForwardsInput,
   HostInput,
@@ -49,7 +49,7 @@ export const registrarViews = [
     error,
   }),
   /** To whom the mail of the domain goes on. An extra of the domain. */
-  HttpApiEndpoint.get("forwards", "/domains/:id/forwards", { params, success: Forwarding, error }),
+  HttpApiEndpoint.get("forwards", "/domains/:id/forwards", { params, success: ForwardingView, error }),
   /** The name servers below the domain, whose addresses the registry tells. */
   HttpApiEndpoint.get("hosts", "/domains/:id/hosts", { params, success: OwnHosts, error }),
   /** The keys with which it is signed (DNSSEC), as its registry and its name servers have them at this moment. */
@@ -89,11 +89,17 @@ export const registrarWork = [
     payload: ZoneChange,
     error,
   }).middleware(Confirmed),
-  /** Makes these the forwards of the domain. Others are gone then. */
+  /**
+   * Makes these the forwards of the domain. Others are gone then. One that a customer sends to somebody outside the
+   * account waits until whoever reads there has agreed, and goes on until then to nobody.
+   */
   HttpApiEndpoint.put("setForwards", "/domains/:id/forwards", { params, payload: ForwardsInput, error }).middleware(
     Confirmed,
   ),
-  /** Puts forwards in the place of others, and leaves all that it does not name. */
+  /**
+   * Puts forwards in the place of others, and leaves all that it does not name. As with all of them at once, some may
+   * wait for their readers. One that waits is taken back by naming it as removed.
+   */
   HttpApiEndpoint.post("changeForwards", "/domains/:id/forwards/changes", {
     params,
     payload: ForwardsChange,

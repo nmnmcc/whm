@@ -18,6 +18,7 @@ export const titles: CustomerTexts["titles"] = {
   ChoosePassword: "新密碼",
   ServicePassword: "新密碼",
   GuestPanel: "控制面板",
+  ForwardConsent: "郵件轉寄",
   VerifyEmail: "驗證電子郵件地址",
   RestoreEmail: "撤回電子郵件地址變更",
   Invitation: "加入帳戶",

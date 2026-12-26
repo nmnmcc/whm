@@ -48,10 +48,11 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
     Effect.gen(function* () {
       const { as, subject } = yield* setting;
       assert.isTrue((yield* Provisioning.abilities(subject)).mail);
-      assert.deepStrictEqual(yield* as(SiteMail.view(subject)), {
+      World.isWith(yield* as(SiteMail.view(subject)), {
         mailboxes: [{ address: "info@example.com", usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }],
         forwards: [],
         unmatched: { _tag: "Refused" },
+        awaited: [],
       });
     }),
   );
@@ -128,10 +129,9 @@ layer(World.layer, { buildPerTest: true })("The mail of a service", (test) => {
       const { as, subject } = yield* setting;
       const first = forward("team", "a@example.org");
       const second = forward("team", "b@example.org");
-      yield* as(SiteMail.changeForwards(subject, { removed: [], added: [first, second] }));
-      yield* as(
-        SiteMail.changeForwards(subject, { removed: [first], added: [second, forward("jobs", "a@example.org")] }),
-      );
+      // For what staff enter, nobody has to agree.
+      yield* SiteMail.changeForwards(subject, { removed: [], added: [first, second] });
+      yield* SiteMail.changeForwards(subject, { removed: [first], added: [second, forward("jobs", "a@example.org")] });
       assert.deepStrictEqual((yield* as(SiteMail.view(subject))).forwards, [second, forward("jobs", "a@example.org")]);
       const [last] = yield* activities(1);
       assert.strictEqual(last?.activity._tag, "SiteForwardsChanged");

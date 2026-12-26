@@ -53,6 +53,7 @@ export const mail: Messages["mail"] = {
     see_ticket: "打开工单",
     see_todo: "打开待办事项",
     see_view: "打开视图",
+    answer_request: "答复",
     sign_in: "登录",
     see_sign_ins: "查看登录情况",
   },

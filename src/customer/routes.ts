@@ -199,6 +199,8 @@ export const CustomerRoute = Route.union({
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
   /** Where a mail leads that has a link to the new password of a service. */
   ServicePassword: Route.make("/service-password/:token", { params: { token: Schema.String } }),
+  /** Where somebody says whether mail of a customer may be forwarded to them. */
+  ForwardConsent: Route.make("/forward/:token", { params: { token: Schema.String } }),
   /** Where somebody gets into the control panel of a website of a customer who has sent them a link. */
   GuestPanel: Route.make("/access/:token", { params: { token: Schema.String } }),
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
@@ -417,6 +419,7 @@ const open: ReadonlyArray<Name> = [
   "RestoreEmail",
   "ChoosePassword",
   "ServicePassword",
+  "ForwardConsent",
   "GuestPanel",
   "Invitation",
   "Enter",
