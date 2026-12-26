@@ -309,6 +309,10 @@ export const ownKeyPage = (id: ApiKeyId) => link(() => StaffRoute.OwnKey.href({ 
 export const staffPasswordPage = (token: Redacted.Redacted) =>
   link(() => StaffRoute.ChoosePassword.href({ params: { token: Redacted.value(token) } }));
 
+/** Where somebody gets into the control panel of a website who has a pass for it. */
+export const passPage = (token: Redacted.Redacted) =>
+  link(() => CustomerRoute.GuestPanel.href({ params: { token: Redacted.value(token) } }));
+
 /** Where a customer sees the new password of a service once. */
 export const servicePasswordPage = (token: Redacted.Redacted) =>
   link(() => CustomerRoute.ServicePassword.href({ params: { token: Redacted.value(token) } }));

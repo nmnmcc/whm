@@ -61,6 +61,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "帳單 {{invoice}} 的借項通知單 {{note}}，{{total}}",
     ServiceWelcome: `服務已開通：${service}`,
     ServicePassword: `密碼：${service}`,
+    PassGiven: `{{customer}} 授予臨時登入：${service}`,
     MailboxSettings: "郵件信箱 {{mailbox}}",
     ServiceSuspended: `服務已暫停：${service}`,
     ServiceUnsuspended: `服務已恢復：${service}`,

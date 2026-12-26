@@ -5,13 +5,14 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { LinkToken } from "../Credentials.ts";
 import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { ServiceId } from "../Ids.ts";
+import { PassId, ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { NetworkIssueView } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
+import { Pass, PassInput, PassView } from "../Passes.ts";
 import { NewPassword, ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import { RenewalFilter, RenewalOffer } from "../Renewals.ts";
@@ -233,6 +234,23 @@ export class ServicesApi extends HttpApiGroup.make("services")
     })
       .annotate(NeedsOfCustomer, "services.access")
       .middleware(Confirmed),
+    /** The passes with which others get into the panel of the website for a while, the latest first. */
+    HttpApiEndpoint.get("passes", "/services/:id/passes", { params, success: Schema.Array(Pass), error }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
+    /**
+     * Lets somebody else into the panel of the website for a while. They get a link in a mail, with which they sign in as
+     * often as they want until then, and learn no password.
+     */
+    HttpApiEndpoint.post("givePass", "/services/:id/passes", { params, payload: PassInput, error: limited })
+      .annotate(NeedsOfCustomer, "services.access")
+      .middleware(Confirmed),
+    /** Takes a pass back, so that its link lets nobody in any more. */
+    HttpApiEndpoint.delete("withdrawPass", "/services/:id/passes/:pass", {
+      params: { ...params, pass: PassId },
+      error,
+    }).annotate(NeedsOfCustomer, "services.access"),
     /** The password that the service has at its panel, as wsctl keeps it. The log says that it was looked at. */
     HttpApiEndpoint.post("showPassword", "/services/:id/shown-password", {
       params,
@@ -290,6 +308,25 @@ export class ServicesApi extends HttpApiGroup.make("services")
   .annotate(AreaOfCustomer, "services")
   .annotate(WithinWebsite, "service")
   .middleware(CustomerAccess) {}
+
+/** Links from mails with which somebody without an account gets into the panel of a website for a while. */
+export class PassesApi extends HttpApiGroup.make("passes")
+  .add(
+    /** What a link lets into, and until when. Answers with nothing if it does not work any more. */
+    HttpApiEndpoint.get("view", "/passes/:token", {
+      params: { token: LinkToken },
+      success: Schema.NullOr(PassView),
+      error,
+    }),
+    /** Answers with a link that signs in to the panel, or a part of it, once. */
+    HttpApiEndpoint.post("signIn", "/passes/:token/sign-ins", {
+      params: { token: LinkToken },
+      query: SignInTo,
+      success: Schema.URLFromString,
+      error: limited,
+    }),
+  )
+  .middleware(VisitorAccess) {}
 
 /** Links from mails that show the password of a service once. */
 export class PasswordLinksApi extends HttpApiGroup.make("passwordLinks")

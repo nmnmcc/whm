@@ -61,6 +61,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "Note de débit {{note}} sur la facture {{invoice}}, {{total}}",
     ServiceWelcome: `Service disponible : ${service}`,
     ServicePassword: `Mot de passe : ${service}`,
+    PassGiven: `{{customer}} donne accès à ${service}`,
     MailboxSettings: "Boîte aux lettres {{mailbox}}",
     ServiceSuspended: `Service suspendu : ${service}`,
     ServiceUnsuspended: `Service rétabli : ${service}`,

@@ -287,6 +287,9 @@ export type PromotionId = typeof PromotionId.Type;
 export const BillableId = id().pipe(Schema.brand("BillableId"));
 export type BillableId = typeof BillableId.Type;
 
+export const PassId = id().pipe(Schema.brand("PassId"));
+export type PassId = typeof PassId.Type;
+
 export const StockWaitId = id().pipe(Schema.brand("StockWaitId"));
 export type StockWaitId = typeof StockWaitId.Type;
 

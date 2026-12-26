@@ -1,6 +1,6 @@
 /**
  * What somebody has given others and nobody has accepted yet: a way in among the staff or into an account of a customer, a
- * whole account, and domains.
+ * whole account, and domains. The same goes for whom they have let into the panel of a website for a while.
  */
 import { and, eq, gt, gte, inArray } from "drizzle-orm";
 import { Array, Effect, Struct } from "effect";
@@ -15,7 +15,7 @@ import * as Logins from "./Logins.ts";
 import { audit, known, Office } from "./Operation.ts";
 import * as SignIns from "./SignIns.ts";
 
-const { customers, domainOffers, handovers, invitations } = tables;
+const { customers, domainOffers, handovers, invitations, passes } = tables;
 
 /** Voids what lets those join whom a colleague has invited. Others can invite them again. */
 const ofColleague = Effect.fnUntraced(function* (madeById: AdminId) {
@@ -64,6 +64,22 @@ const ofCustomer = Effect.fnUntraced(function* (userId: UserId) {
     Effect.fnUntraced(function* ({ domainId, to }) {
       const domain = yield* known(read.query.domains.findFirst({ where: { id: domainId } }));
       yield* audit({ _tag: "DomainOfferWithdrawn", domainId, domain: domain.name, to }, domain.customerId);
+    }),
+    { discard: true },
+  );
+
+  const ended = yield* writer
+    .update(passes)
+    .set({ until: now })
+    .where(and(eq(passes.giverId, userId), gt(passes.until, now)))
+    .returning({ serviceId: passes.serviceId, to: passes.email });
+  yield* Effect.forEach(
+    ended,
+    Effect.fnUntraced(function* ({ serviceId, to }) {
+      const { customerId, domain, username } = yield* known(
+        read.query.services.findFirst({ where: { id: serviceId } }),
+      );
+      yield* audit({ _tag: "PassWithdrawn", serviceId, service: domain ?? username, to }, customerId);
     }),
     { discard: true },
   );

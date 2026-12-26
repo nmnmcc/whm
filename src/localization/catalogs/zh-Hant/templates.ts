@@ -58,6 +58,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DebitNoteIssued: "借項通知單",
     ServiceWelcome: "服務已開通",
     ServicePassword: "服務的密碼",
+    PassGiven: "網站的臨時登入",
     MailboxSettings: "郵件信箱的設定",
     ServiceSuspended: "服務已暫停",
     ServiceUnsuspended: "服務已恢復",

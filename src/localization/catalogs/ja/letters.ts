@@ -61,6 +61,7 @@ export const letters: LetterWords = {
     DebitNoteIssued: "追加請求書 {{note}}（請求書 {{invoice}}）、{{total}}",
     ServiceWelcome: `ご利用開始：${service}`,
     ServicePassword: `パスワード：${service}`,
+    PassGiven: `{{customer}} 様からの一時アクセス：${service}`,
     MailboxSettings: "メールボックス {{mailbox}}",
     ServiceSuspended: `サービスの停止：${service}`,
     ServiceUnsuspended: `サービスの再開：${service}`,

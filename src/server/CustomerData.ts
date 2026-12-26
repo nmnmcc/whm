@@ -39,6 +39,7 @@ const {
   jointPayments,
   mergers,
   orders,
+  passes,
   paymentLinks,
   payMethods,
   payoutRequests,
@@ -111,6 +112,8 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
     services: {
       services: own(services, services.customerId),
       cancelRequests: of(cancelRequests, cancelRequests.serviceId, servicesOf),
+      // Whom they have let into a control panel. What is in the links is not kept.
+      passes: of(passes, passes.serviceId, servicesOf),
       billables: own(billables, billables.customerId),
       fields: of(fieldValues, fieldValues.serviceId, servicesOf),
     },

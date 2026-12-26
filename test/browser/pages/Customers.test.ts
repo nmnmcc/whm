@@ -50,6 +50,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/password/token"),
           at("/invitation/token"),
           at("/service-password/token"),
+          at("/access/token"),
           at("/unsubscribe/token"),
           yield* newsOf(lena),
           at("/status/follow/token"),

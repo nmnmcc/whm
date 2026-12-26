@@ -34,13 +34,12 @@ import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
 import * as Joining from "#server/Joining";
 import { addressesOf } from "#server/mail/Readers";
-import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as Provisioning from "#server/Provisioning";
 import * as Reach from "#server/Reach";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
-import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import * as Support from "#server/Support";
 
@@ -336,29 +335,7 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const theirs = yield* website(customerId, one);
-      // At this panel a customer is one user, who gets into everything that is theirs there.
-      const values = { module: "enhance", moduleSettings: { plan: "starter" } };
-      const productId = yield* World.addProduct({ prices: { monthly: 0 }, values });
-      yield* operation(
-        Effect.gen(function* () {
-          const writer = yield* Writer;
-          const secret = yield* Vault.use((vault) => vault.seal("server", Redacted.make("token")));
-          const server = { name: "Websites", module: "enhance", username: "org", secret, nameservers: [] };
-          const hostname = HostName.make("enhance.example.net");
-          const { id: serverId } = yield* known(
-            first(
-              writer
-                .insert(tables.servers)
-                .values({ ...server, hostname })
-                .returning({ id: tables.servers.id }),
-            ),
-          );
-          yield* writer
-            .update(tables.services)
-            .set({ productId, serverId })
-            .where(eq(tables.services.id, theirs.service));
-        }),
-      );
+      yield* World.atPanelOfOneUser(theirs.service);
       const permissions = Array.filter(ContactPermission.literals, isOfWebsites);
       const member = yield* Desk.addMember(customerId, { rights: { ...allRights, permissions, website: one } });
       const { read } = yield* Database;

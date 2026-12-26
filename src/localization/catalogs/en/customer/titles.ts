@@ -16,6 +16,7 @@ export const titles = {
   KeepSecondStep: "Keep second step",
   ChoosePassword: "New password",
   ServicePassword: "New password",
+  GuestPanel: "Control panel",
   VerifyEmail: "Confirm e-mail address",
   RestoreEmail: "Take back e-mail address",
   Invitation: "Join account",

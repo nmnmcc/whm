@@ -124,6 +124,21 @@ export const services = {
     newPasswordQuestion: (name: string) => `New password for ${name}`,
     newPasswordConsequence: "The old one stops working; the new one is shown once",
   },
+  /** Lets somebody else into the control panel for a while, by a link in a mail. */
+  passes: {
+    title: "Temporary access",
+    email: "E-mail address",
+    hint: "Opens the whole control panel; what is set up there stays",
+    duration: "Duration",
+    send: "Send link",
+    sent: "Link sent",
+    /** How often somebody has signed in with a link. */
+    uses: "Sign-ins",
+    open: "Valid",
+    over: "Ended",
+    withdraw: "End access",
+    withdrawn: "Access ended",
+  },
   usage: {
     space: "Space",
     traffic: "Traffic",

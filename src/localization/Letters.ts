@@ -347,6 +347,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
     link,
   ],
   ServicePassword: [rows("service", "until"), link],
+  PassGiven: [rows("service", "customer", "linkUntil"), link],
   MailboxSettings: [mailServers, say("mailbox_password")],
   ServiceSuspended: [rows("service", "reason", maybe("resumesOn")), link],
   ServiceUnsuspended: [rows("service"), link],

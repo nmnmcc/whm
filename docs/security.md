@@ -36,7 +36,8 @@ members, and may themselves do what it gives. Once they leave, are removed or lo
 have passed, so that nobody comes back through an address that they invited before. The link of such an invitation shows no more
 than that it is over, and asks for a new one, which is told once, to whoever sent it or to the owner if they manage the members no
 more. In **Members** it is shown as **Invitation expired**. A [domain that a member offers](billing.md#a-domain-that-a-customer-hands-over)
-stands in the same way only while they could offer it.
+and [access to a control panel](integrations.md#somebody-else-in-the-control-panel) stand in the same way only while they could
+give them.
 
 **Staff access** below them has when somebody of the staff [was in the account](#staff-in-the-account-of-a-customer), and why.
 
@@ -186,7 +187,8 @@ order before. Without the confirmation
 - they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
   follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on,
-- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays), no [quote](billing.md#a-quote-that-a-customer-makes), no settings of a mailbox and no
+- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays), no [quote](billing.md#a-quote-that-a-customer-makes), no settings of a mailbox, no
+  [way into a control panel](integrations.md#somebody-else-in-the-control-panel) and no
   [domain](billing.md#a-domain-that-a-customer-hands-over) go to an address that they name, and they do not see which domains were offered to theirs. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves,
 - they cannot have a [name watched](billing.md#what-the-search-shows) that somebody else has, as the mail about it would go to an
   address that may be that of a stranger. For the same reason they cannot wait for a
@@ -406,7 +408,8 @@ This is so for
   PIN for the phone shown,
 - **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
   account that they are offered, who have money sent to a bank account, or who, at a service, change mailboxes and forwards,
-  restore a backup, reinstall a server or cancel,
+  [let somebody else into the control panel](integrations.md#somebody-else-in-the-control-panel), restore a backup, reinstall a
+  server or cancel,
 - **customers and staff** who see or change the password of a service, who give a domain away, with an offer to another customer, its registrant, its
   transfer code, its release or its removal, who lead it or its mail elsewhere, with name servers, records and forwards, or
   who change many domains at once,
@@ -474,6 +477,7 @@ password could have given it to an address of their own:
 - Customers lose the invitations that they sent, the [offer of an account](#who-owns-an-account) and the
   [domains that they offered](billing.md#a-domain-that-a-customer-hands-over). The log of the account has each offer that was taken
   back. The link of an invitation says that it is over, and asks for another one with one press.
+- Whoever they have [let into a control panel](integrations.md#somebody-else-in-the-control-panel) for a while gets in no more.
 - Colleagues whom one of the staff has invited, or whose invitation they had sent to another address, cannot join any more. Invite
   them again in **Settings → Administrators**.
 

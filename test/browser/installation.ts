@@ -154,6 +154,17 @@ const linked = Effect.fnUntraced(function* (email: string) {
     : yield* new Cause.NoSuchElementError(`Nobody has invited ${email}`);
 });
 
+/** The same for the link of the only pass that somebody has for the panel of a website. */
+const passed = Effect.fnUntraced(function* (email: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const token = Base64Url.encode(email);
+  const found = yield* sql`
+    UPDATE passes SET digest = sha256(convert_to(${token}, 'UTF8')) WHERE email = ${email} RETURNING id`;
+  return Array.isReadonlyArrayNonEmpty(found)
+    ? `${path}/access/${token}`
+    : yield* new Cause.NoSuchElementError(`${email} has no pass`);
+});
+
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
 
@@ -169,6 +180,8 @@ export class Installation extends Context.Service<
     readonly signUp: (person: typeof Introduction.Encoded) => Effect.Effect<void>;
     /** The address of the page to which the mail leads that has invited somebody. */
     readonly invitationTo: (email: string) => Effect.Effect<string>;
+    /** The address of the page to which the mail leads that lets somebody into the panel of a website. */
+    readonly passOf: (email: string) => Effect.Effect<string>;
     /** Has the program run once more beside itself, at this port and for whoever comes to it by another address. */
     readonly serveAlso: (url: string, port: number) => Effect.Effect<void, never, Scope.Scope>;
   }
@@ -251,12 +264,14 @@ export class Installation extends Context.Service<
       const newcomer = (person: typeof Introduction.Encoded) =>
         within(name, signUp(url, person)).pipe(Effect.provideContext(context), Effect.orDie, Effect.asVoid);
       const invitationTo = (email: string) => Effect.orDie(within(name, linked(email)));
+      const passOf = (email: string) => Effect.orDie(within(name, passed(email)));
       return Installation.of({
         url,
         database: database.href,
         recover,
         signUp: newcomer,
         invitationTo,
+        passOf,
         serveAlso: serve,
       });
     }),
