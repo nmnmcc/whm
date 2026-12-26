@@ -5,9 +5,10 @@
  */
 import { Array, Schema, String } from "effect";
 
-import { ApplicationId } from "./Ids.ts";
+import { ApplicationId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { expects } from "./Problem.ts";
+import { SecretView } from "./Secrets.ts";
 import { Email, Line, WebAddress } from "./Text.ts";
 
 const ownMachine = ["localhost", "127.0.0.1", "[::1]"];
@@ -50,6 +51,35 @@ export const ApplicationView = Schema.Struct({
   people: Schema.Int,
 });
 export type ApplicationView = typeof ApplicationView.Type;
+
+/** What can go wrong when a program sends somebody here, and when it changes its code. */
+export const SignInFailure = Schema.Literals([
+  /** The return address is not one of its own. This happens before anybody sees a page of the program again. */
+  "address",
+  /** It asked for something that wsctl does not know, or did not ask for who somebody is. */
+  "request",
+  "secret",
+  /** The code was over, used before, or shown with other details than it was asked for with. */
+  "code",
+]);
+export type SignInFailure = typeof SignInFailure.Type;
+
+/** How it ended that a program sent somebody here. To say no is nobody's failure. */
+export const SignInEnd = Schema.Literals(["done", "denied", ...SignInFailure.literals]);
+export type SignInEnd = typeof SignInEnd.Type;
+
+/** What is told of the sign-ins at a program in the last days, and whom it knows. */
+export const SignInsThere = Schema.Struct({
+  /** How often people signed in there today, and how often that failed. */
+  today: Schema.Struct({ done: Schema.Int, failed: Schema.Int }),
+  /** What went wrong in the last 30 days, the most frequent first. */
+  failures: Schema.Array(Schema.Struct({ why: SignInFailure, count: Schema.Int, lastAt: Schema.DateTimeUtc })),
+  /** Who signed in there last, for those who may see customers. */
+  lately: Schema.NullOr(Schema.Array(Schema.Struct({ id: UserId, name: Schema.String, at: Schema.DateTimeUtc }))),
+  /** The secrets that it can show, the present one first. */
+  secrets: Schema.Array(SecretView),
+});
+export type SignInsThere = typeof SignInsThere.Type;
 
 /** With what a program shows that it is itself. The secret is seen once. */
 export const ApplicationSecret = Schema.Struct({ clientId: ApplicationId, secret: Schema.Redacted(Schema.String) });

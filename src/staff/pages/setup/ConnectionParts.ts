@@ -1,10 +1,10 @@
 /** How a connection is shown wherever there is one: its name, its place, its state and its last days. */
-import { Array, DateTime, Option } from "effect";
+import { Array, DateTime, Duration, Option } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { Day, type Mood, Status } from "#components/Show";
+import { Day, type Mood, Moment, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
-import { type ConnectionDay, type ConnectionState, ConnectionView } from "#domain/Connections";
+import { type AccountStanding, type ConnectionDay, type ConnectionState, ConnectionView } from "#domain/Connections";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { modulePlace } from "../../Links.ts";
@@ -20,6 +20,7 @@ export const nameOf = ({ translate }: Wording, what: What): string =>
     Mail: ({ address }) => address,
     Hook: ({ name }) => name,
     SignIn: ({ name }) => name,
+    Application: ({ name }) => name,
   });
 
 /** Who is behind it. */
@@ -29,6 +30,7 @@ export const serviceOf = ({ messages, translate }: Wording, texts: StaffTexts, w
     Mail: ({ service }) => serviceLabel(texts, service),
     Hook: ({ channel }) => texts.hooks.channels[channel],
     SignIn: ({ kind }) => messages.vocabulary.providerKind[kind],
+    Application: () => texts.connections.application,
   });
 
 /** What a mail account is there for. */
@@ -42,6 +44,7 @@ export const placeOf = (what: What): string =>
     Mail: ({ id }) => StaffRoute.MailAccount.href({ params: { id } }),
     Hook: ({ id }) => StaffRoute.Hook.href({ params: { id } }),
     SignIn: ({ id }) => StaffRoute.IdentityProvider.href({ params: { id } }),
+    Application: ({ id }) => StaffRoute.Application.href({ params: { id } }),
   });
 
 const moods = { good: "good", failing: "bad", waits: "warn", off: "quiet" } as const satisfies Readonly<
@@ -58,6 +61,29 @@ export const State = <M>(
     Status(h, moods[state], own.states[state]),
     state === "failing" && trouble !== null && h.div.class("faint small").children(trouble),
   );
+
+/** What the last test has shown, and how long it took. */
+export const LastTest = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  { connections: own }: StaffTexts,
+  test: AccountStanding["test"],
+) =>
+  h.section
+    .class("card stack")
+    .children(
+      h.div
+        .class("row-apart")
+        .children(h.h2(own.lastTest), test !== null && h.span.class("faint small").children(Moment(h, words, test.at))),
+      test === null
+        ? h.p.class("faint").children(own.untested)
+        : h.div
+            .class("row-apart")
+            .children(
+              test.trouble === null ? Status(h, "good", own.passed) : Status(h, "bad", test.trouble),
+              h.span.class("faint small").children(words.format.duration(Duration.millis(test.took))),
+            ),
+    );
 
 /** A moment in two lines, for the narrow column of a list with many. */
 export const At = <M>(h: Html.H<M>, { format }: Wording, at: DateTime.Utc) =>

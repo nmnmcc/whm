@@ -1,0 +1,769 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d4a7644c-4b19-4a3b-aff3-3e76e5f3efb0",
+  "prevIds": [
+    "2a5aac3c-005b-4763-a59f-bde184320ccc",
+    "92a83b08-86dc-4083-b0b8-779454d904f7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "application_days"
+      ],
+      "writes": [
+        "s|tbl|public.application_days",
+        "n|tbl|public.application_days",
+        "e|tbl|public.application_days",
+        "n|rel|public.application_days",
+        "n|type|public.application_days",
+        "n|rel|public.application_days_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "shared_secrets"
+      ],
+      "writes": [
+        "s|tbl|public.shared_secrets",
+        "n|tbl|public.shared_secrets",
+        "e|tbl|public.shared_secrets",
+        "n|rel|public.shared_secrets",
+        "n|type|public.shared_secrets",
+        "n|rel|public.shared_secrets_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "applications",
+        "digest"
+      ],
+      "writes": [
+        "s|col|public.applications.digest",
+        "n|col|public.applications.digest",
+        "e|col|public.applications.digest"
+      ],
+      "reads": [
+        "n|tbl|public.applications",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "hooks",
+        "secret"
+      ],
+      "writes": [
+        "s|col|public.hooks.secret",
+        "n|col|public.hooks.secret",
+        "e|col|public.hooks.secret"
+      ],
+      "reads": [
+        "n|tbl|public.hooks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "hooks",
+        "former_secret"
+      ],
+      "writes": [
+        "s|col|public.hooks.former_secret",
+        "n|col|public.hooks.former_secret",
+        "e|col|public.hooks.former_secret"
+      ],
+      "reads": [
+        "n|tbl|public.hooks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "shared_secrets",
+        "shared_secrets_one_of_application"
+      ],
+      "writes": [
+        "s|idx|public.shared_secrets_one_of_application",
+        "n|idx|public.shared_secrets_one_of_application",
+        "e|idx|public.shared_secrets_one_of_application",
+        "n|rel|public.shared_secrets_one_of_application"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public",
+        "n|col|public.shared_secrets.application_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "shared_secrets",
+        "shared_secrets_one_of_hook"
+      ],
+      "writes": [
+        "s|idx|public.shared_secrets_one_of_hook",
+        "n|idx|public.shared_secrets_one_of_hook",
+        "e|idx|public.shared_secrets_one_of_hook",
+        "n|rel|public.shared_secrets_one_of_hook"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public",
+        "n|col|public.shared_secrets.hook_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "shared_secrets",
+        "shared_secrets_application_id_index"
+      ],
+      "writes": [
+        "s|idx|public.shared_secrets_application_id_index",
+        "n|idx|public.shared_secrets_application_id_index",
+        "e|idx|public.shared_secrets_application_id_index",
+        "n|rel|public.shared_secrets_application_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public",
+        "n|col|public.shared_secrets.application_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "shared_secrets",
+        "shared_secrets_hook_id_index"
+      ],
+      "writes": [
+        "s|idx|public.shared_secrets_hook_id_index",
+        "n|idx|public.shared_secrets_hook_id_index",
+        "e|idx|public.shared_secrets_hook_id_index",
+        "n|rel|public.shared_secrets_hook_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public",
+        "n|col|public.shared_secrets.hook_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "shared_secrets",
+        "shared_secrets_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.shared_secrets_admin_id_index",
+        "n|idx|public.shared_secrets_admin_id_index",
+        "e|idx|public.shared_secrets_admin_id_index",
+        "n|rel|public.shared_secrets_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public",
+        "n|col|public.shared_secrets.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "application_days"
+      ],
+      "writes": [
+        "s|fk|public.application_days.application_days_application_id_applications_id_fkey",
+        "n|fk|public.application_days.application_days_application_id_applications_id_fkey",
+        "e|fk|public.application_days.application_days_application_id_applications_id_fkey",
+        "n|con|public.application_days.application_days_application_id_applications_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.application_days",
+        "n|sch|public",
+        "n|tbl|public.applications",
+        "n|sch|public",
+        "n|col|public.application_days.application_id",
+        "n|col|public.applications.id",
+        "e|uniqueness|public.applications.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shared_secrets"
+      ],
+      "writes": [
+        "s|fk|public.shared_secrets.shared_secrets_application_id_applications_id_fkey",
+        "n|fk|public.shared_secrets.shared_secrets_application_id_applications_id_fkey",
+        "e|fk|public.shared_secrets.shared_secrets_application_id_applications_id_fkey",
+        "n|con|public.shared_secrets.shared_secrets_application_id_applications_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public",
+        "n|tbl|public.applications",
+        "n|sch|public",
+        "n|col|public.shared_secrets.application_id",
+        "n|col|public.applications.id",
+        "e|uniqueness|public.applications.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shared_secrets"
+      ],
+      "writes": [
+        "s|fk|public.shared_secrets.shared_secrets_hook_id_hooks_id_fkey",
+        "n|fk|public.shared_secrets.shared_secrets_hook_id_hooks_id_fkey",
+        "e|fk|public.shared_secrets.shared_secrets_hook_id_hooks_id_fkey",
+        "n|con|public.shared_secrets.shared_secrets_hook_id_hooks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public",
+        "n|tbl|public.hooks",
+        "n|sch|public",
+        "n|col|public.shared_secrets.hook_id",
+        "n|col|public.hooks.id",
+        "e|uniqueness|public.hooks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shared_secrets"
+      ],
+      "writes": [
+        "s|fk|public.shared_secrets.shared_secrets_admin_id_admins_id_fkey",
+        "n|fk|public.shared_secrets.shared_secrets_admin_id_admins_id_fkey",
+        "e|fk|public.shared_secrets.shared_secrets_admin_id_admins_id_fkey",
+        "n|con|public.shared_secrets.shared_secrets_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shared_secrets",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.shared_secrets.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "application_days",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "shared_secrets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_days",
+        "name": "application_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_days",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_days",
+        "name": "end",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_days",
+        "name": "count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_days",
+        "name": "last_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "application_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "hook_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "kept",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "last_used_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "ends_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_one_of_application",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "application_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"ends_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_one_of_hook",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "hook_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"ends_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_application_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "application_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_hook_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "hook_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_days",
+        "name": "application_days_application_id_applications_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "application_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "applications",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_application_id_applications_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "application_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "applications",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_hook_id_hooks_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "hook_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "hooks",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application_days",
+        "name": "application_days_pkey",
+        "columns": [
+          "application_id",
+          "day",
+          "end"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shared_secrets",
+        "name": "shared_secrets_one_owner",
+        "value": "num_nonnulls(\"application_id\", \"hook_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"applications\",\"digest\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"hooks\",\"secret\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"hooks\",\"former_secret\"]"
+    }
+  ]
+}

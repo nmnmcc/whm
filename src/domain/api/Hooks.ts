@@ -15,9 +15,10 @@ import {
   NewHook,
   SigningSecret,
 } from "../Hooks.ts";
-import { HookDeliveryId, HookId } from "../Ids.ts";
+import { HookDeliveryId, HookId, SecretId } from "../Ids.ts";
 import { NotificationChanges, Notifications } from "../Notifications.ts";
 import { Page } from "../Page.ts";
+import { Replacement } from "../Secrets.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -69,15 +70,23 @@ export class HooksApi extends HttpApiGroup.make("hooks")
     ),
     /** Sends the event `HookTested`, even if the hook is off. */
     HttpApiEndpoint.post("test", "/hooks/:id/tests", { params: hook, error }).annotate(NeedsOfStaff, "settings.change"),
-    /** Makes a new secret. Events are signed with the former one as well until that is deleted. */
-    HttpApiEndpoint.post("renewSecret", "/hooks/:id/secret", { params: hook, success: SigningSecret, error })
+    /**
+     * Makes a new secret, which is not shown again. For as many days as you say, events are signed with the one before
+     * as well.
+     */
+    HttpApiEndpoint.post("replaceSecret", "/hooks/:id/secrets", {
+      params: hook,
+      payload: Replacement,
+      success: SigningSecret,
+      error,
+    })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
-    /** Signs with the new secret only, once the program that listens knows it. */
-    HttpApiEndpoint.delete("forgetFormerSecret", "/hooks/:id/former-secret", { params: hook, error }).annotate(
-      NeedsOfStaff,
-      "settings.delete",
-    ),
+    /** Ends a secret at once that another one has replaced, once the program that listens knows the new one. */
+    HttpApiEndpoint.delete("endSecret", "/hooks/:id/secrets/:secret", {
+      params: { ...hook, secret: SecretId },
+      error,
+    }).annotate(NeedsOfStaff, "settings.delete"),
     /** What a hook has sent, the newest first. */
     HttpApiEndpoint.get("deliveries", "/hooks/:id/deliveries", {
       params: hook,

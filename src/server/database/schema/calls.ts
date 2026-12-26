@@ -1,21 +1,31 @@
 /**
  * What modules were asked by wsctl and what they answered, the tests of all
- * connections, the secrets of modules, and what was asked of wsctl itself
- * without an answer.
+ * connections, the secrets of modules and those that other programs share with
+ * wsctl, and what was asked of wsctl itself without an answer.
  */
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, primaryKey, snakeCase, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, primaryKey, snakeCase, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { AdminId, ConnectionTestId, CustomerId, MistakeId, ModuleLogId } from "#domain/Ids";
+import type { SignInEnd } from "#domain/Applications";
+import type {
+  AdminId,
+  ApplicationId,
+  ConnectionTestId,
+  CustomerId,
+  HookId,
+  MistakeId,
+  ModuleLogId,
+  SecretId,
+} from "#domain/Ids";
 import { Names } from "#domain/Job";
 import { Matter } from "#domain/Matter";
 import { Device } from "#domain/Sessions";
 
-import { bytes, id, instant, json, occasion } from "../columns.ts";
+import { bytes, day, id, instant, json, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { customers } from "./customers.ts";
-import { admins, settings } from "./system.ts";
+import { applications, customers } from "./customers.ts";
+import { admins, hooks, settings } from "./system.ts";
 
 /** A call to a panel, registrar or gateway, without its secrets. */
 export const moduleLogs = snakeCase.table(
@@ -97,6 +107,61 @@ export const formerSettings = snakeCase.table("former_settings", {
   sealed: bytes().notNull(),
   until: instant().notNull(),
 });
+
+/**
+ * The secrets by which other programs and wsctl know each other: with which an application shows that it is itself, and
+ * with which events of a hook are signed. One that another has replaced works on until it ends.
+ */
+export const sharedSecrets = snakeCase.table(
+  "shared_secrets",
+  {
+    id: id<SecretId>(),
+    applicationId: uuid()
+      .$type<ApplicationId>()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    hookId: uuid()
+      .$type<HookId>()
+      .references(() => hooks.id, { onDelete: "cascade" }),
+    /** Of an application only the digest, as it shows the secret itself. Of a hook the secret, sealed. */
+    kept: bytes().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    lastUsedAt: instant(),
+    endsAt: instant(),
+  },
+  (t) => [
+    check("shared_secrets_one_owner", sql`num_nonnulls(${t.applicationId}, ${t.hookId}) = 1`),
+    uniqueIndex("shared_secrets_one_of_application")
+      .on(t.applicationId)
+      .where(sql`${t.endsAt} is null`),
+    uniqueIndex("shared_secrets_one_of_hook")
+      .on(t.hookId)
+      .where(sql`${t.endsAt} is null`),
+    index().on(t.applicationId),
+    index().on(t.hookId),
+    index().on(t.adminId),
+  ],
+);
+
+/** How often it ended in which way on a day that a program sent somebody here. */
+export const applicationDays = snakeCase.table(
+  "application_days",
+  {
+    applicationId: uuid()
+      .$type<ApplicationId>()
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    day: day().notNull(),
+    end: text().$type<SignInEnd>().notNull(),
+    count: integer().notNull(),
+    lastAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.applicationId, t.day, t.end] })],
+);
 
 /**
  * At what wsctl itself has failed, so that staff find what somebody tells them

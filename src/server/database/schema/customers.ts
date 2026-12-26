@@ -607,8 +607,6 @@ export const applications = snakeCase.table("applications", {
   address: text().notNull(),
   /** Where people may be sent back to it, letter by letter. */
   returnAddresses: json(Schema.Array(Schema.String)).notNull(),
-  /** Of the secret with which it shows that it is itself. */
-  digest: bytes().notNull(),
   createdAt: instant()
     .notNull()
     .default(sql`now()`),

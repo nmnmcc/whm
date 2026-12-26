@@ -54,6 +54,39 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are applications too, which keep their former secret for some days when they get another one", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/connections/new");
+      yield* asked(() => page.getByRole("link", { name: "Set up: Application", exact: true }).click());
+      yield* asked(() => page.getByLabel("Name", { exact: true }).fill("Status page"));
+      yield* asked(() => page.getByLabel("Address", { exact: true }).fill("https://status.example"));
+      yield* asked(() => page.getByLabel("Return addresses").fill("http://localhost:3000/back"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* seen(page, "Shown only once");
+      yield* asked(() => page.getByRole("link", { name: "Continue", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { name: "Status page", level: 1 }).waitFor());
+
+      const secrets = page.locator("section").filter({ hasText: "Client secret" }).locator("tbody tr");
+      yield* asked(() => page.getByRole("link", { name: "Replace", exact: true }).click());
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByLabel("Former secret").selectOption({ value: "30" }));
+      yield* asked(() => front.getByRole("button", { name: "Replace", exact: true }).click());
+      yield* asked(() => front.getByText("Shown only once", { exact: true }).waitFor());
+      yield* asked(() => front.getByRole("button", { name: "Done", exact: true }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => secrets.count()), 2);
+
+      yield* asked(() => page.getByRole("button", { name: "End now", exact: true }).click());
+      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "End now" }).click());
+      yield* asked(() => page.getByRole("button", { name: "End now", exact: true }).waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => secrets.count()), 1);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are told of the events that a table ticks for them, as colleagues are", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
