@@ -30,6 +30,7 @@ import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
 import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
 import { FollowUpMailFilter, FollowUpState } from "#domain/FollowUps";
+import { PagePart } from "#domain/Front";
 import { RequiredStep } from "#domain/Health";
 import { HoldingsDeed } from "#domain/Holdings";
 import { EventArea } from "#domain/Hooks";
@@ -1012,6 +1013,8 @@ export const StaffRoute = Route.union({
       paid: Schema.optionalKey(Schema.Literal("yes")),
     },
   }),
+  /** What is on the pages for customers, with the part that is worked on. */
+  SitePages: Route.make("/admin/setup/pages", { search: { part: Schema.optionalKey(PagePart) } }),
   SettingsDraft: Route.make("/admin/setup/draft", {
     search: { view: Schema.optionalKey(Schema.Literals(["errors", "reserved", "valid"])) },
   }),
@@ -1311,6 +1314,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Admin: "admins",
   LettingIn: "admins.change",
   FlowSimulation: "settings",
+  SitePages: "settings",
   SettingsDraft: "settings",
   SettingsVersions: "settings",
   Roles: "admins",

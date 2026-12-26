@@ -1,7 +1,7 @@
 /** Where everyone begins: customers with what they have, and visitors with what there is. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -12,7 +12,7 @@ import { Head, Part } from "#components/Record";
 import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import type { StartView } from "#domain/Front";
+import { newsAtStart, type StartView } from "#domain/Front";
 
 import * as About from "../../About.ts";
 import { queries } from "../../Client.ts";
@@ -77,8 +77,13 @@ export const Home = Html.component({
       const written = Option.getOrNull(AsyncResult.value(h.queries.start));
       const { extensions, front, news } = h.queries;
 
+      /** What the operator says, where that is a part of the page and there is anything. */
+      const beginning = written !== null && Array.contains(written.parts, "headline") ? written : null;
+      const headline = beginning?.headline ?? null;
+      const said = beginning?.text ?? null;
+
       /** What visitors find, in the order that the operator wants. */
-      const forVisitors = ({ panels, parts }: StartView) => {
+      const forVisitors = <Title extends View.Children<never>[number]>({ panels, parts }: StartView, head: Title) => {
         const sold = Option.filter(AsyncResult.value(extensions), (found) =>
           Array.isReadonlyArrayNonEmpty(found.extensions),
         );
@@ -90,6 +95,11 @@ export const Home = Html.component({
           })),
         );
         const sections = {
+          headline: () =>
+            (headline !== null || said !== null) &&
+            h.div
+              .class("wide stack stack-l")
+              .children(head, said !== null && h.div.attr("lang", foreign(words, said)).children(Prose(h, said.text))),
           panels: () =>
             Array.isReadonlyArrayNonEmpty(panels) &&
             h.div.class("wide columns").children(
@@ -134,7 +144,7 @@ export const Home = Html.component({
                   more: h.a.attr("href", CustomerRoute.News.href()).children(texts.content.news.all),
                 },
                 Table(h, words, {
-                  rows: Array.take(entries, 5),
+                  rows: Array.take(entries, newsAtStart),
                   key: ({ id }) => id,
                   empty: { text: texts.content.news.empty, add: null },
                   columns: [
@@ -172,25 +182,29 @@ export const Home = Html.component({
         };
         return h.div
           .class("parts")
-          .children(...Array.map(parts, (part) => h.div.key(part).class("part").children(sections[part]())));
+          .children(
+            ...Array.map(parts, (part) =>
+              h.div.key(part).class("part").attr("data-part", part).children(sections[part]()),
+            ),
+          );
       };
 
-      const headline = written?.headline ?? null;
-      const text = written?.text ?? null;
       return Page(h, {
         props: {
           title: headline?.text ?? site.companyName,
-          description: text === null ? own.about(site.companyName) : beginningOf(text.text),
+          description: said === null ? own.about(site.companyName) : beginningOf(said.text),
           about: About.company(site, visit.frame),
         },
         view: (page) =>
           h.section.class("stack stack-l").children(
             // Whoever has nothing to say here begins with what there is.
-            headline === null
-              ? page.title(h.h1.class("unseen"))
-              : Head(h, { title: page.title(h.h1.class("display").attr("lang", foreign(words, headline))) }),
-            text !== null && h.div.attr("lang", foreign(words, text)).children(Prose(h, text.text)),
-            written !== null && forVisitors(written),
+            headline === null && page.title(h.h1.class("unseen")),
+            written !== null &&
+              forVisitors(
+                written,
+                headline !== null &&
+                  Head(h, { title: page.title(h.h1.class("display").attr("lang", foreign(words, headline))) }),
+              ),
           ),
       });
     },

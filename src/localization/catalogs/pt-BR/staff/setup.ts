@@ -152,7 +152,6 @@ export const setup: StaffTexts["setup"] = {
     groups: {
       identity: "Empresa",
       place: "Endereço",
-      pages: "Em todas as páginas",
       issue: "Novas faturas",
       collect: "Até o vencimento",
       credit: "Compra de crédito",
@@ -179,8 +178,6 @@ export const setup: StaffTexts["setup"] = {
       payout: "Pagamento",
       colors: "Cores",
       sheet: "Folha de estilo",
-      top: "Topo",
-      frameTexts: "Topo e rodapé de cada página",
       meanwhile: "Página para visitantes",
       found: "Mecanismos de busca",
       others: "Estatísticas e scripts externos",
@@ -306,9 +303,15 @@ export const setup: StaffTexts["setup"] = {
     widths: { wide: "Computador", narrow: "Celular" },
   },
   front: {
-    addPart: "Adicionar uma parte",
-    part: "Parte",
+    everywhere: "Todas as páginas",
+    start: "Página inicial",
     parts: {
+      header: "Aviso",
+      menu: "Menu",
+      links: "Links do rodapé",
+      accounts: "Redes sociais",
+      footer: "Texto do rodapé",
+      headline: "Título e texto",
       panels: "Painéis",
       domains: "Busca de domínio",
       products: "Produtos",
@@ -316,9 +319,36 @@ export const setup: StaffTexts["setup"] = {
       news: "Novidades",
       help: "Ajuda",
     },
+    counts: {
+      languages: (count) =>
+        plural(count, { one: `${count.text} idioma`, many: `${count.text} idiomas`, other: `${count.text} idiomas` }),
+      entries: (count) =>
+        plural(count, { one: `${count.text} item`, many: `${count.text} itens`, other: `${count.text} itens` }),
+      panels: (count) =>
+        plural(count, { one: `${count.text} painel`, many: `${count.text} painéis`, other: `${count.text} painéis` }),
+      extensions: (count) =>
+        plural(count, {
+          one: `${count.text} extensão`,
+          many: `${count.text} extensões`,
+          other: `${count.text} extensões`,
+        }),
+      groups: (count) =>
+        plural(count, { one: `${count.text} grupo`, many: `${count.text} grupos`, other: `${count.text} grupos` }),
+      news: (count) =>
+        plural(count, {
+          one: `${count.text} novidade`,
+          many: `${count.text} novidades`,
+          other: `${count.text} novidades`,
+        }),
+    },
+    until: (day) => `Até ${day}`,
+    ended: (day) => `Encerrado em ${day}`,
+    headline: "Título",
+    text: "Texto",
+    lastDay: "Último dia",
+    ownLinks: "Outros links",
     addPanel: "Adicionar um painel",
     panelTitle: "Título",
-    panelText: "Texto",
     panelUrl: "Leva a",
   },
   website: {

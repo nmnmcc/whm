@@ -24,6 +24,7 @@ import * as Unsent from "#components/Unsent";
 import { Views } from "#components/Views";
 import { catalog, Words } from "#components/Words";
 import { actorIn } from "#domain/Access";
+import type { FramePart } from "#domain/Front";
 import { CustomerVisit, Mode } from "#domain/Site";
 import type { Found } from "#domain/Translated";
 import { Confirm } from "#entrance/Confirm";
@@ -126,8 +127,12 @@ const Frame = Html.component({
     const skip = h.a.class("skip").attr("href", "#content").children(common.skip);
     const brand = Brand(h, site, CustomerRoute.Home.href());
     /** What the operator has above or below every page. */
-    const around = (text: Found | null) =>
-      text !== null && h.div.class("around").attr("lang", foreign(words, text)).children(Prose(h, text.text));
+    const around = (part: FramePart, text: Found | null) =>
+      text !== null &&
+      h.div
+        .class("around")
+        .attrs({ lang: foreign(words, text), "data-part": part })
+        .children(Prose(h, text.text));
     const above = [
       site.isClosed && h.div.class("notice notice-warn").children(Icon(h, "warning"), h.p(frame.closed.toOthers)),
       // The page about the network has all of it.
@@ -135,24 +140,25 @@ const Frame = Html.component({
         CurrentIssues(h, {
           props: { closed: visit.closedIssues, shown: route._tag === "NetworkIssue" ? route.params.id : null },
         }),
-      around(own.header),
+      around("header", own.header),
     ] as const;
     const foot = h.footer.class("foot").children(
-      around(own.footer),
+      around("footer", own.footer),
       h.span(site.companyName),
-      site.termsUrl !== null && h.a.attr("href", site.termsUrl).children(frame.terms),
-      own.privacyUrl !== null && h.a.attr("href", own.privacyUrl).children(frame.privacy),
+      site.termsUrl !== null && h.a.attrs({ href: site.termsUrl, "data-part": "links" }).children(frame.terms),
+      own.privacyUrl !== null && h.a.attrs({ href: own.privacyUrl, "data-part": "links" }).children(frame.privacy),
       OtherMakers(h, { props: { others: visit.others } }),
       ...Array.map(own.links, ({ label, url }) =>
         h.a
           .key(url)
-          .attrs({ href: url, lang: foreign(words, label) })
+          .attrs({ href: url, lang: foreign(words, label), "data-part": "links" })
           .children(label.text),
       ),
       h.a.attr("href", site.sourceUrl).children(common.source),
       Array.isReadonlyArrayNonEmpty(own.accounts) &&
         h.ul
           .class("accounts")
+          .attr("data-part", "accounts")
           .children(
             Array.map(own.accounts, ({ icon, name, url }) =>
               h.li
@@ -296,7 +302,7 @@ const Frame = Html.component({
           brand,
           h.nav
             .class("site-menu")
-            .attrs({ id: "menu", "aria-label": common.menu })
+            .attrs({ id: "menu", "aria-label": common.menu, "data-part": "menu" })
             .popover("auto", isMenuOpen)
             .on("toggle", ({ open }) => Message.ToggledMenu({ isOpen: open }))
             .children(

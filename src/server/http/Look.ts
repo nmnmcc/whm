@@ -98,11 +98,30 @@ const colorSheet = (url: URL, settings: Settings): string => {
   return sheetOf(brandOf(settings), typeface === null ? null : shown(url, typeface).url);
 };
 
+/** Around the part of a preview that is worked on, with its name. */
+const marks = `[data-marked] {
+  position: relative;
+  outline: 2px solid #2563eb;
+  outline-offset: 0.5rem;
+
+  &::before {
+    content: attr(data-marked);
+    position: absolute;
+    z-index: 1;
+    inset-block-end: calc(100% + 0.5rem);
+    inset-inline-end: calc(-0.5rem - 2px);
+    padding: 0.125rem 0.5rem;
+    background: #2563eb;
+    color: #fff;
+    font: 700 0.875rem/1.5 system-ui, sans-serif;
+  }
+}`;
+
 /** The style sheets of rules that do not hold, in the page itself, as their addresses lead to those that do. */
 export const sheetsWithin = (url: URL, settings: Settings): string =>
   Array.join(
     Array.map(
-      [colorSheet(url, settings), settings.ownStyles],
+      [colorSheet(url, settings), settings.ownStyles, marks],
       // Nothing in it can end it, and it says the same.
       (sheet) => `<style>${String.replaceAll("</", "<\\/")(sheet)}</style>`,
     ),

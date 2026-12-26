@@ -5,6 +5,7 @@ import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "e
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { staffCookie } from "#domain/api/Access";
+import { CalendarDate } from "#domain/CalendarDate";
 import { CountryCode, Slug } from "#domain/Text";
 import { invoicePdf } from "#server/documents/Documents";
 import * as Front from "#server/Front";
@@ -16,7 +17,7 @@ import * as Pages from "#server/http/Pages";
 import * as Robots from "#server/http/Robots";
 import * as Websites from "#server/http/Websites";
 import * as Invoices from "#server/Invoices";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, office, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnWords from "#server/OwnWords";
 import * as Sessions from "#server/Sessions";
@@ -72,13 +73,17 @@ layer(services)("What visitors find", (test) => {
       yield* World.setRules({
         startHeadline: { en: "Hosting that stays up", de: "Hosting, das läuft" },
         startText: { en: "Since 2009" },
-        startParts: ["panels"],
+        startParts: [
+          { part: "news", isShown: false },
+          { part: "headline", isShown: true },
+          { part: "panels", isShown: true },
+        ],
         startPanels: [{ title: { en: "Moved for free" }, text: {}, url: "https://one.example/move" }],
       });
       assert.deepStrictEqual(yield* inquiry(Front.start("de")), {
         headline: { text: "Hosting, das läuft", language: "de" },
         text: { text: "Since 2009", language: "en" },
-        parts: ["panels"],
+        parts: ["headline", "panels"],
         panels: [{ title: { text: "Moved for free", language: "en" }, text: null, url: "https://one.example/move" }],
       });
       const page = yield* asked("/", "de");
@@ -116,6 +121,57 @@ layer(services)("What visitors find", (test) => {
       assert.include(page, 'aria-label="Mastodon"');
       assert.include(page, "&lt;b&gt;Half price&lt;/b&gt;");
       assert.include(page, '<a href="https://one.example/sale"');
+    }),
+  );
+
+  test.effect("leaves out what is switched off, which keeps what it says", () =>
+    Effect.gen(function* () {
+      const said = {
+        startHeadline: { en: "Hosting that stays up" },
+        menu: [{ _tag: "Link" as const, label: { en: "Blog" }, url: "https://blog.example/" }],
+        footerLinks: [{ label: { en: "Legal notice" }, url: "https://one.example/legal" }],
+        socialAccounts: [{ network: "mastodon" as const, url: "https://social.example/@one" }],
+        pageHeader: { en: "Half price" },
+        pageFooter: { en: "Since 2009" },
+        termsUrl: "https://one.example/terms",
+      };
+      const marks = [
+        "Hosting that stays up</h1>",
+        "https://blog.example/",
+        "https://one.example/legal",
+        'aria-label="Mastodon"',
+        "Half price",
+        "Since 2009",
+      ];
+      yield* World.setRules(said);
+      const whole = yield* asked("/");
+      for (const mark of marks) assert.include(whole, mark);
+      yield* World.setRules({
+        ...said,
+        startParts: [{ part: "headline", isShown: false }],
+        frameParts: { header: false, menu: false, links: false, accounts: false, footer: false },
+      });
+      const bare = yield* asked("/");
+      for (const mark of marks) assert.notInclude(bare, mark);
+      // Whoever agrees to the terms has to find them.
+      assert.include(bare, 'href="https://one.example/terms"');
+    }),
+  );
+
+  test.effect("has an announcement until its last day is over", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ pageHeader: { en: "Half price" }, pageHeaderUntil: "2025-01-15" });
+      const { settings } = yield* office;
+      const shown = (day: string) => Front.frameOf(settings, "en", CalendarDate.make(day)).header?.text;
+      assert.strictEqual(shown("2025-01-15"), "Half price");
+      assert.isUndefined(shown("2025-01-16"));
+    }),
+  );
+
+  test.effect("is counted for staff where others fill it", () =>
+    Effect.gen(function* () {
+      // The world has one extension with a price.
+      assert.deepStrictEqual(yield* inquiry(Front.contents), { domains: 1, products: 0, news: 0 });
     }),
   );
 

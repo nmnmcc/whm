@@ -42,6 +42,9 @@ const teal = {
   ),
 };
 
+/** A part of the pages for customers. */
+const partOf = (part: string) => `[data-part=${part}]`;
+
 layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
@@ -535,5 +538,76 @@ layer(services, {
       assert.deepStrictEqual(yield* cutOff(page), []);
       assert.deepStrictEqual(problems, []);
     }),
+  );
+
+  it.effect("of the pages are changed part by part beside a picture of them", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/setup/pages"), { waitUntil: "networkidle" }));
+      const list = page.locator(".page-parts");
+      const picture = page.locator(".preview-window");
+      const shown = page.frameLocator('iframe[title="Preview · Home · Light"]');
+
+      const framed = (part: string) =>
+        asked(() =>
+          shown
+            .locator(`${partOf(part)}[data-marked]`)
+            .first()
+            .waitFor(),
+        );
+
+      const inOrder = (...parts: ReadonlyArray<string>) =>
+        asked(() => shown.locator(Array.join(Array.map(parts, partOf), " ~ ")).waitFor({ state: "attached" }));
+      yield* inOrder("domains", "products", "status", "news");
+
+      // One is chosen in the list, or where it is seen.
+      yield* asked(() => list.getByRole("link", { name: "News" }).click());
+      yield* framed("news");
+      const over = yield* asked(() =>
+        picture.evaluate((around) => {
+          const frame = around.querySelector("iframe");
+          const products = frame?.contentDocument?.querySelector("[data-part=products]")?.getBoundingClientRect();
+          return ((products?.top ?? 0) * (frame?.getBoundingClientRect().width ?? 0)) / (frame?.offsetWidth ?? 1);
+        }),
+      );
+      yield* asked(() => picture.click({ position: { x: 60, y: over + 10 } }));
+      yield* framed("products");
+      yield* asked(() => page.waitForURL(/part=products/));
+
+      // It is off in the picture, and nobody else sees that.
+      yield* asked(() => list.getByRole("switch", { name: "Products" }).click());
+      yield* asked(() => shown.locator(partOf("products")).waitFor({ state: "detached" }));
+      // With the keyboard: lift it, up by one, put it down.
+      yield* asked(() => list.getByRole("listitem").filter({ hasText: "News" }).getByRole("button").focus());
+      yield* asked(() => page.keyboard.press("Space"));
+      yield* asked(() => page.keyboard.press("ArrowUp"));
+      yield* asked(() => page.keyboard.press("Space"));
+      yield* inOrder("domains", "news", "status");
+      const { url } = yield* Installation;
+      const stranger = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => stranger.goto(at("/"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => stranger.locator("[data-part=products]").count()), 1);
+
+      // What is written for one part is not lost for another.
+      yield* asked(() => list.getByRole("link", { name: "Announcement" }).click());
+      const text = page.getByRole("textbox", { name: "Text", exact: true });
+      yield* asked(() => text.fill("Two months for free"));
+      yield* asked(() => list.getByRole("link", { name: "Menu" }).click());
+      const question = page.getByRole("alertdialog", { name: "Discard changes" });
+      yield* asked(() => question.getByRole("button", { name: "Cancel" }).click());
+      yield* asked(() => page.getByLabel("Last day").fill("2099-01-15"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => list.getByText("Until 15 Jan 2099").waitFor());
+      yield* asked(() => shown.getByText("Two months for free").waitFor());
+      yield* framed("header");
+
+      yield* asked(() => page.locator(".toast").first().waitFor({ state: "detached" }));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
   );
 });
