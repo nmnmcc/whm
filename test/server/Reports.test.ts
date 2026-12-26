@@ -425,8 +425,8 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.running(id, product, { domains: [World.cartDomain("example.com")] });
       assert.deepStrictEqual(yield* tableOf("recurring"), [
-        "Product | Plan 1 | USD | 1 | $5.00",
-        "Domain | .com | USD | 1 | $0.50",
+        "Product | Plan 1 | USD | 1 | $5.00 | 90.9%",
+        "Domain | .com | USD | 1 | $0.50 | 9.1%",
       ]);
     }),
   );
@@ -492,20 +492,21 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         for (const row of rows) assert.strictEqual(row.length, Struct.keys(reports[name].columns).length, name);
       }
       assert.deepStrictEqual(yield* tableOf("recurring"), [
-        "Product | Plan 1 | USD | 1 | $10.00",
-        "Domain | .com | USD | 1 | $1.00",
+        "Product | Plan 1 | USD | 1 | $10.00 | 90.9%",
+        "Domain | .com | USD | 1 | $1.00 | 9.1%",
       ]);
       assert.deepStrictEqual(yield* tableOf("products", period), ["Plan 1 | USD | 1 | 1 | $30.00 | $30.00"]);
-      assert.deepStrictEqual(yield* tableOf("servers"), ["One | cPanel & WHM | 1 | 0 | 0 |  | $10.00 |  | "]);
+      assert.deepStrictEqual(yield* tableOf("servers"), ["One | cPanel & WHM | 1 | 0 | 0 |  | $10.00 |  |  |  |  | "]);
       yield* operation(
         Effect.flatMap(Writer, (writer) =>
-          writer.update(tables.servers).set({ monthlyCost: Amount.Amount.make(2500) }),
+          writer.update(tables.servers).set({ monthlyCost: Amount.Amount.make(2500), maxAccounts: 40 }),
         ),
       );
       assert.deepStrictEqual(yield* tableOf("servers"), [
-        "One | cPanel & WHM | 1 | 0 | 0 |  | $10.00 | $25.00 | -$15.00",
+        "One | cPanel & WHM | 1 | 0 | 0 | 40 | $10.00 | $25.00 | -$15.00 |  | 3 | $375.00",
       ]);
-      assert.deepStrictEqual(yield* tableOf("support", period), ["Hilfe | 1 | 1 | 1.5 | 100%"]);
+      assert.deepStrictEqual(yield* tableOf("server_products"), ["One | Plan 1 | 1 | 0 | $10.00"]);
+      assert.deepStrictEqual(yield* tableOf("support", period), ["Hilfe | 1 | 1 | 1.5 | 100% | "]);
       assert.deepStrictEqual(yield* tableOf("credit"), ["Ada | customer0@example.com | USD | $5.00"]);
     }),
   );
@@ -590,8 +591,10 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         "January 2025 | Alan | 1 | 1",
       ]);
       assert.deepStrictEqual(yield* tableOf("low_scores"), [
-        `Jan 15, 2025 | ${ticket.number} | Grace | 1 | Slow | Have you tried to restart it?`,
+        `Jan 15, 2025 | ${ticket.number} | Ada | Grace | 1 | Slow | Have you tried to restart it?`,
       ]);
+      const [desks] = yield* tableOf("support", { from: World.begin, until: CalendarDate.make("2099-12-31") });
+      assert.match(desks ?? "", /^Desk \| 2 \| .* \| 3$/);
       // The log says since when, by the clock of the database, as the credit says when it was given.
       const [suspended, ...more] = yield* tableOf("suspended");
       assert.match(suspended ?? "", /^\w+ \d+, \d{4} \| Ada \| Plan 1 \| example\.com \| Spam$/u);

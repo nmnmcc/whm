@@ -180,7 +180,7 @@ export const reports = {
     inCurrency: (what: string, currency: string) => `${what} (${currency})`,
     largest: (value: string) => `Largest ${value}; all in the table`,
   },
-  empty: "No data in this period",
+  empty: "No data",
   change: {
     against: (period: string) => `compared with ${period}`,
     more: (share: string) => `${share} more`,

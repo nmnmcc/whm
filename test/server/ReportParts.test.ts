@@ -6,7 +6,7 @@ import { Array, DateTime, Effect, Record } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Cell, type ReportName, TalliedReport } from "#domain/Reports";
-import { CountryCode, CurrencyCode, HostName } from "#domain/Text";
+import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import { cellText } from "#localization/Cells";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -16,9 +16,11 @@ import * as Modules from "#server/Modules";
 import { inquiry, Office, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Reports from "#server/Reports";
+import * as Upgrades from "#server/Upgrades";
 import { wordingFor } from "#server/Wording";
 
 import { addDepartment, answer, addAdmin, open } from "../support/desk.ts";
+import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 const written = Effect.gen(function* () {
@@ -121,6 +123,97 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
     }),
   );
 
+  test.effect("say what made the recurring revenue more or less, and what will", () =>
+    Effect.gen(function* () {
+      const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const large = yield* World.addProduct({ prices: { monthly: 2500 } });
+      yield* World.makeExchangeable(small, large);
+      const { id: ada } = yield* World.addCustomer("Ada");
+      const { id: bob } = yield* World.addCustomer("Bob");
+      const kept = yield* World.running(ada, small, { domains: [World.cartDomain("example.com")] });
+      const gone = yield* World.running(bob, small);
+      yield* Provisioning.terminate({ customerId: bob, id: gone.id }, "asked");
+      yield* World.work;
+      assert.deepStrictEqual(yield* tableOf("recurring_changes"), [
+        "New | Product | Plan 1 | USD | 2 | $20.00",
+        "New | Domain | .com | USD | 1 | $1.00",
+        "Ended | Product | Plan 1 | USD | 1 | -$10.00",
+      ]);
+      assert.deepStrictEqual(yield* tableOf("recurring_planned"), []);
+
+      // An order that nobody has paid, a plan that is paid later, and an end that was asked for.
+      yield* World.order(bob, { products: [World.cartProduct(large)] });
+      const change = { productId: large, cycle: "monthly" as const, quantity: 1, choices: [] };
+      yield* World.onAccount(ada, Upgrades.order(kept.id, change));
+      assert.deepStrictEqual(yield* tableOf("recurring_planned"), [
+        "Ada | Plan 2 | Payment |  | USD | $15.00",
+        "Bob | Plan 2 | Payment |  | USD | $25.00",
+      ]);
+      yield* Effect.forEach(yield* World.unpaid(ada), (invoice) => World.pay(invoice, invoice.id));
+      yield* World.work;
+      yield* World.onAccount(ada, Endings.request(kept.id, { kind: "end_of_period", reason: "", stopDomain: false }));
+      assert.deepStrictEqual(yield* tableOf("recurring_planned"), [
+        "Bob | Plan 2 | Payment |  | USD | $25.00",
+        "Ada | Plan 2 | Requested end | Feb 15, 2025 | USD | -$25.00",
+      ]);
+      assert.deepStrictEqual(
+        yield* tableOf("recurring_changes"),
+        [
+          "New | Product | Plan 1 | USD | 2 | $20.00",
+          "New | Domain | .com | USD | 1 | $1.00",
+          "Plan changed | Product | Plan 2 | USD | 1 | $15.00",
+          "Ended | Product | Plan 1 | USD | 1 | -$10.00",
+        ],
+        "a service that began and changed counts as what it began with",
+      );
+    }),
+  );
+
+  test.effect("have the figures of each month as they were at its end, and what of the renewals was paid", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: ada } = yield* World.addCustomer("Ada");
+      const { id: bob } = yield* World.addCustomer("Bob");
+      yield* World.running(ada, plan);
+      yield* World.running(bob, plan);
+      yield* World.liveThrough("2025-01-31");
+      assert.deepStrictEqual(yield* tableOf("recurring_months"), ["January 2025 | USD | $20.00"]);
+      assert.deepStrictEqual(yield* tableOf("renewals_received"), [], "nobody expected anything of the first month");
+
+      // Both are billed for February, and one of them pays.
+      yield* World.liveThrough("2025-02-14");
+      yield* Effect.forEach(yield* World.unpaid(ada), (invoice) => World.pay(invoice, invoice.id));
+      yield* World.liveThrough("2025-02-20");
+      assert.deepStrictEqual(yield* tableOf("renewals_received"), ["February 2025 | USD | $20.00 | $10.00 | 50%"]);
+      assert.deepStrictEqual(yield* tableOf("overdue_months"), [
+        "January 2025 | USD | $0.00",
+        "February 2025 | USD | $10.00",
+      ]);
+      const [february] = yield* tableOf("recurring_months", { from: CalendarDate.make("2025-02-20") });
+      assert.strictEqual(february, "February 2025 | USD | $20.00", "a day of the month is enough to ask for it");
+      const [late] = yield* World.unpaid(bob);
+      yield* writing((writer) =>
+        writer.insert(tables.emailLogs).values(
+          Array.map(["InvoiceCreated", "InvoiceReminder"] as const, (message, index) => ({
+            customerId: bob,
+            isOwn: true,
+            mailId: Post.mailOf(index),
+            message,
+            kind: "invoice" as const,
+            names: [late?.id ?? ""],
+            recipient: Email.make("bob@example.com"),
+            language: "en" as const,
+            subject: "Invoice",
+            body: "",
+            sentAt: DateTime.makeUnsafe(`2025-02-1${8 - index}T12:00:00Z`),
+          })),
+        ),
+      );
+      const [owed] = yield* tableOf("unpaid_invoices");
+      assert.match(owed ?? "", / \| Bob \| Feb 15, 2025 \| 5 \| \d \| Feb 17, 2025 \| USD \| \$10\.00$/);
+    }),
+  );
+
   test.effect("know what runs out if nobody does anything about it", () =>
     Effect.gen(function* () {
       const { id: ada } = yield* World.addCustomer("Ada");
@@ -185,8 +278,8 @@ layer(World.layer, { buildPerTest: true })("Reports about one matter", (test) =>
       ]);
       assert.deepStrictEqual(yield* recordsIn("payments"), [["Customer", "Invoice"]]);
       const [first, second] = yield* tableOf("unpaid_invoices");
-      assert.strictEqual(first, `${late.number} | Bob | Jan 15, 2025 | 10 | 0 | USD | $10.00`);
-      assert.strictEqual(second, `${fresh.number} | Bob | Jan 25, 2025 |  | 0 | USD | $10.00`);
+      assert.strictEqual(first, `${late.number} | Bob | Jan 15, 2025 | 10 | 0 |  | USD | $10.00`);
+      assert.strictEqual(second, `${fresh.number} | Bob | Jan 25, 2025 |  | 0 |  | USD | $10.00`);
       assert.deepStrictEqual(yield* tableOf("debtors"), [
         "Bob | USD | $10.00 | $10.00 | $0.00 | $0.00 | $0.00 | $20.00",
       ]);

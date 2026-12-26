@@ -2107,8 +2107,8 @@ churn and the comparison with the year before. Above it are other periods, and *
 stands how much more or less it is than in as many days before.
 
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
-taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much and
-each unpaid invoice. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
+taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
+each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
 customers, services, invoices and tickets lead to them. Any of them can go [out by email](operating.md#reports-by-email) every
 month.
 
@@ -2126,9 +2126,14 @@ Some reports look ahead or compare:
   months leave add-ons out.
 - **Expiring without renewal** has the domains that expire within 30 days without anybody having paid for more, and the stored
   cards that expire by the end of the next month.
+- **Monthly recurring revenue** has what each product, add-on and domain extension brings in a month, and its share. Below it
+  stand the months before, what changed it this month, and what will: orders that nobody has paid or set up, plans that
+  change, and services whose end was asked for. How it was at the end of a month nobody can tell later, as prices change, so
+  the daily work writes it down. The months begin with the one in which wsctl did.
 - **Expected renewals** counts what renews in the next twelve months by the month in which it is due: active services,
   add-ons and domains that renew by themselves, at the price agreed less the discount of the group. A service that is to
   end is in it up to that day. What was due before this month is not, as that is among the unpaid invoices.
+  Below it stands what was expected of each month before it began, and how much of what was due in it has been paid by now.
 - **Comparison with the year before** puts the net income, the new customers and the orders of each month beside those of
   the same month a year earlier.
 - **Work by day** counts orders placed and accepted, invoices issued and paid, tickets opened and answered, and
