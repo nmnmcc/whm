@@ -1218,6 +1218,7 @@ const outdated = Effect.gen(function* () {
     formerSettings,
     keptCalls,
     leases,
+    methodLinks,
     missedSearches,
     mistakes,
     paymentLinks,
@@ -1251,6 +1252,7 @@ const outdated = Effect.gen(function* () {
     [formerFiles, lt(formerFiles.keptUntil, now)],
     [postponements, lte(postponements.until, today)],
     [domainOffers, lt(domainOffers.until, today)],
+    [methodLinks, lt(methodLinks.until, today)],
     [leases, lt(leases.until, sql`now()`)],
     // A payment that began on the last day may take some weeks, and its receipt goes where the link says.
     [paymentLinks, lt(paymentLinks.until, CalendarDate.addDays(today, -60))],

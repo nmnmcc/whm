@@ -71,7 +71,7 @@ export const balanceOf = (invoices: ReadonlyArray<Parameters<typeof Ledger.balan
 const longest = 100;
 
 /** The numbers of the invoices, as one payment for them is called. */
-export const nameOf = (invoices: ReadonlyArray<Ledger.Invoice>): string => {
+export const nameOf = (invoices: ReadonlyArray<Parameters<typeof Ledger.nameOf>[0]>): string => {
   const names = Array.map(invoices, Ledger.nameOf);
   const lengths = Array.drop(
     Array.scan(names, 0, (length, name) => length + name.length + 2),

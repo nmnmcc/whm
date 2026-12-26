@@ -4,11 +4,10 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { ProviderForm } from "#components/Element";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
-import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import * as Order from "#components/Order";
@@ -16,14 +15,13 @@ import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
 import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId, PayMethodId } from "#domain/Ids";
-import { GatewayName } from "#domain/Modules";
-import { Element, Keeping, PayMethodEdit } from "#domain/Payments";
-import { moduleName } from "#localization/Cells";
+import { PayMethodEdit } from "#domain/Payments";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { AddMethod, GetMethodLink } from "./AddMethod.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 
 class ListPayMethods extends UiHttpApi.QueryService<ListPayMethods>()("staff/ListPayMethods", {
@@ -36,11 +34,10 @@ class ListKeepers extends UiHttpApi.QueryService<ListKeepers>()("staff/ListKeepe
   group: "staffBilling",
   endpoint: "payMethodKeepers",
 }) {}
-class KeepPayMethod extends UiHttpApi.CommandService<KeepPayMethod>()("staff/KeepPayMethod", {
+class WithdrawMethodLink extends UiHttpApi.CommandService<WithdrawMethodLink>()("staff/WithdrawMethodLink", {
   ...commands,
   group: "staffBilling",
-  endpoint: "keepPayMethod",
-  invalidates: () => [],
+  endpoint: "withdrawMethodLink",
 }) {}
 class ArrangePayMethods extends UiHttpApi.CommandService<ArrangePayMethods>()("staff/ArrangePayMethods", {
   ...commands,
@@ -58,9 +55,9 @@ class RemovePayMethod extends UiHttpApi.CommandService<RemovePayMethod>()("staff
   endpoint: "removePayMethod",
 }) {}
 
-const AddButton = Action.make("AddButton", Schema.Struct({ id: CustomerId, gateway: GatewayName }), {
-  command: KeepPayMethod,
-  args: ({ gateway, id }) => ({ params: { id }, payload: { gateway } }),
+const WithdrawButton = Action.make("WithdrawMethodLink", CustomerId, {
+  command: WithdrawMethodLink,
+  args: (id) => ({ params: { id } }),
 });
 
 const Subject = Schema.Struct({ id: CustomerId, method: PayMethodId });
@@ -82,129 +79,133 @@ const EditForm = Form.about("EditForm", Subject, {
 });
 const filled = Form.filled(PayMethodEdit);
 
-const Message = UiSchema.TaggedEnum({ Begun: { gateway: GatewayName, keeping: Keeping }, Saved: {} });
+const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 const { CustomerPayMethods: address } = Router.navigable(StaffRoute);
 
 export const CustomerPayMethods = Html.component({
   name: "CustomerPayMethods",
   props: Schema.Struct({ route: StaffRoute.subset(["CustomerPayMethods"]) }),
-  /** The form of a provider in which a method is added, which only that provider can open. */
-  model: Schema.Struct({ element: Schema.NullOr(Element) }),
+  model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
     methods: { query: ListPayMethods, args: ({ props }) => ({ params: props.route.params }) },
     keepers: { query: ListKeepers, args: ({ props }) => ({ params: props.route.params }) },
+    asked: { query: GetMethodLink, args: ({ props }) => ({ params: props.route.params }) },
   },
 })
   .make({
-    init: () => ({ element: null }),
+    init: () => null,
     update: {
-      Begun: ($, { gateway, keeping }) =>
-        Keeping.match(keeping, {
-          Redirect: ({ url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
-          Embedded: ({ element }) =>
-            $.set({ element }).run(
-              address.push({ params: $.props.route.params, search: { add: gateway } }).pipe(Command.asNoop),
-            ),
-        }),
       Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
-    view: (h, { element }) => {
-      const { texts, words } = h.reads;
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
       const { common } = words.messages;
       const own = common.payMethods;
       const { params, search } = h.props.route;
-      const { add, edit, kept } = search;
+      const { edit, form: front, kept } = search;
+      const { payMethods: staffs } = texts.customers;
+      const mayChange = visit.may("billing.change");
       const here = (more: typeof search) => StaffRoute.CustomerPayMethods.href({ params, search: more });
 
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerPayMethods", (customer) =>
-        Loaded(h, words, h.queries.keepers, ({ gateways: keepers }) =>
-          h.div.class("stack").children(
-            h.div.class("row").children(
-              ...Array.map(keepers, (gateway, index) =>
-                AddButton(h, {
-                  key: gateway,
-                  props: {
-                    subject: { id: customer.id, gateway },
-                    label: keepers.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
-                    look: index === 0 ? "main" : "side",
-                  },
-                  onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
-                }),
-              ),
-            ),
-            kept === "pending" && h.p.class("notice").attr("role", "status").children(own.pending),
-            kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(own.failed),
-            Front(h, {
-              key: "add",
-              props: { title: add !== undefined && element !== null ? own.add : null, name: "add" },
-              slots: {
-                form:
-                  element === null
-                    ? null
-                    : ProviderForm(h, { key: element.clientSecret, props: { element, label: own.keep } }),
-              },
-            }),
-            Loaded(h, words, h.queries.methods, (methods) => {
-              const editing = Option.getOrNull(Array.findFirst(methods, ({ id }) => id === edit));
+        h.div.class("stack").children(
+          Loaded(h, words, h.queries.asked, (asked) =>
+            Loaded(h, words, h.queries.keepers, ({ gateways }) => {
+              const { open } = asked;
+              const canAdd = mayChange && Array.isReadonlyArrayNonEmpty([...asked.gateways, ...gateways]);
               return h.div.class("stack").children(
+                canAdd &&
+                  h.div
+                    .class("row")
+                    .children(
+                      LinkButton(h, { label: own.add, icon: "add", look: "main", href: here({ form: "add" }) }),
+                    ),
+                open !== null &&
+                  h.div.class("notice row-apart").children(
+                    h.span(staffs.open(open.recipient, words.format.day(open.until))),
+                    mayChange &&
+                      WithdrawButton(h, {
+                        props: {
+                          subject: customer.id,
+                          label: staffs.withdraw,
+                          look: "text",
+                          success: staffs.withdrawn,
+                        },
+                      }),
+                  ),
                 Front(h, {
-                  key: "edit",
-                  props: { title: editing === null ? null : own.edit, name: "edit" },
+                  props: { title: canAdd && front === "add" ? own.add : null, name: "form" },
                   slots: {
                     form:
-                      editing === null
-                        ? null
-                        : EditForm(h, {
-                            key: editing.id,
-                            props: {
-                              subject: { id: customer.id, method: editing.id },
-                              initial: filled(editing),
-                              success: common.saved,
-                            },
-                            onEmit: { Sent: () => Message.Saved() },
-                            view: (form) =>
-                              PayMethodInputs(h, words, Fields.of(h, words, form), {
-                                region: customer.address?.country ?? null,
-                                back: here({}),
-                              }),
-                          }),
+                      canAdd && front === "add"
+                        ? AddMethod(h, { props: { id: customer.id, asked, here: gateways } })
+                        : null,
                   },
                 }),
-                Array.isReadonlyArrayNonEmpty(methods)
-                  ? PayMethodTable(h, words, {
-                      methods,
-                      place: ({ id, label }) =>
-                        MethodOrder(h, {
-                          key: id,
-                          props: { id, about: customer.id, all: Array.map(methods, (method) => method.id), label },
-                        }),
-                      actions: ({ id, label }) =>
-                        Menu(h, {
-                          key: id,
-                          props: {
-                            subject: { id: customer.id, method: id },
-                            label,
-                            entries: [
-                              { label: common.edit, icon: "edit", href: here({ edit: id }) },
-                              {
-                                name: "remove",
-                                label: common.remove,
-                                icon: "delete",
-                                isBad: true,
-                                doubt: { question: own.question(label), consequence: own.consequence },
-                              },
-                            ],
-                          },
-                        }),
-                    })
-                  : Empty(h, { text: texts.customers.payMethods.empty }),
               );
             }),
           ),
+          kept === "pending" && h.p.class("notice").attr("role", "status").children(own.pending),
+          kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(own.failed),
+          Loaded(h, words, h.queries.methods, (methods) => {
+            const editing = Option.getOrNull(Array.findFirst(methods, ({ id }) => id === edit));
+            return h.div.class("stack").children(
+              Front(h, {
+                props: { title: editing === null ? null : own.edit, name: "edit" },
+                slots: {
+                  form:
+                    editing === null
+                      ? null
+                      : EditForm(h, {
+                          key: editing.id,
+                          props: {
+                            subject: { id: customer.id, method: editing.id },
+                            initial: filled(editing),
+                            success: common.saved,
+                          },
+                          onEmit: { Sent: () => Message.Saved() },
+                          view: (form) =>
+                            PayMethodInputs(h, words, Fields.of(h, words, form), {
+                              region: customer.address?.country ?? null,
+                              back: here({}),
+                            }),
+                        }),
+                },
+              }),
+              Array.isReadonlyArrayNonEmpty(methods)
+                ? PayMethodTable(h, words, {
+                    methods,
+                    place: ({ id, label }) =>
+                      MethodOrder(h, {
+                        key: id,
+                        props: { id, about: customer.id, all: Array.map(methods, (method) => method.id), label },
+                      }),
+                    actions: ({ id, label }) =>
+                      Menu(h, {
+                        key: id,
+                        props: {
+                          subject: { id: customer.id, method: id },
+                          label,
+                          entries: [
+                            { label: common.edit, icon: "edit", href: here({ edit: id }) },
+                            {
+                              name: "remove",
+                              label: common.remove,
+                              icon: "delete",
+                              isBad: true,
+                              doubt: { question: own.question(label), consequence: own.consequence },
+                            },
+                          ],
+                        },
+                      }),
+                  })
+                : Empty(h, { text: staffs.empty }),
+            );
+          }),
         ),
       );
     },
@@ -214,7 +215,8 @@ export const CustomerPayMethods = Html.component({
       GetCustomer.layer,
       ListPayMethods.layer,
       ListKeepers.layer,
-      KeepPayMethod.layer,
+      GetMethodLink.layer,
+      WithdrawMethodLink.layer,
       ArrangePayMethods.layer,
       EditPayMethod.layer,
       RemovePayMethod.layer,

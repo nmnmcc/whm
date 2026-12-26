@@ -399,6 +399,17 @@ export const customers = {
   },
   payMethods: {
     empty: "No payment methods",
+    entry: "Entry",
+    byLink: "Send link",
+    here: (provider: string) => `Open the form of ${provider} here`,
+    lasting: "Valid for",
+    charged: "Charge right away",
+    first: "Default payment method",
+    automatic: "Automatic charge",
+    sent: "Link sent",
+    open: (address: string, day: string) => `Link sent to ${address}, valid until ${day}`,
+    withdraw: "Withdraw",
+    withdrawn: "Link withdrawn",
   },
   credit: {
     change: "Adjust credit",

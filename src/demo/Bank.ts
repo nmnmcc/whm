@@ -1,13 +1,13 @@
 /** The operator's bank, which writes who has sent money, and what staff do with that. */
-import { Array, DateTime, Effect, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { StatementInput } from "#domain/BankEntries";
-import * as CalendarDate from "#domain/CalendarDate";
 import { besideFiles } from "#domain/Files";
 import { escaped } from "#server/Markup";
 
 import type { Browser } from "./Browser.ts";
+import * as Company from "./Company.ts";
 
 export interface Transfer {
   readonly name: string;
@@ -50,7 +50,7 @@ export const readIn = Effect.fn("Bank.readIn")(function* (
 /** Money for somebody to have a look at: a little too little for an invoice, some from nobody known, and some from no customer. */
 export const puzzle = Effect.fn("Bank.puzzle")(function* (office: Browser) {
   const { bank, staffBilling } = office.staff;
-  const on = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  const on = yield* Company.today;
   const { entries: unpaid } = yield* staffBilling.invoices({ query: { status: "unpaid" } });
   const short = Array.findFirst(unpaid, ({ balance }) => balance.currency.code === "EUR" && balance.amount > 1000);
   yield* readIn(

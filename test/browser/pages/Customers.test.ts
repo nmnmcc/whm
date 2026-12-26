@@ -59,6 +59,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           shared,
           `${shared}/transfer/banktransfer`,
           at("/pay/token"),
+          at("/payment-method/token"),
         ]);
         const context = yield* visitor(browser, { baseURL: url, locale: "de" });
         yield* signIn(context, url, "customer", lena);

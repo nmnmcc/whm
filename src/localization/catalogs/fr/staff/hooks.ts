@@ -313,6 +313,8 @@ export const hooks: StaffTexts["hooks"] = {
     InvoicesGathered: "Plusieurs factures réunies pour un paiement",
     PaymentLinkMade: "Lien de paiement créé",
     PaymentLinkWithdrawn: "Lien de paiement retiré",
+    MethodLinkSent: "Lien pour un moyen de paiement envoyé",
+    MethodLinkWithdrawn: "Lien pour un moyen de paiement retiré",
     StatementSent: "Relevé de compte envoyé",
     StatementSendingChosen: "Envoi régulier des relevés choisi",
     DueDayMoved: "Échéance d’un service déplacée",

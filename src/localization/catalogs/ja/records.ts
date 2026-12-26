@@ -247,6 +247,9 @@ export const activity: Messages["activity"] = (format) => ({
     recipient === null
       ? `${invoices} の支払いリンクを取り消し`
       : `${recipient} に送った ${invoices} の支払いリンクを取り消し`,
+  MethodLinkSent: ({ recipient, until }) =>
+    `お支払い方法の登録リンクを ${recipient} に送信、${format.day(until)}まで有効`,
+  MethodLinkWithdrawn: ({ recipient }) => `${recipient} に送ったお支払い方法の登録リンクを取り消し`,
   PaymentReminded: ({ amount, invoices }) => `${invoices} の支払いを依頼：残額 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに未着`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,

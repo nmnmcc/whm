@@ -22,6 +22,7 @@ import { Api } from "#domain/api/Api";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import * as Gateways from "#server/http/Gateways";
+import * as MethodLinks from "#server/http/MethodLinks";
 import * as Pages from "#server/http/Pages";
 import * as PaymentLinks from "#server/http/PaymentLinks";
 import { routing } from "#server/http/Protocol";
@@ -82,8 +83,9 @@ layer(services)("The log", (test) => {
       });
       const logging = yield* Layer.build(Logger.layer([logger]));
 
-      const places = Array.filter([...endpoints, ...Gateways.routes, ...PaymentLinks.routes, ...pages], ({ path }) =>
-        String.includes(":token")(path),
+      const places = Array.filter(
+        [...endpoints, ...Gateways.routes, ...MethodLinks.routes, ...PaymentLinks.routes, ...pages],
+        ({ path }) => String.includes(":token")(path),
       );
       const saidOf = Effect.fnUntraced(function* ({ method, path }: Place, secret: string) {
         const shown = pipe(path, String.replace(":token", secret), String.replaceAll(/:\w+/gu, "other"));

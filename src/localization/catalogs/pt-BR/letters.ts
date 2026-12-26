@@ -52,6 +52,7 @@ export const letters: LetterWords = {
     PaymentRequested: "{{invoice}}, {{balance}}, em um só pagamento",
     PaymentShared: "{{invoice}} de {{customer}}, {{balance}}",
     SharedPaid: "{{invoice}} de {{customer}}, {{total}}, pagamento recebido",
+    MethodRequested: "Forma de pagamento de {{customer}}{{#invoice}}, {{invoice}}{{/invoice}}",
     PaymentRefunded: "Reembolso da fatura {{invoice}}, {{amount}}",
     PaymentCredited: "Crédito da fatura {{invoice}}, {{amount}}",
     PaymentRecorded: "{{amount}} recebido{{#invoice}}, {{invoice}}{{/invoice}}",
@@ -179,6 +180,7 @@ export const letters: LetterWords = {
     changedBy: "Alteração",
     chargeOn: "Cobrança automática em",
     chargedOn: "Cobrança automática em",
+    chargedNow: "Cobrança imediata",
     closing: "Saldo no fim",
     credit: "Crédito atual",
     customer: "Cliente",
@@ -323,6 +325,7 @@ export const letters: LetterWords = {
     reopen: "Uma resposta a este e-mail reabre o chamado.",
     returned: "Outros e-mails devolvidos por este endereço dentro de um mês não são informados.",
     shared: "{{customer}} pede que você faça este pagamento. Não é preciso ter uma conta.",
+    unseen: "Não é preciso entrar na conta. Só o provedor de pagamento vê o que você informa lá.",
     sign_out: "Se não foi você, escolha uma nova senha imediatamente e saia de todos os outros dispositivos.",
     split: "Serviços, domínios, faturas, chamados e acessos das duas contas estão separados novamente.",
     step_ending:

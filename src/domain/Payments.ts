@@ -299,10 +299,10 @@ export const KeepingWishes = Schema.Struct({
 });
 export type KeepingWishes = typeof KeepingWishes.Type;
 
-/** What the page of the kept payment methods shows staff: one in a form, the form of a provider, or what came of one. */
+/** What the page of the kept payment methods shows staff: one in a form, the form for a new one, or what came of one. */
 export const PayMethodsSearch = {
   edit: Schema.optionalKey(PayMethodId),
-  add: Schema.optionalKey(GatewayName),
+  form: Schema.optionalKey(Schema.Literal("add")),
   kept: Schema.optionalKey(KeptOutcome),
 };
 

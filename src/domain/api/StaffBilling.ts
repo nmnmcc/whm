@@ -70,6 +70,7 @@ import {
   Withdrawal,
 } from "../Invoices.ts";
 import { ActivityEntry } from "../Logs.ts";
+import { MethodLinkInput, MethodLinkView } from "../MethodLinks.ts";
 import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { PaymentLink } from "../PaymentLinks.ts";
@@ -596,6 +597,26 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Keeping,
       error: limited,
     }).annotate(NeedsOfStaff, "billing.change"),
+    /** What a customer can be asked for with a link to leave a payment method, and the link that is good already. */
+    HttpApiEndpoint.get("methodLink", "/customers/:id/method-link", {
+      params: customer,
+      success: MethodLinkView,
+      error,
+    }),
+    /**
+     * Sends somebody of the account a mail with a link, with which they leave a payment method without signing in. A
+     * link that was sent before is good no more.
+     */
+    HttpApiEndpoint.post("sendMethodLink", "/customers/:id/method-link", {
+      params: customer,
+      payload: MethodLinkInput,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Takes the link back that is good. */
+    HttpApiEndpoint.delete("withdrawMethodLink", "/customers/:id/method-link", { params: customer, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     /** Decides in which order the payment methods of a customer are charged. */
     HttpApiEndpoint.put("arrangePayMethods", "/customers/:id/payment-methods/order", {
       params: customer,

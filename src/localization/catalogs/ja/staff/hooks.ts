@@ -298,6 +298,8 @@ export const hooks: StaffTexts["hooks"] = {
     InvoicesGathered: "複数の請求書の一括支払いへのまとめ",
     PaymentLinkMade: "支払いリンクの作成",
     PaymentLinkWithdrawn: "支払いリンクの取り消し",
+    MethodLinkSent: "お支払い方法の登録リンクの送信",
+    MethodLinkWithdrawn: "お支払い方法の登録リンクの取り消し",
     StatementSent: "取引明細書の送付",
     StatementSendingChosen: "取引明細書の定期送信の設定",
     DueDayMoved: "サービスのお支払い期限の変更",

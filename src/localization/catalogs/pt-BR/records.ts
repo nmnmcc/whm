@@ -268,6 +268,9 @@ export const activity: Messages["activity"] = (format) => ({
     recipient === null
       ? `Link de pagamento de ${invoices} cancelado`
       : `Link de pagamento de ${invoices} enviado a ${recipient} cancelado`,
+  MethodLinkSent: ({ recipient, until }) =>
+    `Link para adicionar forma de pagamento enviado a ${recipient}, válido até ${format.day(until)}`,
+  MethodLinkWithdrawn: ({ recipient }) => `Link para adicionar forma de pagamento enviado a ${recipient} cancelado`,
   PaymentReminded: ({ amount, invoices }) => `Lembrete enviado de ${invoices}: ${format.money(amount)} a pagar`,
   PaymentMissing: ({ invoice: number }) => `Pagamento esperado da fatura ${number} não recebido a tempo`,
   CreditAdjusted: ({ amount, note }) => `Crédito ajustado em ${format.money(amount)}: ${note}`,

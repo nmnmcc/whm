@@ -113,6 +113,8 @@ export const needsOfEvent = {
   InvoicesGathered: "billing",
   PaymentLinkMade: "billing",
   PaymentLinkWithdrawn: "billing",
+  MethodLinkSent: "billing",
+  MethodLinkWithdrawn: "billing",
   PaymentReminded: "billing",
   ChargeFailed: "billing",
   PaymentBegun: "billing",

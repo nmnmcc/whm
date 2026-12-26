@@ -861,10 +861,24 @@ in another way while it waits. An account cannot be erased while a payout waits.
 Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
 PayPal, and never at wsctl. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for
 renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add** on their page of
-payment methods, where they also choose its name, its place among the others and its address. Staff do the same for a
-customer on the page of the customer, in **Payment methods** under **Billing**, on a page of the provider, except for
-PayPal: only the customer can sign in to their PayPal account to approve it. While nothing keeps payment methods,
-customers do not have this page in their navigation, and it says that each invoice is paid by itself.
+payment methods, where they also choose its name, its place among the others and its address. While nothing keeps payment
+methods, customers do not have this page in their navigation, and it says that each invoice is paid by itself.
+
+Staff add one on the page of the customer, in **Payment methods** under **Billing**. Either they open the form of the
+provider there, for what the customer tells them, except for PayPal: only the customer can sign in to their PayPal account to
+approve it. Or they **ask for it with a link**, so that no number of a card passes through their hands. For the link they
+choose
+
+- who of the account gets it by mail, and for 7, 14, 30 or 60 days,
+- at which providers the method can be kept,
+- which unpaid invoices are charged to it at once,
+- whether it is charged before the others from then on, and whether renewals are charged automatically.
+
+Whoever has the link leaves the method without signing in. They see who the customer is, which invoices are charged at once and
+whether later ones are, and nothing else of the account. The link is good for one method. A customer has one such link at a
+time: a new one takes the place of the one before, and staff can withdraw it. If the provider confirms the method only later,
+as with some bank accounts, the method is kept then, and the invoices are not charged with the link. If a charge is declined,
+the method stays and the invoice is still to be paid. The log of the account says when a link was sent and to whom.
 
 There, a payment method gets a name of its own and an address for its bills, if that is not the one of the account. The end
 of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end

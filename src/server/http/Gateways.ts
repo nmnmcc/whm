@@ -1,5 +1,5 @@
 /** What payment processors call: the way back for whoever has paid or given a payment method there, and their notifications. */
-import { Array, ByteSize, Duration, Effect, Option, Predicate, Record, Schema } from "effect";
+import { Array, ByteSize, Duration, Effect, Option, Predicate, Record, Schema, Struct } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 import { HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -98,21 +98,31 @@ export const holdNote = (note: string | null) =>
     maxAge: note === null ? 0 : Duration.hours(1),
   });
 
+/** What became of a payment method if finishing it goes wrong. */
+export const outcomeAfter = {
+  ModuleError: (error: ModuleError) => Effect.succeed<KeptOutcome>(isRefusal(error) ? "failed" : "pending"),
+  Refused: () => Effect.succeed<KeptOutcome>("failed"),
+  TooMany: () => Effect.succeed<KeptOutcome>("pending"),
+};
+
+/** What the browser has kept of it, which it forgets now. */
+export const takeNote = Effect.gen(function* () {
+  const { cookies } = yield* HttpServerRequest.HttpServerRequest;
+  const note = cookies[keepingCookie.key] ?? null;
+  yield* holdNote(null);
+  return note;
+});
+
 /** The same for whoever has given a payment method to be kept, for themselves or as staff for a customer. */
 const kept = Effect.gen(function* () {
   const { gateway, id, side } = yield* HttpRouter.schemaPathParams(
     Schema.Struct({ side: Side, id: CustomerId, gateway: GatewayName }),
   );
   const parameters = Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString);
-  const { cookies } = yield* HttpServerRequest.HttpServerRequest;
-  const note = cookies[keepingCookie.key] ?? null;
-  yield* holdNote(null);
+  const note = yield* takeNote;
   const outcome = yield* Payments.finishKeeping(id, gateway, parameters, note).pipe(
-    Effect.catchTags({
-      ModuleError: (error) => Effect.succeed<KeptOutcome>(isRefusal(error) ? "failed" : "pending"),
-      Refused: () => Effect.succeed<KeptOutcome>("failed"),
-      TooMany: () => Effect.succeed<KeptOutcome>("pending"),
-    }),
+    Effect.map(Struct.get("outcome")),
+    Effect.catchTags(outcomeAfter),
   );
   const page = yield* payMethodsPage(side, id);
   page.searchParams.set("kept", outcome);

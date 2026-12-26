@@ -266,6 +266,8 @@ export const Activity = Schema.TaggedUnion({
   /** Somebody else can pay some invoices with a link, which was sent to nobody if there is no recipient. */
   PaymentLinkMade: { ...Several, amount: Money, recipient: Schema.NullOr(Text), until: CalendarDate },
   PaymentLinkWithdrawn: { ...Several, recipient: Schema.NullOr(Text) },
+  MethodLinkSent: { recipient: Text, until: CalendarDate },
+  MethodLinkWithdrawn: { recipient: Text },
   PaymentReminded: { invoices: Text, amount: Money },
   /** Somebody went on to pay at a provider, which tells later what came of it. */
   PaymentBegun: { ...Invoice, gateway: Text, amount: Money },

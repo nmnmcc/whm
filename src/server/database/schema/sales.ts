@@ -55,6 +55,7 @@ import type {
   InvoiceId,
   InvoiceItemId,
   JointPaymentId,
+  MethodLinkId,
   MailId,
   MeterId,
   OrderId,
@@ -80,7 +81,7 @@ import { LinePart } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
-import type { GatewayName, RegistrarName } from "#domain/Modules";
+import { GatewayName, type RegistrarName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { PaymentStarter } from "#domain/Payments";
@@ -1577,6 +1578,38 @@ export const paymentLinks = snakeCase.table(
     createdAt: instant().notNull(),
   },
   (t) => [uniqueIndex().on(t.digest), index().on(t.senderId)],
+);
+
+/**
+ * A link with which whoever has it leaves a payment method for a customer without signing in. Only the digest of what is
+ * in it is kept. It is used up by the first method that is kept with it.
+ */
+export const methodLinks = snakeCase.table(
+  "method_links",
+  {
+    id: id<MethodLinkId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    digest: bytes().notNull(),
+    /** Who has got a mail with it. */
+    recipient: text().$type<Email>().notNull(),
+    /** The last day on which it is good. */
+    until: day().notNull(),
+    /** The payment providers of which whoever has it can choose one. */
+    gateways: json(Schema.Array(GatewayName)).notNull(),
+    /** The invoices that are charged to the method, if any. */
+    jointPaymentId: uuid()
+      .$type<JointPaymentId>()
+      .references(() => jointPayments.id, { onDelete: "set null" }),
+    isFirst: boolean().notNull(),
+    isAutomatic: boolean().notNull(),
+    /** When a method was left with it. */
+    keptAt: instant(),
+    createdAt: instant().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest), index().on(t.customerId), index().on(t.jointPaymentId)],
 );
 
 /** A link that shows its customer the password of a service once. A new one takes the place of the one before. */
