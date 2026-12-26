@@ -173,10 +173,9 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       error,
     }).annotate(NeedsOfStaff, "services.passwords"),
     /** Changes the password at the panel, to the one that is given or to a new one. It is kept, and shown like any other. */
-    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: PasswordChange, error }).annotate(
-      NeedsOfStaff,
-      "services.passwords",
-    ),
+    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: PasswordChange, error })
+      .annotate(NeedsOfStaff, "services.passwords")
+      .middleware(Confirmed),
     /** Answers with the password. The log keeps who has seen it. */
     HttpApiEndpoint.post("showPassword", "/services/:id/password", {
       params,

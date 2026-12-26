@@ -296,6 +296,7 @@ export const hooks = {
     PaymentLinkMade: "Payment link created",
     PaymentLinkWithdrawn: "Payment link withdrawn",
     StatementSent: "Statement of account sent",
+    StatementSendingChosen: "Regular statements chosen",
     DueDayMoved: "Due date of a service moved",
     DomainExtraOrdered: "Extra of a domain ordered",
     DomainExtraEnded: "Extra of a domain ended",

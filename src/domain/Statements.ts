@@ -7,6 +7,7 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { CreditReason } from "./Credit.ts";
+import { Recurring } from "./Cycle.ts";
 import { InvoiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Taken } from "./Payments.ts";
@@ -72,3 +73,21 @@ export const Statement = Schema.Struct({
   closing: Money,
 });
 export type Statement = typeof Statement.Type;
+
+/** How often a statement is sent by itself, each for the months that are over by then. */
+export const StatementRhythm = Recurring.pick(["monthly", "quarterly"]);
+export type StatementRhythm = typeof StatementRhythm.Type;
+
+/** Whether the customer gets statements by themselves. */
+export const StatementSending = Schema.Struct({
+  /** Nothing if none are sent. */
+  every: Schema.NullOr(StatementRhythm),
+});
+export type StatementSending = typeof StatementSending.Type;
+
+export const OwnStatementSending = Schema.Struct({
+  ...StatementSending.fields,
+  /** The day of the next one, if any are sent. */
+  nextOn: Schema.NullOr(CalendarDate),
+});
+export type OwnStatementSending = typeof OwnStatementSending.Type;

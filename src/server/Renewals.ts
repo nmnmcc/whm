@@ -272,6 +272,8 @@ export const pricedPeriods = Effect.fnUntraced(function* (
         // Nobody pays for days on which there is no service any more.
         const isCut = Predicate.isNotNull(endsOn) && endsOn < period.end;
         const paidFor = isCut ? { start: period.start, end: endsOn } : period;
+        const amount = isCut ? Proration.before(full, period, endsOn) : full;
+        const share = { price: full, days: Cycle.daysOf(paidFor), of: Cycle.daysOf(period), amount };
         return {
           service,
           price,
@@ -280,9 +282,10 @@ export const pricedPeriods = Effect.fnUntraced(function* (
             kind: "service",
             serviceId: service.id,
             description: during(wording, name, paidFor),
-            amount: isCut ? Proration.before(full, period, endsOn) : full,
+            amount,
             taxable,
             period: paidFor,
+            parts: Proration.explained(Proration.named(name, [share])),
           },
         };
       },
@@ -1058,6 +1061,7 @@ const daysUntil = Effect.fnUntraced(function* (id: ServiceId, day: CalendarDate.
   );
   if (Option.isNone(days)) return yield* Ledger.refuse("due_day_out_of_reach");
   const { amount, period, shares } = days.value;
+  const name = named(wording, wording.translate(itemName(item)), { domain, quantity });
   return {
     service,
     period,
@@ -1066,10 +1070,11 @@ const daysUntil = Effect.fnUntraced(function* (id: ServiceId, day: CalendarDate.
       kind: "service",
       moves: true,
       serviceId: id,
-      description: during(wording, named(wording, wording.translate(itemName(item)), { domain, quantity }), period),
+      description: during(wording, name, period),
       amount,
       taxable,
       period,
+      parts: Proration.explained(Proration.named(name, shares)),
     } satisfies Invoices.Line,
   };
 });
@@ -1264,11 +1269,9 @@ export const nextInvoices = Effect.fn("Renewals.nextInvoices")(function* (ids: R
 });
 
 /** What a line for a domain or one of its extras says, for another invoice. */
-const again = ({ domainExtraId, domainId, ...item }: Invoices.Item): Option.Option<Invoices.Line> => {
-  const { amount, description, kind, periodEnd, periodStart, taxable } = item;
-  const period =
-    Predicate.isNull(periodStart) || Predicate.isNull(periodEnd) ? undefined : { start: periodStart, end: periodEnd };
-  const content = { amount, description, taxable, period };
+const again = (item: Invoices.Item): Option.Option<Invoices.Line> => {
+  const { domainExtraId, domainId, kind } = item;
+  const content = Invoices.contentOf(item);
   if (kind === "domain_renew" && Predicate.isNotNull(domainId)) return Option.some({ kind, domainId, ...content });
   return kind === "domain_extra" && Predicate.isNotNull(domainExtraId)
     ? Option.some({ kind, domainExtraId, ...content })

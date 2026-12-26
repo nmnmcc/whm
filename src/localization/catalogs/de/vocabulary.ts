@@ -565,6 +565,7 @@ export const vocabulary: Messages["vocabulary"] = {
     announce_work: "Geplante Arbeiten angekündigt",
     follow_up: "Folgemails verschickt",
     affiliate_month: "Monatszahlen an Partner gesendet",
+    statement: "Regelmäßige Kontoauszüge versandt",
     figures: "Kennzahlen des Monats festgehalten",
     merge: "Kontozusammenführungen abgeschlossen",
     delete: "Alte Einträge gelöscht",

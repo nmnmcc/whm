@@ -142,6 +142,8 @@ export interface InvoiceWords {
   /** A configurable option and what was chosen. */
   readonly option: (name: string, choice: string) => string;
   readonly setupFee: (name: string) => string;
+  /** The days of a plan that are paid back when it changes. */
+  readonly unused: (name: string) => string;
   readonly promotion: (code: string, name: string) => string;
   readonly registration: (domain: string, years: Count) => string;
   readonly transfer: (domain: string, years: Count) => string;

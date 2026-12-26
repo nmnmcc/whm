@@ -48,13 +48,14 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 35. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
 36. sends the [follow-ups](mail.md#follow-ups) that are due,
 37. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-38. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
-39. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+38. sends the [statements](billing.md#statement-of-account) that customers want for each month or quarter,
+39. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
+40. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-40. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-41. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-42. takes up moves of files that stopped,
-43. makes a [backup](#backups-by-wsctl), if you have set where they go.
+41. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+42. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+43. takes up moves of files that stopped,
+44. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl

@@ -24,6 +24,7 @@ export const invoice: Messages["invoice"] = {
   projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name} – 开通费`,
+  unused: (name) => `${name}，未使用的天数`,
   promotion: (code, name) => `优惠码 ${code} – ${name}`,
   registration: (domain, n) => `注册域名 ${domain}，${n.text} 年`,
   transfer: (domain, n) => `转入域名 ${domain}，延长 ${n.text} 年`,
@@ -246,6 +247,8 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
   StatementSent: ({ span }) => `发送 ${format.span(span)} 的对账单`,
+  StatementSendingChosen: ({ every }) =>
+    every === null ? "停止定期寄送对账单" : every === "monthly" ? "对账单改为每月寄送" : "对账单改为每季度寄送",
   CustomerDataExported: ({ parts }) =>
     `导出账户数据：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
