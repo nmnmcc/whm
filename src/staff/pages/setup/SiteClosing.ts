@@ -78,30 +78,34 @@ export const SiteClosing = Html.component({
       const lasting = ({ endsAt, startsAt }: Pick<SiteClosingView, "endsAt" | "startsAt">) =>
         endsAt === null ? own.untilOpened : format.duration(DateTime.distance(startsAt, endsAt));
 
+      const known = Option.getOrNull(AsyncResult.value(h.queries.closings));
+
       return Page(h, {
         props: { title: titles.SiteClosing },
         view: (page) =>
           h.section.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              state:
+                known === null ? null : known.isClosed ? Status(h, "bad", own.closed) : Status(h, "good", own.open),
+              actions: [
+                known !== null &&
+                  known.next !== null &&
+                  OpenButton(h, {
+                    props: { subject: null, label: known.isClosed ? own.openNow : own.drop, look: "side" },
+                  }),
+              ],
+            }),
             Loaded(
               h,
               words,
               AsyncResult.all({ closings: h.queries.closings, settings: h.queries.settings }),
               ({ closings: { isClosed, next, past }, settings: { companyEmail, language: usual } }) =>
                 h.div.class("stack stack-l").children(
-                  Head(h, {
-                    title: page.title(h.h1),
-                    state: isClosed ? Status(h, "bad", own.closed) : Status(h, "good", own.open),
-                    actions: [
-                      next !== null &&
-                        OpenButton(h, {
-                          props: { subject: null, label: isClosed ? own.openNow : own.drop, look: "side" },
-                        }),
-                    ],
-                  }),
                   next !== null &&
                     Figures(h, [
                       [times.start, Moment(h, words, next.startsAt)],
-                      [times.end, next.endsAt === null ? own.untilOpened : Moment(h, words, next.endsAt)],
+                      [times.end, next.endsAt === null ? null : Moment(h, words, next.endsAt)],
                       [own.duration, lasting(next)],
                     ]),
                   SiteClosingForm(h, {
@@ -114,15 +118,20 @@ export const SiteClosing = Html.component({
                       const written = read({ ...form.whole.value, startsAt: null, endsAt: null });
                       return h.div.class("beside").children(
                         fields.sheet(
-                          fields.optionalMoment(cell("startsAt"), { label: times.start, hint: own.startHint }),
-                          fields.optionalMoment(cell("endsAt"), { label: times.end, hint: own.endHint }),
-                          fields.integer(cell("announcedFor"), {
-                            label: own.announcedFor,
-                            hint: "0–720",
-                            unit: own.hoursBefore,
-                          }),
-                          fields.optionalText(cell("url"), { label: own.url, type: "url" }),
-                          fields.translated(cell("text"), { label: own.text, rows: 4 }),
+                          fields.group(
+                            "closing",
+                            { label: own.title },
+                            !isClosed &&
+                              fields.optionalMoment(cell("startsAt"), { label: times.start, hint: own.startHint }),
+                            fields.optionalMoment(cell("endsAt"), { label: times.end, hint: own.endHint }),
+                            fields.integer(cell("announcedFor"), {
+                              label: own.announcedFor,
+                              hint: "0–720",
+                              unit: own.hoursBefore,
+                            }),
+                            fields.optionalText(cell("url"), { label: own.url, type: "url" }),
+                            fields.translated(cell("text"), { label: own.text, rows: 4 }),
+                          ),
                           fields.save(),
                         ),
                         h.aside.class("card stack stays").children(

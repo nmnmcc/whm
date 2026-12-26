@@ -418,6 +418,7 @@ export const setup: StaffTexts["setup"] = {
     withInvoices: "Comptées avec les factures",
   },
   siteClosing: {
+    title: "Fermeture",
     open: "Ouvert aux clients",
     closed: "Fermé aux clients",
     openNow: "Ouvrir les pages",

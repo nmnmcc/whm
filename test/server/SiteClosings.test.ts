@@ -23,6 +23,7 @@ const inHours = (hours: number) => Effect.map(DateTime.now, DateTime.add({ hours
 layer(World.layer, { buildPerTest: true })("The pages for customers", (test) => {
   test.effect("are announced, closed and open again by plan, which stays in the record", () =>
     Effect.gen(function* () {
+      yield* World.setRules({ companyName: "One Hosting" });
       const root = yield* Desk.addAdmin("Root");
       const save = (given: SiteClosingInput) => operation(SiteClosings.save(given)).pipe(Desk.asAdmin(root));
       const [startsAt, endsAt] = [yield* inHours(48), yield* inHours(50)];

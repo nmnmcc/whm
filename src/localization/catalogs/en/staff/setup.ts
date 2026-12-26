@@ -389,6 +389,7 @@ export const setup = {
     withInvoices: "Counted with the invoices",
   },
   siteClosing: {
+    title: "Closing",
     open: "Open to customers",
     closed: "Closed to customers",
     openNow: "Open the pages",

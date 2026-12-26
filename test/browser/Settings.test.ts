@@ -540,6 +540,33 @@ layer(services, {
     }),
   );
 
+  it.effect("close the pages for visitors with the text that stands there, until somebody opens them", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
+      yield* asked(() => page.goto(at("/admin/maintenance"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("textarea").first().fill("Back at **nine**"));
+      yield* asked(() => page.locator("aside strong", { hasText: "nine" }).waitFor());
+      yield* press("Close now");
+      yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Close now" }).click());
+      const open = page.getByRole("button", { name: "Open the pages" });
+      yield* asked(() => open.waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      const { url } = yield* Installation;
+      const outside = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const answer = yield* asked(() => outside.goto(at("/store")));
+      assert.strictEqual(answer?.status(), 503);
+      yield* asked(() => outside.locator("strong", { hasText: "nine" }).waitFor());
+
+      yield* asked(() => open.click());
+      yield* asked(() => page.getByRole("button", { name: "Close now" }).waitFor());
+      assert.strictEqual((yield* asked(() => outside.goto(at("/store"))))?.status(), 200);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("of the pages are changed part by part beside a picture of them", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

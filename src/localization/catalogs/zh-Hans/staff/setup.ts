@@ -366,6 +366,7 @@ export const setup: StaffTexts["setup"] = {
     withInvoices: "与账单共用编号",
   },
   siteClosing: {
+    title: "关闭",
     open: "对客户开放",
     closed: "对客户关闭",
     openNow: "开放页面",

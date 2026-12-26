@@ -366,6 +366,7 @@ export const setup: StaffTexts["setup"] = {
     withInvoices: "請求書と通し番号",
   },
   siteClosing: {
+    title: "閉鎖",
     open: "顧客に公開中",
     closed: "顧客には閉鎖中",
     openNow: "ページを公開",

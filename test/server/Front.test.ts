@@ -219,52 +219,6 @@ layer(services)("What visitors find", (test) => {
     }),
   );
 
-  test.effect("is closed to everyone but staff during maintenance", () =>
-    Effect.gen(function* () {
-      yield* close({ text: { en: "New discs", de: "Neue Platten" } });
-      const closed = yield* answered("/store", { "accept-language": "de" });
-      assert.strictEqual(closed.status, 503);
-      assert.strictEqual(closed.headers.get("retry-after"), "3600");
-      assert.include(closed.text, "Neue Platten");
-      assert.notInclude(closed.text, 'href="/store"');
-      assert.strictEqual((yield* answered("/login")).status, 503);
-      assert.strictEqual((yield* answered("/admin/login")).status, 200);
-
-      const staff = yield* asStaff("Grace");
-      const open = yield* answered("/store", staff);
-      assert.strictEqual(open.status, 200);
-      assert.include(open.text, "Closed for customers, open for staff");
-      assert.include((yield* answered("/admin", staff)).text, "/admin/maintenance");
-
-      yield* close({ url: new URL("https://status.example/") });
-      const sent = yield* answered("/store");
-      assert.strictEqual(sent.headers.get("location"), "https://status.example/");
-      assert.strictEqual((yield* answered("/store", staff)).status, 200);
-    }),
-  );
-
-  test.effect("say when they will be closed, and programs when they open again", () =>
-    Effect.gen(function* () {
-      const now = yield* DateTime.now;
-      const startsAt = DateTime.add(now, { hours: 30 });
-      const closing = { startsAt, endsAt: DateTime.add(startsAt, { hours: 2 }), text: { de: "Neue Platten" } };
-      yield* operation(SiteClosings.save({ ...atOnce, ...closing, announcedFor: 24 }));
-      const asGerman = { "accept-language": "de" };
-      assert.notInclude((yield* answered("/store", asGerman)).text, "Neue Platten");
-
-      yield* TestClock.adjust("7 hours");
-      const before = yield* answered("/store", asGerman);
-      assert.strictEqual(before.status, 200);
-      assert.include(before.text, "Wartung: ");
-      assert.include(before.text, "Neue Platten");
-
-      yield* TestClock.adjust("23 hours");
-      const closed = yield* answered("/store", asGerman);
-      assert.strictEqual(closed.status, 503);
-      assert.strictEqual(closed.headers.get("retry-after"), "7200");
-    }),
-  );
-
   test.effect("are found by search engines with what the operator has written for them", () =>
     Effect.gen(function* () {
       yield* World.setRules({ companyName: "One Hosting" });
@@ -387,6 +341,56 @@ const writtenFor = Effect.fnUntraced(function* (address: Address, staff: Readonl
     String.split("\n")(lines),
   );
   return { printed: sheets[0]?.seller.lines, preview: Option.getOrNull(preview) };
+});
+
+layer(services, { buildPerTest: true })("The pages for customers while they are closed", (test) => {
+  test.effect("are closed to everyone but staff", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "One Hosting" });
+      yield* close({ text: { en: "New discs", de: "Neue Platten" } });
+      const closed = yield* answered("/store", { "accept-language": "de" });
+      assert.strictEqual(closed.status, 503);
+      assert.strictEqual(closed.headers.get("retry-after"), "3600");
+      assert.include(closed.text, "Neue Platten");
+      assert.notInclude(closed.text, 'href="/store"');
+      assert.strictEqual((yield* answered("/login")).status, 503);
+      assert.strictEqual((yield* answered("/admin/login")).status, 200);
+
+      const staff = yield* asStaff("Grace");
+      const open = yield* answered("/store", staff);
+      assert.strictEqual(open.status, 200);
+      assert.include(open.text, "Closed for customers, open for staff");
+      assert.include((yield* answered("/admin", staff)).text, "/admin/maintenance");
+
+      yield* close({ url: new URL("https://status.example/") });
+      const sent = yield* answered("/store");
+      assert.strictEqual(sent.headers.get("location"), "https://status.example/");
+      assert.strictEqual((yield* answered("/store", staff)).status, 200);
+    }),
+  );
+
+  test.effect("say before that when they will be, and programs when they open again", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "One Hosting" });
+      const now = yield* DateTime.now;
+      const startsAt = DateTime.add(now, { hours: 30 });
+      const closing = { startsAt, endsAt: DateTime.add(startsAt, { hours: 2 }), text: { de: "Neue Platten" } };
+      yield* operation(SiteClosings.save({ ...atOnce, ...closing, announcedFor: 24 }));
+      const asGerman = { "accept-language": "de" };
+      assert.notInclude((yield* answered("/store", asGerman)).text, "Neue Platten");
+
+      yield* TestClock.adjust("7 hours");
+      const before = yield* answered("/store", asGerman);
+      assert.strictEqual(before.status, 200);
+      assert.include(before.text, "Wartung: ");
+      assert.include(before.text, "Neue Platten");
+
+      yield* TestClock.adjust("23 hours");
+      const closed = yield* answered("/store", asGerman);
+      assert.strictEqual(closed.status, 503);
+      assert.strictEqual(closed.headers.get("retry-after"), "7200");
+    }),
+  );
 });
 
 layer(services, { buildPerTest: true })("The address of the company", (test) => {
