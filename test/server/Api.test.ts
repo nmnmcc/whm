@@ -236,6 +236,14 @@ describe("The contract", () => {
     ]);
   });
 
+  it("gives files with whole numbers of bank accounts only to whoever may pay to them", () => {
+    const files = Array.filter(forStaff, ({ name }) => String.startsWith("staffAffiliates.transfers")(name));
+    assert.deepStrictEqual(Array.map(files, Function.flow(needed, Option.getOrUndefined)), [
+      ["billing.change"],
+      ["billing.change"],
+    ]);
+  });
+
   it("guesses of nothing that staff change what it needs", () => {
     const area = Context.make(AreaOfStaff, "customers");
     const needs = Array.map(["GET", "POST", "PUT", "PATCH", "DELETE"], (method) => needOfStaff(method, area));
@@ -770,6 +778,28 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual(yield* look(desk), 204);
       yield* operation(Staff.removeRole(desk));
       assert.strictEqual(yield* status("/api/staff/invoices"), 200);
+    }),
+  );
+
+  test.effect("has no errand go on once its administrator looks as another role", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* makeAdmin("chief", ["admins.change", "customers.act", "support"]);
+      const here = yield* sessionOf({ _tag: "Admin", id });
+      const errand = yield* Desk.goInto(customerId, id, here, { mayChange: true, reason: "They asked" }).pipe(
+        Desk.asAdmin(id),
+      );
+      const account = { cookie: cookieOf("customer", errand) };
+      assert.strictEqual(yield* statusWith("/api/account/errands", account.cookie), 200);
+      const desk = yield* addRole("Desk", ["support"]);
+      const looked = yield* send("/api/staff/self/look", {
+        method: "PUT",
+        body: { roleId: desk },
+        headers: { cookie: cookieOf("staff", here) },
+      });
+      assert.strictEqual(looked.status, 204);
+      // Looking is all that they do as that role, so nothing of theirs can still change an account.
+      assert.strictEqual(yield* statusWith("/api/account/errands", account.cookie), 401);
     }),
   );
 

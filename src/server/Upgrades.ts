@@ -38,12 +38,12 @@ import { during, named } from "#localization/Counted";
 import { changeName } from "#localization/Ordered";
 
 import { Actor, columns } from "./Actor.ts";
+import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Invoices from "./Invoices.ts";
 import { changePlan, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import * as Limits from "./Limits.ts";
 import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
@@ -684,7 +684,7 @@ const ordered = Effect.fn("Upgrades.order")(function* (
 ) {
   const { today } = yield* Office;
   const service = yield* Services.serviceOf(serviceId);
-  yield* Limits.allowOrder(service.customerId);
+  yield* Blocks.admitOrder(service.customerId);
   const situation = yield* situationOf(service, by);
   const wanted = yield* price(situation, yield* targetOf(situation, asked.productId), asked, starts);
   const { product, period, due: owed } = wanted;

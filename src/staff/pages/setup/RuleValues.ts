@@ -328,7 +328,6 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     staffReset: onOff,
     blockStaffAfter: count,
     blockStaffFor: minutes,
-    trustedNetworks: each(IpNetwork.format),
     staffNetworks: each(IpNetwork.format),
     staffIdleMinutes: minutes,
     staffSessionHours: hours,

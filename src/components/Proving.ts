@@ -3,7 +3,7 @@
  * status 428 and a puzzle, which the browser solves before it sends the
  * request again with the solution.
  */
-import { Array, Effect, Option } from "effect";
+import { Array, Effect, flow, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
 
@@ -41,11 +41,16 @@ export const work =
 /** What the browser shows instead of a solution, if it has none. */
 export type Solver = (puzzle: Puzzle) => Effect.Effect<Option.Option<string>>;
 
-/** Has a client solve the puzzles that it is answered with, and send the request again. */
-export const proving = (solve: Solver) =>
+/** Has a client solve the puzzles of one kind that it is answered with, and send the request again. */
+const solving = (kind: Puzzle["_tag"], solve: Solver) =>
   retrying(428, Unproven, ({ puzzle }, request) =>
-    Effect.map(
-      solve(puzzle),
-      Option.map((proof) => HttpClientRequest.setHeader(request, proofHeader, proof)),
-    ),
+    puzzle._tag === kind
+      ? Effect.map(
+          solve(puzzle),
+          Option.map((proof) => HttpClientRequest.setHeader(request, proofHeader, proof)),
+        )
+      : Effect.succeedNone,
   );
+
+/** Has a client solve the puzzles that it is answered with. That of wsctl may come after that of a service that is down. */
+export const proving = (solve: Solver) => flow(solving("Widget", solve), solving("Work", solve));

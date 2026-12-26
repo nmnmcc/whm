@@ -11,7 +11,7 @@ import * as Amount from "#domain/Amount";
 import { ArticleTextInput } from "#domain/ArticleTexts";
 import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
-import { BlockInput } from "#domain/Blocks";
+import { BlockInput, TrustedNetworkInput } from "#domain/Blocks";
 import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CampaignInput } from "#domain/Campaigns";
@@ -35,7 +35,6 @@ import { NewHook, unconditional } from "#domain/Hooks";
 import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
-import { MailDomainInput } from "#domain/MailDomains";
 import { mailSettings } from "#domain/Markdown";
 import { UsagePrices } from "#domain/Metering";
 import { AccountInput } from "#domain/Modules";
@@ -287,12 +286,21 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   );
   yield* setup.addBlock({
     payload: yield* given(BlockInput, {
-      network: "198.51.100.0/24",
+      subject: { _tag: "Network", at: "198.51.100.0/24", areas: ["everything"] },
       reason: "Orders with stolen cards, all from here",
       until: null,
     }),
   });
-  yield* setup.addMailDomain({ payload: yield* given(MailDomainInput, { domain: "throwaway.example" }) });
+  yield* setup.addBlock({
+    payload: yield* given(BlockInput, {
+      subject: { _tag: "MailDomain", at: "throwaway.example" },
+      reason: "Addresses that last ten minutes",
+      until: null,
+    }),
+  });
+  yield* setup.addTrustedNetwork({
+    payload: yield* given(TrustedNetworkInput, { network: "203.0.113.0/28", name: "Office" }),
+  });
   yield* connections.saveAccount({
     params: { kind: "gateway", name: "banktransfer" },
     payload: yield* given(AccountInput, {

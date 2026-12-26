@@ -334,7 +334,11 @@ export const OrderWork = Html.component({
               ip,
               VisitorMenu(h, {
                 props: {
-                  subject: { network, reason: own.title(number), until: null },
+                  subject: {
+                    subject: { _tag: "Network", at: network, areas: ["everything"] },
+                    reason: own.title(number),
+                    until: null,
+                  },
                   label: own.visitor.title,
                   entries: [
                     {

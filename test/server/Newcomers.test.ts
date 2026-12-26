@@ -5,15 +5,14 @@ import { TestClock } from "effect/testing";
 
 import type { Registration } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
-import { CountryCode, Email, HostName } from "#domain/Text";
+import { CountryCode, Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Entrance from "#server/Entrance";
 import * as Logins from "#server/Logins";
-import * as MailDomains from "#server/MailDomains";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
@@ -186,7 +185,7 @@ layer(World.layer, { buildPerTest: true })("Whoever wants an account", (test) =>
 
   test.effect("is sent nothing where nobody can make an account, or not with that address", () =>
     Effect.gen(function* () {
-      yield* operation(MailDomains.add({ domain: HostName.make("throwaway.example") }));
+      yield* World.refuseMailsAt("throwaway.example");
       assert.strictEqual(yield* outcome(request(Email.make("ada@throwaway.example"))), "email_domain_refused");
       const token = yield* World.introduced(ada);
       yield* World.setRules({ registration: "closed" });

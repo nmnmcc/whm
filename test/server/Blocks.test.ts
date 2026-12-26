@@ -4,17 +4,19 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import type { Realm } from "#domain/Access";
-import { BlockInput } from "#domain/Blocks";
+import type { ActorKind } from "#domain/Actor";
+import { type BlockedArea, BlockInput, TriedAddress, TrustedNetworkInput } from "#domain/Blocks";
 import { Refused } from "#domain/Errors";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
 import * as Blocks from "#server/Blocks";
 import { Changes } from "#server/database/Changes";
-import type { Database } from "#server/database/Database";
+import { Database } from "#server/database/Database";
 import * as Entrance from "#server/Entrance";
 import * as Blocking from "#server/http/Blocking";
 import * as Keeping from "#server/http/Keeping";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
+import { Tallies } from "#server/Tallies";
 
 import * as World from "../support/world.ts";
 
@@ -40,10 +42,23 @@ const isRight = Redacted.value(password);
 
 const list = Effect.map(inquiry(Blocks.list), Array.map(Struct.pick(["isAutomatic", "reason"])));
 
-const blocked = (values: Partial<typeof BlockInput.Encoded>) =>
-  Effect.flatMap(
-    Schema.decodeEffect(BlockInput)({ network: "203.0.113.0/24", reason: "", until: null, ...values }),
-    (input) => operation(Blocks.add(input)),
+/** A network to which something is closed. If nothing is named, that is everything. */
+const networkFrom = ({
+  areas = ["everything"],
+  network = "203.0.113.0/24",
+  until = null,
+}: {
+  readonly areas?: ReadonlyArray<BlockedArea>;
+  readonly network?: string;
+  readonly until?: DateTime.Utc | null;
+}) => Schema.decodeEffect(BlockInput)({ subject: { _tag: "Network", at: network, areas }, reason: "", until });
+
+const blocked = (values: Parameters<typeof networkFrom>[0]) =>
+  Effect.flatMap(networkFrom(values), (input) => operation(Blocks.add(input)));
+
+const trusted = (network: string) =>
+  Effect.flatMap(Schema.decodeEffect(TrustedNetworkInput)({ network, name: "Office" }), (input) =>
+    operation(Blocks.trust(input)),
   );
 
 layer(World.layer)("Signing in as staff", (test) => {
@@ -101,10 +116,11 @@ layer(World.layer)("Signing in as staff", (test) => {
   test.effect("stays possible from networks that are trusted, and everywhere if the operator wants that", () =>
     Effect.gen(function* () {
       yield* TestClock.adjust("1 hour");
-      yield* World.setRules({ trustedNetworks: ["192.0.2.0/28"] });
+      const office = yield* trusted("192.0.2.0/28");
       yield* failing("192.0.2.1", 5);
       assert.strictEqual(yield* tried("192.0.2.1", isRight), "in");
-      yield* World.setRules({ trustedNetworks: [], blockStaffAfter: null });
+      yield* operation(Blocks.distrust(office));
+      yield* World.setRules({ blockStaffAfter: null });
       yield* TestClock.adjust("1 hour");
       yield* failing("192.0.2.1", 5);
       assert.strictEqual(yield* tried("192.0.2.1", isRight), "in");
@@ -126,7 +142,7 @@ class Server extends Context.Service<
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const services = yield* Effect.context<Database>();
+      const services = yield* Effect.context<Database | Tallies>();
       const routes = HttpRouter.add("GET", "/*", Effect.succeed(HttpServerResponse.jsonUnsafe("Welcome")));
       const answer = yield* HttpRouter.toHttpEffect(
         routes.pipe(Layer.provide(Keeping.layer), Layer.provide(Blocking.layer)),
@@ -191,7 +207,7 @@ layer(Server.layer.pipe(Layer.provideMerge(Changes.layer), Layer.provideMerge(Wo
 
         yield* blocked({ network: "2001:db8::/32" });
         assert.strictEqual(yield* statusFor("2001:db8::1"), 403);
-        yield* World.setRules({ trustedNetworks: ["2001:db8::/64"] });
+        yield* trusted("2001:db8::/64");
         assert.strictEqual(yield* statusFor("2001:db8::1"), 200);
         assert.strictEqual(yield* statusFor("2001:db8:0:1::1"), 403);
       }),
@@ -208,3 +224,147 @@ layer(Server.layer.pipe(Layer.provideMerge(Changes.layer), Layer.provideMerge(Wo
     );
   },
 );
+
+/** What came of something that visitors do: the rule that refused it, or else that it was done. */
+const outcome = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.match(effect, {
+    onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : "failed"),
+    onSuccess: () => "done",
+  });
+
+const ada = Email.make("ada@example.com");
+
+/** Somebody new makes an account. */
+const joining = (ip: string, email = Email.make("mia@example.com")) =>
+  outcome(World.signUp({ email, password }).pipe(from(ip)));
+
+/** The first customer, who signs in with the password of everybody here. */
+const customer = Effect.gen(function* () {
+  yield* joining("192.0.2.200", ada);
+  const { read } = yield* Database;
+  const { id, ownerId } = yield* known(read.query.customers.findFirst({ columns: { id: true, ownerId: true } }));
+  return { id, owner: yield* Effect.fromNullishOr(ownerId) };
+});
+
+const tryAt = (address: string) =>
+  Effect.flatMap(Schema.decodeEffect(TriedAddress)(address), (one) => inquiry(Blocks.trial(one)));
+
+/** What is closed to an address, without what it is that closes it. */
+const closedTo = (address: string) =>
+  Effect.map(tryAt(address), ({ areas }) =>
+    Array.flatMap(areas, ({ area, by }) => (by === null ? [] : [`${area}: ${by._tag}`])),
+  );
+
+layer(World.layer, { buildPerTest: true })("What is closed to a network", (test) => {
+  test.effect("is only what the rule names", () =>
+    Effect.gen(function* () {
+      yield* install;
+      yield* customer;
+      const all = (ip: string) => Effect.all([joining(ip), tried(ip, isRight, "customer", ada), tried(ip, isRight)]);
+      const blockedThere = "network_blocked";
+      yield* blocked({ network: "198.51.100.1", areas: ["accounts"] });
+      yield* blocked({ network: "198.51.100.2", areas: ["customers"] });
+      yield* blocked({ network: "198.51.100.3", areas: ["staff"] });
+      assert.deepStrictEqual(yield* all("198.51.100.1"), [blockedThere, "in", "in"]);
+      // Whoever guesses there does not learn whether a password is right.
+      assert.strictEqual(yield* tried("198.51.100.2", isRight, "customer", ada), blockedThere);
+      assert.strictEqual(yield* tried("198.51.100.2", "a wrong password", "customer", ada), blockedThere);
+      assert.strictEqual(yield* tried("198.51.100.2", isRight), "in");
+      assert.strictEqual(yield* tried("198.51.100.3", isRight), blockedThere);
+      assert.strictEqual(yield* tried("198.51.100.3", isRight, "customer", ada), "in");
+    }),
+  );
+
+  test.effect("is not ordered from there by a customer, but by staff for them", () =>
+    Effect.gen(function* () {
+      yield* install;
+      const { id, owner } = yield* customer;
+      const { read } = yield* Database;
+      const { id: adminId } = yield* known(read.query.admins.findFirst({ columns: { id: true } }));
+      yield* blocked({ network: "198.51.100.1", areas: ["accounts"] });
+      const ip = "198.51.100.1";
+      const by = (actor: ActorKind) =>
+        outcome(operation(Blocks.admitOrder(id)).pipe(Effect.provideService(Actor, actor)));
+      assert.strictEqual(yield* by({ _tag: "User", id: owner, contactId: null, ip }), "network_blocked");
+      assert.strictEqual(
+        yield* by({ _tag: "Admin", id: adminId, ip, program: null, looksAsId: null, errand: null }),
+        "done",
+      );
+    }),
+  );
+
+  test.effect("is told for an address, a network and a mail address, with the rule that closes it", () =>
+    Effect.gen(function* () {
+      yield* blocked({ network: "198.51.100.0/28", areas: ["accounts", "staff"] });
+      yield* blocked({ network: "198.51.100.64/28" });
+      yield* World.refuseMailsAt("throwaway.example");
+      assert.deepStrictEqual(yield* closedTo("198.51.100.1"), ["accounts: Block", "staff: Block"]);
+      assert.lengthOf(yield* closedTo("198.51.100.0/24"), 4);
+      assert.deepStrictEqual(yield* closedTo("203.0.113.1"), []);
+      assert.deepStrictEqual(yield* closedTo("mia@mail.throwaway.example"), ["accounts: Block"]);
+      assert.deepStrictEqual(yield* closedTo("not-throwaway.example"), []);
+      yield* trusted("198.51.100.64/27");
+      World.isWith(yield* tryAt("198.51.100.65"), { isTrusted: true });
+      assert.deepStrictEqual(yield* closedTo("198.51.100.65"), []);
+      yield* World.setRules({ staffNetworks: ["192.0.2.0/24"] });
+      assert.deepStrictEqual(yield* closedTo("203.0.113.1"), ["staff: Elsewhere"]);
+    }),
+  );
+
+  test.effect("stands beside what wsctl closed by itself, which becomes a rule of staff when they change it", () =>
+    Effect.gen(function* () {
+      yield* install;
+      const there = "198.51.100.7";
+      yield* failing(there, 3);
+      yield* blocked({ network: there, areas: ["customers"] });
+      const [byStaff, byItself] = yield* inquiry(Blocks.list);
+      const both = Array.map([byStaff, byItself], (one) => [
+        one?.isAutomatic,
+        one?.subject._tag === "Network" ? one.subject.areas : [],
+      ]);
+      assert.deepStrictEqual(both, [
+        [false, ["customers"]],
+        [true, ["staff"]],
+      ]);
+      yield* operation(Effect.forEach(Array.fromNullishOr(byStaff), ({ id }) => Blocks.remove(id)));
+      const input = yield* networkFrom({ network: there, areas: ["staff"] });
+      yield* operation(Effect.forEach(Array.fromNullishOr(byItself), ({ id }) => Blocks.edit(id, input)));
+      assert.deepStrictEqual(yield* list, [{ isAutomatic: false, reason: "" }]);
+      assert.strictEqual(yield* tried(there, isRight), "network_blocked");
+    }),
+  );
+
+  test.effect("counts whom it turned away, and nobody after it is gone", () =>
+    Effect.gen(function* () {
+      const id = yield* blocked({ network: "198.51.100.1", areas: ["accounts"] });
+      const { write } = yield* Tallies;
+      yield* Effect.all([joining("198.51.100.1"), joining("198.51.100.1")]);
+      const now = yield* DateTime.now;
+      yield* write;
+      World.isWith((yield* inquiry(Blocks.list))[0], { hits: 2, lastHitAt: now });
+      yield* joining("198.51.100.1");
+      yield* operation(Blocks.remove(id));
+      yield* write;
+      const again = yield* blocked({ network: "198.51.100.1", areas: ["accounts"] });
+      World.isWith((yield* inquiry(Blocks.list))[0], { id: again, hits: 0, lastHitAt: null });
+    }),
+  );
+
+  test.effect("names the customers who have signed in from there of late, each once", () =>
+    Effect.gen(function* () {
+      const { id } = yield* customer;
+      yield* tried("198.51.100.9", isRight, "customer", ada);
+      yield* TestClock.adjust("20 days");
+      yield* tried("198.51.100.10", isRight, "customer", ada);
+      yield* tried("203.0.113.1", isRight, "customer", ada);
+      const network = (yield* networkFrom({ network: "198.51.100.0/24" })).subject;
+      const found = yield* network._tag === "Network"
+        ? inquiry(Blocks.signedInFrom(network.at))
+        : Effect.die("No network");
+      assert.deepStrictEqual(
+        Array.map(found, (one) => [one.customer.id, one.ip]),
+        [[id, "198.51.100.10"]],
+      );
+    }),
+  );
+});

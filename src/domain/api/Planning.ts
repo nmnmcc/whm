@@ -19,6 +19,7 @@ import {
   StaffNoteFilter,
   StaffNoteInput,
   StaffNotes,
+  StaffNoteText,
   StaffNoteVersion,
   StaffNoteView,
   TickedBox,
@@ -203,12 +204,24 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       NeedsOfStaff,
       "any",
     ),
-    /** Changes a note. If it says something else then, what it said is kept as a version. */
+    /**
+     * Changes a note with who reads it and all else that is up to whoever
+     * wrote it. Only they do that, and whoever may do everything. If it says
+     * something else then, what it said is kept as a version.
+     */
     HttpApiEndpoint.put("editNote", "/notes/:id", { params: note, payload: StaffNoteInput, error }).annotate(
       NeedsOfStaff,
       "any",
     ),
-    /** Puts a note before all others, or back among them. */
+    /**
+     * Changes what a note says, and nothing else of it. Those who read it may
+     * do that if its author lets them. What it said is kept as a version.
+     */
+    HttpApiEndpoint.put("writeNote", "/notes/:id/text", { params: note, payload: StaffNoteText, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /** Puts a note before all others, or back among them. Only whoever wrote it does that, and whoever may do everything. */
     HttpApiEndpoint.put("pinNote", "/notes/:id/pin", { params: note, payload: PinnedNote, error }).annotate(
       NeedsOfStaff,
       "any",
@@ -218,7 +231,7 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       NeedsOfStaff,
       "any",
     ),
-    /** Deletes some notes with their versions. Answers those that the one who asks may not change, which stay. */
+    /** Deletes some notes with their versions. Answers those that belong to others, which stay. */
     HttpApiEndpoint.post("removeNotes", "/notes/removal", {
       payload: Schema.Struct({ notes: some(StaffNoteId) }),
       success: Refusals(StaffNoteId),

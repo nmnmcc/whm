@@ -144,7 +144,6 @@ export const settings: Messages["settings"] = {
     staffReset: { label: "員工透過郵件重設密碼" },
     blockStaffAfter: { label: "員工登入失敗次數上限" },
     blockStaffFor: { label: "暫停時長（分鐘）" },
-    trustedNetworks: { label: "永不封鎖的網路", help: "每行一個，例如 198.51.100.0/24" },
     staffNetworks: { label: "員工可存取的網路", help: "每行一個；留空則不限" },
     staffIdleMinutes: { label: "員工無操作後登出（分鐘）" },
     staffSessionHours: { label: "員工最長登入時間（小時）" },

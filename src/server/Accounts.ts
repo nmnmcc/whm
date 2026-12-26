@@ -67,6 +67,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import * as Blocks from "./Blocks.ts";
 import { dayIn } from "./Books.ts";
 import * as Credentials from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -81,7 +82,6 @@ import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { isProven, isTwoStep, proof, requireProvenActor } from "./Logins.ts";
-import * as MailDomains from "./MailDomains.ts";
 import * as Mergers from "./Mergers.ts";
 import {
   Account,
@@ -164,8 +164,9 @@ const expectOrder = Effect.fnUntraced(function* (
 /** What a visitor has to pass before wsctl does anything for an account. */
 export const admit = Effect.fn("Accounts.admit")(function* (email: Email) {
   const { ip } = columns(yield* Actor);
+  yield* Blocks.admit("accounts");
   yield* Limits.allow(["register", Limits.visitorOf(ip)], registrations);
-  yield* MailDomains.admit(email);
+  yield* Blocks.admitMail(email);
 });
 
 /** Makes an account for a visitor, as they sign in from then on. Answers who they are, and which account it is. */

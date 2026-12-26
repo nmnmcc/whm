@@ -99,7 +99,8 @@ export const solver = (said: Said) =>
           ? Effect.asSome(work(digest)(puzzle))
           : Effect.flatMap(loaded(puzzle.service), (widgets) =>
               Option.match(widgets, {
-                onNone: () => Effect.succeedNone,
+                // wsctl tries whether it reaches the service, and has another puzzle if it does not either.
+                onNone: () => Effect.succeedSome("unavailable"),
                 onSome: (present) => tokenOf(puzzle.service, puzzle.siteKey, present, said),
               }),
             ),

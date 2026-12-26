@@ -111,7 +111,7 @@ export const RecordKind = Schema.Literals([
   "apiKey",
   "article",
   "block",
-  "mail_domain",
+  "trustedNetwork",
   "identity_provider",
   "captcha",
   "application",

@@ -45,18 +45,19 @@ export class StaffAffiliatesApi extends HttpApiGroup.make("staffAffiliates")
     }).annotate(NeedsOfStaff, "billing.change"),
     /**
      * Commission of some affiliates as SEPA transfers from your account to the ones that they have named. Banks take the file as an order (ISO 20022, pain.001.001.09).
+     * Elsewhere only the end of an account number is told, so this needs the permission to pay.
      */
     HttpApiEndpoint.get("transfers", "/affiliates/transfers/sepa", {
       query: TransferFile,
       success: HttpApiSchema.StreamUint8Array({ contentType: "application/xml" }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** The same transfers as a table for a spreadsheet, in any currency and to any account. */
     HttpApiEndpoint.get("transfersTable", "/affiliates/transfers/table", {
       query: TransferFile,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    }),
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** Makes a customer an affiliate, as they can do by themselves, so that staff can say who brought an order. */
     HttpApiEndpoint.post("enrol", "/affiliates", { payload: NewAffiliate, success: AffiliateId, error }).annotate(
       NeedsOfStaff,

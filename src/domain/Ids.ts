@@ -32,6 +32,8 @@ export const SessionId = id().pipe(Schema.brand("SessionId"));
 export type SessionId = typeof SessionId.Type;
 export const BlockId = id().pipe(Schema.brand("BlockId"));
 export type BlockId = typeof BlockId.Type;
+export const TrustedNetworkId = id().pipe(Schema.brand("TrustedNetworkId"));
+export type TrustedNetworkId = typeof TrustedNetworkId.Type;
 
 export const StaffNoteId = id().pipe(Schema.brand("StaffNoteId"));
 export type StaffNoteId = typeof StaffNoteId.Type;

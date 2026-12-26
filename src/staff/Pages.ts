@@ -340,9 +340,6 @@ export const pages = {
   IdentityProvider: Component.lazy("IdentityProvider", () =>
     import("./pages/setup/IdentityProvider.ts").then((file) => file.IdentityProvider),
   ),
-  MailDomains: Component.lazy("MailDomains", () =>
-    import("./pages/setup/MailDomains.ts").then((file) => file.MailDomains),
-  ),
   MailTemplates: Component.lazy("MailTemplates", () =>
     import("./pages/setup/MailTemplates.ts").then((file) => file.MailTemplates),
   ),
@@ -573,7 +570,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Numbers: (route) => pages.Numbers(h, of(route)),
     TaxRules: (route) => pages.TaxRules(h, of(route)),
     Blocks: (route) => pages.Blocks(h, of(route)),
-    MailDomains: (route) => pages.MailDomains(h, of(route)),
     NewIdentityProvider: (route) => pages.NewIdentityProvider(h, of(route)),
     IdentityProvider: (route) => pages.IdentityProvider(h, of(route)),
     Captcha: (route) => pages.Captcha(h, of(route)),
