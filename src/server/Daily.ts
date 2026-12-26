@@ -115,6 +115,7 @@ import * as PriceChanges from "./PriceChanges.ts";
 import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
+import * as Settings from "./Settings.ts";
 import * as Settlements from "./Settlements.ts";
 import * as Standing from "./Standing.ts";
 import * as StatementSending from "./StatementSending.ts";
@@ -1325,6 +1326,7 @@ const leftovers = atOnce({
       const { missed, unmissed } = yield* outdated;
       yield* Effect.forEach(unmissed, ([table, condition]) => writer.delete(table).where(condition), { discard: true });
       yield* Users.removeIdle;
+      yield* Settings.forgetFiles;
       return Number.sumAll(yield* Effect.forEach(missed, ([table, condition]) => deleted(table, condition)));
     }),
   ),

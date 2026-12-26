@@ -19,11 +19,10 @@ import { actFor, addAdmin, addMember } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
-const services = Layer.mergeAll(
-  Backend.layer,
-  Changes.layer,
-  Layer.succeed(Assets, { vite: null, build: null, tags: () => "" }),
-).pipe(Layer.provideMerge(HttpServer.layerServices), Layer.provideMerge(World.layer));
+const services = Layer.mergeAll(Backend.layer, Changes.layer, Assets.none).pipe(
+  Layer.provideMerge(HttpServer.layerServices),
+  Layer.provideMerge(World.layer),
+);
 
 const site = "https://my.example";
 const Account = Schema.Struct({ name: Schema.String });

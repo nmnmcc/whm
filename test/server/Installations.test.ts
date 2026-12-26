@@ -24,7 +24,7 @@ import { only } from "../support/program.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
-const services = Layer.merge(Backend.layer, Layer.succeed(Assets, { vite: null, build: null, tags: () => "" })).pipe(
+const services = Layer.merge(Backend.layer, Assets.none).pipe(
   Layer.provideMerge(HttpServer.layerServices),
   Layer.provideMerge(World.layer),
 );

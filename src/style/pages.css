@@ -753,60 +753,86 @@
   background: none;
   cursor: pointer;
 }
-.look-samples {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--gap-m);
-}
-.look-sample {
-  display: grid;
-  gap: var(--gap-m);
-  padding: 1.25rem;
-  background: var(--base);
-  color: var(--ink);
-}
-.look-sample-title {
-  font: 700 var(--size-24) var(--face);
-}
-.look-sample-card {
-  display: grid;
-  gap: var(--gap-xs);
-  padding: var(--gap-m);
-  border-radius: var(--corner);
-  background: var(--surface);
-}
-.look-files {
-  display: grid;
-  gap: var(--gap-m);
-  max-inline-size: var(--measure);
-}
-.look-file {
-  display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  gap: var(--gap-s) var(--gap-m);
-  align-items: start;
+/* Three shapes, each of which is drawn as a button gets it. */
+fieldset:has([value="sharp"]) > .radios {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-s);
 
-  & > .row {
-    grid-column: 2;
+  & > .check {
+    position: relative;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--gap-s);
+    padding: 0.625rem;
+    background: var(--next);
+    font: 400 var(--size-14) var(--face);
+    text-align: center;
+
+    &::before {
+      content: "";
+      block-size: 2rem;
+      background: var(--ink);
+    }
+    &:has([value="soft"])::before {
+      border-radius: 5px;
+    }
+    &:has([value="round"])::before {
+      border-radius: 16px;
+    }
+    &:has(:checked) {
+      background: var(--chosen);
+      font-weight: 700;
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid var(--focus);
+    }
+    & > input {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      margin: 0;
+      opacity: 0;
+    }
   }
 }
-.look-file-picture {
-  display: grid;
-  place-items: center;
-  inline-size: 5rem;
-  block-size: 5rem;
-  padding: var(--gap-s);
-  background: #fff;
-  color: #444;
 
-  & > img {
-    max-block-size: 100%;
-    object-fit: contain;
+/* A page as customers would see it: all of a wide one, however little room there is, or a telephone. */
+.preview {
+  align-self: start;
+}
+.preview-window {
+  --wide: 64rem;
+  --high: 32rem;
+  /* The share of its size in which all of it can be seen, as a number. */
+  --share: min(1, tan(atan2(100cqi, var(--wide))));
+
+  container-type: inline-size;
+  block-size: var(--high);
+  background: var(--next);
+  overflow: hidden;
+
+  & > iframe {
+    display: block;
+    inline-size: var(--wide);
+    block-size: calc(var(--high) / var(--share));
+    border: 0;
+    transform: scale(var(--share));
+    transform-origin: 0 0;
   }
 }
-.look-dark {
-  background: #0a0a0a;
-  color: #e3e3e3;
+.preview-narrow {
+  --wide: 24.375rem;
+  --high: 40rem;
+
+  & > iframe {
+    margin-inline: auto;
+  }
+}
+@media (width >= 1440px) {
+  .preview-beside {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
 }
 
 /* A person or a company in a picture. */

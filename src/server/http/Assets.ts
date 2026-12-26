@@ -57,19 +57,30 @@ const tag = {
   style: (url: string) => `<link rel="stylesheet" href="${url}">`,
 };
 
-const fromVite = (vite: URL) => {
+interface Tags {
+  /** The tags that load the script of a side of wsctl and its styles, and along with them what a page needs besides. */
+  readonly tags: (wanted: Wanted) => string;
+  /** Those that load the styles alone, for a page on which nothing runs. */
+  readonly styles: (wanted: Wanted) => string;
+}
+
+const fromVite = (vite: URL): Tags => {
   const at = (path: string) => new URL(path, vite).href;
-  return ({ side }: Wanted): string =>
-    Array.join(
-      [
-        // Vite makes a module of every script, and those run in their order.
-        tag.module(at(early)),
-        tag.style(at("src/style/index.css")),
-        tag.module(at("@vite/client")),
-        tag.module(at(`src/${side}/main.ts`)),
-      ],
-      "",
-    );
+  const style = tag.style(at("src/style/index.css"));
+  return {
+    tags: ({ side }) =>
+      Array.join(
+        [
+          // Vite makes a module of every script, and those run in their order.
+          tag.module(at(early)),
+          style,
+          tag.module(at("@vite/client")),
+          tag.module(at(`src/${side}/main.ts`)),
+        ],
+        "",
+      ),
+    styles: () => style,
+  };
 };
 
 /** The names of chunks together with those of all that they import. */
@@ -97,9 +108,9 @@ const isOfPage =
     String.endsWith(`/${language}/${side}/index.ts`)(source);
 
 /** The tags for a build whose files are below an address. */
-export const fromBuild = (manifest: Manifest, { pathname }: URL) => {
+export const fromBuild = (manifest: Manifest, { pathname }: URL): Tags => {
   const sources = Record.keys(manifest);
-  return (wanted: Wanted): string => {
+  const partsOf = (wanted: Wanted) => {
     const first = `src/${wanted.side}/main.ts`;
     const chunks = pipe(
       closure(manifest, [first, ...Array.filter(sources, isOfPage(wanted))]),
@@ -108,17 +119,24 @@ export const fromBuild = (manifest: Manifest, { pathname }: URL) => {
       Array.flatMap((name) => Array.fromOption(Record.get(manifest, name))),
     );
     const main = Array.fromOption(Record.get(manifest, first));
-    const styles = Array.dedupe(Array.flatMap([...main, ...chunks], ({ css = [] }) => css));
-    return Array.join(
-      [
-        // It would wait for the styles if they came first.
-        ...Array.map(Array.fromOption(Record.get(manifest, early)), ({ file }) => tag.early(`${pathname}${file}`)),
-        ...Array.map(styles, (file) => tag.style(`${pathname}${file}`)),
-        ...Array.map(main, ({ file }) => tag.module(`${pathname}${file}`)),
-        ...Array.map(chunks, ({ file }) => tag.preload(`${pathname}${file}`)),
-      ],
-      "",
-    );
+    const css = Array.dedupe(Array.flatMap([...main, ...chunks], ({ css: own = [] }) => own));
+    return { main, chunks, styles: Array.map(css, (file) => tag.style(`${pathname}${file}`)) };
+  };
+  return {
+    tags: (wanted) => {
+      const { chunks, main, styles } = partsOf(wanted);
+      return Array.join(
+        [
+          // It would wait for the styles if they came first.
+          ...Array.map(Array.fromOption(Record.get(manifest, early)), ({ file }) => tag.early(`${pathname}${file}`)),
+          ...styles,
+          ...Array.map(main, ({ file }) => tag.module(`${pathname}${file}`)),
+          ...Array.map(chunks, ({ file }) => tag.preload(`${pathname}${file}`)),
+        ],
+        "",
+      );
+    },
+    styles: (wanted) => Array.join(partsOf(wanted).styles, ""),
   };
 };
 
@@ -140,30 +158,31 @@ export const isBuilt = Effect.gen(function* () {
 
 export class Assets extends Context.Service<
   Assets,
-  {
-    /** The tags that load the script of a side of wsctl and its styles, and along with them what a page needs besides. */
-    readonly tags: (wanted: Wanted) => string;
+  Tags & {
     /** What tells this build from others, if there is one. */
     readonly build: string | null;
     /** Where they come from, if it is not the site itself. */
     readonly vite: URL | null;
   }
 >()("wsctl/server/http/Assets") {
+  /** For whoever only reads what a page says. */
+  static readonly none = Layer.succeed(this, { vite: null, build: null, tags: () => "", styles: () => "" });
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
       const vite = yield* Variables.viteUrl.config;
-      if (Option.isSome(vite)) return Assets.of({ vite: vite.value, build: null, tags: fromVite(vite.value) });
+      if (Option.isSome(vite)) return Assets.of({ vite: vite.value, build: null, ...fromVite(vite.value) });
       const files = yield* FileSystem.FileSystem;
       const text = yield* files.readFileString(yield* manifestFile);
       const { url } = yield* Site;
-      const tags = fromBuild(yield* Schema.decodeEffect(Manifest)(text), url);
+      const { styles, tags } = fromBuild(yield* Schema.decodeEffect(Manifest)(text), url);
       // Every file has a name of its content, and the manifest has all of them.
       const digest = yield* Digest.Digest;
       const build = String.slice(0, 16)(yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(text)));
       return Assets.of({
         vite: null,
         build,
+        styles,
         tags: (wanted) => `<meta name="${buildHeader}" content="${build}">${tags(wanted)}`,
       });
     }),

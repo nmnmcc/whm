@@ -150,7 +150,7 @@ export const setup: StaffTexts["setup"] = {
       inactive: "非アクティブな顧客",
       panel: "コントロールパネル内のリンク",
       payout: "支払い",
-      colors: "色と角",
+      colors: "色",
       sheet: "スタイルシート",
       top: "最上部",
       frameTexts: "各ページの上と下",
@@ -245,7 +245,6 @@ export const setup: StaffTexts["setup"] = {
     panelNameHint: "空欄：標準の名前",
   },
   look: {
-    files: "ロゴとアイコン",
     choose: "ファイルを選択",
     replace: "置き換える",
     palette: {
@@ -259,10 +258,22 @@ export const setup: StaffTexts["setup"] = {
       soft: "少し丸い",
       sharp: "四角い",
     },
-    sampleText: "サンプルテキスト",
-    sampleLink: "リンク",
-    sampleButton: "注文する",
-    sampleOther: "詳しく",
+    published: (color) => `公開中：${color}`,
+    onWhite: "白背景でのコントラスト",
+    onBlack: "黒背景でのコントラスト",
+  },
+  preview: {
+    title: "プレビュー",
+    page: "ページ",
+    pages: {
+      home: "トップページ",
+      store: "商品",
+      signIn: "ログイン",
+      closed: "メンテナンス中",
+      mail: "メール",
+    },
+    width: "画面",
+    widths: { wide: "パソコン", narrow: "スマートフォン" },
   },
   front: {
     addPart: "項目を追加",

@@ -9,13 +9,11 @@ import * as OwnWords from "../OwnWords.ts";
 
 export const LookLive = HttpApiBuilder.group(Api, "look", (handlers) =>
   handlers.handleAll({
-    files: () => inquiry(Look.files),
-    saveFile: ({ params, payload }) =>
+    sendFile: ({ params, payload }) =>
       Effect.flatMap(FileSystem.FileSystem, ({ stream }) =>
-        Look.save(params.kind, Stream.orDie(stream(payload.file[0].path))),
+        Look.take(params.kind, { name: payload.file[0].name, content: Stream.orDie(stream(payload.file[0].path)) }),
       ),
     texts: ({ query }) => inquiry(OwnWords.list(query)),
     saveText: ({ payload }) => operation(OwnWords.save(payload)),
-    removeFile: ({ params }) => operation(Look.remove(params.kind)),
   }),
 );

@@ -1,16 +1,15 @@
-/** How the pages look and what they say: the files of the operator, which are sent one by one. */
+/** How the pages look and what they say: the files of the operator, and what is said instead of the texts of wsctl. */
 import { Schema } from "effect";
 import { Multipart } from "effect/http";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { forEachFile, LookFileKind, Shown } from "../Look.ts";
+import { LookFile, LookFileKind } from "../Look.ts";
 import { OwnTextInput, TextSearch, UsualText } from "../OwnWords.ts";
 import { expects } from "../Problem.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
-const file = { kind: LookFileKind };
 
 /** A little more than is accepted arrives, so that people are told that it is too large. */
 const oneFile = Schema.Struct({
@@ -19,21 +18,17 @@ const oneFile = Schema.Struct({
 
 export class LookApi extends HttpApiGroup.make("look")
   .add(
-    /** The files that make the look of the pages, such as the logo and the typeface. */
-    HttpApiEndpoint.get("files", "/look/files", {
-      success: forEachFile(Schema.NullOr(Shown)),
+    /**
+     * Sends a file for the look, such as the logo, as a form with the field `file`. What it is follows from what is in it, not from
+     * its name. It changes nothing by itself: what is answered here goes into the rule of the same name, and a file that
+     * no rule names is removed after a day.
+     */
+    HttpApiEndpoint.post("sendFile", "/look/files/:kind", {
+      params: { kind: LookFileKind },
+      payload: oneFile,
+      success: LookFile,
       error,
-    }),
-    /** A form with the field `file`. What it is follows from what is in it, not from its name. */
-    HttpApiEndpoint.put("saveFile", "/look/files/:kind", { params: file, payload: oneFile, error }).annotate(
-      NeedsOfStaff,
-      "settings.change",
-    ),
-    /** Takes a file of the look away, such as the logo. */
-    HttpApiEndpoint.delete("removeFile", "/look/files/:kind", { params: file, error }).annotate(
-      NeedsOfStaff,
-      "settings.delete",
-    ),
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** The texts of wsctl in one language, with what is said instead. */
     HttpApiEndpoint.get("texts", "/look/texts", {
       query: TextSearch,

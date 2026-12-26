@@ -34,6 +34,14 @@ const keep = Effect.fnUntraced(function* (own: Page, name: string) {
   yield* asked(() => own.locator("dialog[open] li code").first().waitFor());
 });
 
+const teal = {
+  name: "teal.svg",
+  mimeType: "image/svg+xml",
+  buffer: Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 30"><path fill="teal" d="M0 0h90v30H0z"/></svg>',
+  ),
+};
+
 layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
@@ -108,6 +116,96 @@ layer(services, {
       yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).click());
       yield* asked(() => box.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("show how the pages would look, while colours are chosen and once they wait", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/settings/look"), { waitUntil: "networkidle" }));
+      const colour = page.locator("[name=brandColor]");
+      const corners = (shape: string) => page.getByRole("radio", { name: shape }).check();
+      /**
+       * The colour of the button for the search on the first page, and how round it is where no field joins it. Another
+       * frame may come in the place of one at any moment, so the page around them is asked, which stays.
+       */
+      const becomes = (mode: "Dark" | "Light", look: string) =>
+        asked(() =>
+          page.waitForFunction(
+            ([title, wanted]) => {
+              const frame = document.querySelector<HTMLIFrameElement>(`iframe[title="${title}"]`);
+              const button = frame?.contentDocument?.querySelector("main form button");
+              if (button === null || button === undefined) return false;
+              const { backgroundColor, borderEndEndRadius } = getComputedStyle(button);
+              return `${backgroundColor} ${borderEndEndRadius}` === wanted;
+            },
+            [`Preview · Home · ${mode}`, look] as const,
+          ),
+        );
+      yield* becomes("Light", "rgb(10, 10, 10) 0px");
+      yield* becomes("Dark", "rgb(255, 255, 255) 0px");
+
+      yield* asked(() => colour.fill("#0a6549"));
+      yield* asked(() => corners("Slightly rounded"));
+      yield* becomes("Light", "rgb(10, 101, 73) 5px");
+      yield* asked(() => page.getByText("Published: #0a0a0a").waitFor());
+
+      // What waits is there without the form as well, and nobody else sees it.
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByText("Saved", { exact: true }).first().waitFor());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      yield* becomes("Light", "rgb(10, 101, 73) 5px");
+      const { url } = yield* Installation;
+      const stranger = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => stranger.goto(at("/"), { waitUntil: "networkidle" }));
+      const theirs = stranger.getByRole("button", { name: "Search" }).first();
+      assert.strictEqual(
+        yield* asked(() => theirs.evaluate((shown) => getComputedStyle(shown).backgroundColor)),
+        "rgb(10, 10, 10)",
+      );
+
+      yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).click());
+      yield* asked(() => corners("Square"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* becomes("Light", "rgb(10, 10, 10) 0px");
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have the files of the look in the draft, where the preview shows them", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/settings/look"), { waitUntil: "networkidle" }));
+      const shown = (mode: "Dark" | "Light") =>
+        page.frameLocator(`iframe[title="Preview · Home · ${mode}"]`).locator(".brand-logo").first();
+      yield* asked(() => page.getByLabel("Logo · Choose file", { exact: true }).setInputFiles(teal));
+      yield* asked(() => page.getByRole("link", { name: "teal.svg" }).waitFor());
+      yield* asked(() => shown("Light").waitFor());
+      yield* asked(() => shown("Dark").waitFor());
+      // What is no picture says so beside its name, and leaves the others alone.
+      const wrong = { name: "logo.png", mimeType: "image/png", buffer: Buffer.from("no picture") };
+      yield* asked(() => page.getByLabel("Icon · Choose file", { exact: true }).setInputFiles(wrong));
+      yield* asked(() => page.getByRole("alert").first().waitFor());
+
+      const { url } = yield* Installation;
+      const stranger = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => stranger.goto(at("/"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => stranger.locator(".brand-logo").count()), 0);
+
+      yield* asked(() => page.getByRole("button", { name: "Logo · Undo" }).click());
+      yield* asked(() => page.getByRole("link", { name: "teal.svg" }).waitFor({ state: "detached" }));
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      // The browser reports what was turned down, and so does whoever listens to it.
+      assert.lengthOf(problems, 2);
     }).pipe(Effect.scoped),
   );
 

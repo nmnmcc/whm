@@ -3,9 +3,19 @@ import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { Array, Effect, Option, Predicate, Record, Schema, String, Struct } from "effect";
 
 import type { EmailLogId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import { isAnswerable, isOpen, letsIn, type Purpose, Topic } from "#domain/Message";
 import { companyCountry } from "#domain/Settings";
-import { type Attempt, type Known, keyed, lists, type Specimen, type Variable, variablesOf } from "#domain/Templates";
+import {
+  type Attempt,
+  type Known,
+  keyed,
+  lists,
+  type Specimen,
+  type TemplateName,
+  type Variable,
+  variablesOf,
+} from "#domain/Templates";
 
 import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
@@ -22,6 +32,7 @@ import { asked, first, Office } from "./Operation.ts";
 import * as Postman from "./Postman.ts";
 import * as Sight from "./Sight.ts";
 import { Site } from "./Site.ts";
+import * as Templates from "./Templates.ts";
 import { wordingFor } from "./Wording.ts";
 
 const { customers, emailLogs } = tables;
@@ -128,6 +139,13 @@ const written = Effect.fnUntraced(function* ({ specimen, ...words }: Attempt, re
 /** What words would look like. */
 export const preview = Effect.fn("Previews.preview")(function* (words: Attempt) {
   const { rendition } = yield* written(words, yield* somebody(words));
+  return rendition;
+});
+
+/** What a mail of wsctl looks like, in the words that it has at the moment. */
+export const sample = Effect.fn("Previews.sample")(function* (purpose: TemplateName, language: Language) {
+  const { drafts } = yield* Templates.view(purpose);
+  const { rendition } = yield* madeUp({ purpose, language, draft: drafts[language] }, yield* somebody({ language }));
   return rendition;
 });
 

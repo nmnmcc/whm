@@ -5,6 +5,7 @@ import {
   boolean,
   check,
   customType,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -35,6 +36,7 @@ import {
   type FailureId,
   type HookDeliveryId,
   type HookId,
+  type LookFileId,
   type MailId,
   type PortraitId,
   type RoleId,
@@ -48,6 +50,7 @@ import {
 import { Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { JobAttempt } from "#domain/Logs";
+import type { LookFileKind, LookFileType } from "#domain/Look";
 import { Matter } from "#domain/Matter";
 import { Draft, Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
@@ -509,6 +512,26 @@ export const storeOf = () =>
   uuid()
     .$type<StoreId>()
     .references(() => stores.id);
+
+/**
+ * The files that make the look, each as it was sent. One that no version and no draft names any more is forgotten, and one
+ * that was just sent waits for its form.
+ */
+export const lookFiles = snakeCase.table(
+  "look_files",
+  {
+    id: id<LookFileId>(),
+    kind: text().$type<LookFileKind>().notNull(),
+    name: text().notNull(),
+    type: text().$type<LookFileType>().notNull(),
+    width: doublePrecision().notNull(),
+    height: doublePrecision().notNull(),
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    createdAt: instant().notNull(),
+  },
+  (t) => [unique().on(t.storedAs), index().on(t.storeId)],
+);
 
 /**
  * What administrators read in one mail with all of that day: what a mail by itself would be called, and where it would

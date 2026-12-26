@@ -153,7 +153,7 @@ export const setup: StaffTexts["setup"] = {
       inactive: "Inaktive Kunden",
       panel: "Links in Control Panels",
       payout: "Auszahlung",
-      colors: "Farben und Ecken",
+      colors: "Farben",
       sheet: "Stylesheet",
       top: "Ganz oben",
       frameTexts: "Kopf und Fuß jeder Seite",
@@ -248,7 +248,6 @@ export const setup: StaffTexts["setup"] = {
     panelNameHint: "Leer: Standardname",
   },
   look: {
-    files: "Logos und Symbol",
     choose: "Datei auswählen",
     replace: "Ersetzen",
     palette: {
@@ -262,10 +261,22 @@ export const setup: StaffTexts["setup"] = {
       soft: "Leicht gerundet",
       sharp: "Eckig",
     },
-    sampleText: "Beispieltext",
-    sampleLink: "Ein Link",
-    sampleButton: "Bestellen",
-    sampleOther: "Mehr",
+    published: (color) => `Veröffentlicht: ${color}`,
+    onWhite: "Kontrast auf Weiß",
+    onBlack: "Kontrast auf Schwarz",
+  },
+  preview: {
+    title: "Vorschau",
+    page: "Seite",
+    pages: {
+      home: "Startseite",
+      store: "Produkte",
+      signIn: "Anmelden",
+      closed: "Geschlossen",
+      mail: "Mail",
+    },
+    width: "Bildschirm",
+    widths: { wide: "Desktop", narrow: "Telefon" },
   },
   front: {
     addPart: "Teil hinzufügen",

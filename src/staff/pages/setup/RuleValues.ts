@@ -8,6 +8,7 @@ import { Recurring } from "#domain/Cycle";
 import { LimitedTask } from "#domain/DailyWork";
 import type { DepartmentId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
+import type { LookFile } from "#domain/Look";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { nameOfStatistics } from "#domain/Others";
@@ -29,6 +30,7 @@ export interface Known {
 }
 
 const text = perhaps((value: string) => value);
+const file = perhaps(({ name }: LookFile) => name);
 const address = perhaps(({ href }: URL) => href);
 const all = each((value: string) => value);
 const allNamed = <Name extends string>(names: { readonly [Each in Name]: string }) =>
@@ -83,6 +85,11 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     brandColor: (color) => [{ text: color, color }],
     brandPalette: named(setup.look.palette),
     brandCorners: named(setup.look.corners),
+    logo: file,
+    darkLogo: file,
+    paperLogo: file,
+    icon: file,
+    typeface: file,
     ownStyles: text,
 
     maintenance: onOff,

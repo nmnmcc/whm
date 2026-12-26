@@ -8,7 +8,7 @@ import { withFiles } from "#server/Attachments";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Look from "#server/Look";
-import { inquiry, office, operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
@@ -216,16 +216,13 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
   test.effect("moves the files of the look, and keeps a bucket that holds any of them", () =>
     Effect.gen(function* () {
       const id = yield* Stores.add(bucket());
-      yield* Look.save(
-        "logo",
-        Stream.make(encoder.encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>')),
-      );
+      yield* Look.take("logo", {
+        name: "logo.svg",
+        content: Stream.make(encoder.encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/>')),
+      });
       yield* goTo({ look: id });
       yield* World.work;
-      const { settings } = yield* office;
-      const logo = settings.lookFiles.logo;
-      assert.isNotNull(logo);
-      assert.strictEqual(logo?.storeId, id);
+
       assert.deepStrictEqual(yield* stored, []);
       assert.lengthOf(yield* objects, 1);
 

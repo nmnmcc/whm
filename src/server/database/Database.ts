@@ -16,7 +16,7 @@ import { SqlClient, SqlError } from "effect/sql";
 
 import { Refused, StoredRule } from "#domain/Errors";
 
-import { changing } from "./Changes.ts";
+import { apart } from "./Changes.ts";
 import type { relations } from "./relations.ts";
 
 /** The parts of PostgreSQL that the migrations ask for. Some systems have them in a package of its own. */
@@ -143,7 +143,7 @@ export class Database extends Context.Service<
               schedule: Schedule.jittered(Schedule.exponential("20 millis")),
             }),
             Effect.catch(explain),
-            changing,
+            apart,
           ),
         hold: Effect.asVoid(Effect.andThen(Writer, sql`set constraints all immediate`)),
       });
