@@ -12,7 +12,8 @@ import { MadeHook } from "#domain/Hooks";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { AddForm, AddHook, blank, DestinationInputs, FreshSecret, GetHookChoices, HookInputs } from "./HookForm.ts";
+import { AddForm, AddHook, blank, DestinationInputs, GetHookChoices, HookInputs } from "./HookForm.ts";
+import { FreshSecret } from "./SecretParts.ts";
 
 const { Hook: address } = Router.navigable(StaffRoute);
 
@@ -36,18 +37,21 @@ export const NewHook = Html.component({
     },
     view: (h, { made }) => {
       const { texts, visit, words } = h.reads;
-      const { hooks: own, titles } = texts;
+      const { connections, hooks: own, titles } = texts;
       return Page(h, {
         props: { title: titles.NewHook },
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
             made !== null && made.secret !== null
-              ? FreshSecret(
-                  h,
-                  texts,
-                  made.secret,
-                  h.div(LinkButton(h, { label: own.onward, href: StaffRoute.Hook.href({ params: { id: made.id } }) })),
+              ? h.div.class("card").children(
+                  FreshSecret(h, texts, {
+                    name: connections.shared.signing,
+                    secret: made.secret,
+                    next: h.div(
+                      LinkButton(h, { label: own.onward, href: StaffRoute.Hook.href({ params: { id: made.id } }) }),
+                    ),
+                  }),
                 )
               : Loaded(h, words, h.queries.choices, (choices) =>
                   AddForm(h, {

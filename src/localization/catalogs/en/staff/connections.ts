@@ -62,6 +62,19 @@ export const connections = {
   replace: "Replace",
   replacing: (secret: string) => `Replace ${secret}`,
   newSecret: "New value",
+  /** A secret that wsctl has made, and that another program has as well. */
+  shared: {
+    signing: "Signing secret",
+    client: "Client secret",
+    createdBy: "Created by",
+    replacing: "Replace secret",
+    former: "Former secret",
+    end: "End now",
+    ending: "End former secret",
+    onlyOnce: "Shown only once",
+    kept: "Done",
+  },
+  application: "Application",
   /** For how long notifications count that were signed with the former secret. */
   former: { label: "Former value", now: "Invalid at once", hour: "Valid for 1 hour", day: "Valid for 1 day" },
   formerUntil: (moment: string) => `Former value valid until ${moment}`,

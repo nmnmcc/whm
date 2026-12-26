@@ -204,13 +204,6 @@ export type ApiKeyView = typeof ApiKeyView.Type;
 export const KeyFilter = Schema.Literals(["ending", "unused"]);
 export type KeyFilter = typeof KeyFilter.Type;
 
-/** What takes the place of a key: another one with the same rights, while the one before works on for some days. */
-export const KeyReplacement = Schema.Struct({
-  /** For how many days the key works on that is replaced, unless it ends sooner. With 0 it ends at once. */
-  days: Schema.Literals([0, 1, 7, 30]),
-});
-export type KeyReplacement = typeof KeyReplacement.Type;
-
 /** For so long before its end a key is said to end soon, which is time to put another one in its place. */
 export const soon = Duration.days(7);
 

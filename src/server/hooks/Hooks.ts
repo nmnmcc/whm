@@ -5,7 +5,7 @@
  * themselves.
  */
 import { and, eq, notInArray, or, sql } from "drizzle-orm";
-import { Array, Effect, Iterable, Option, pipe, Predicate, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Iterable, Option, pipe, Redacted, Schema, Struct } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
@@ -20,8 +20,9 @@ import {
   type NewHook,
   placeOf,
 } from "#domain/Hooks";
-import type { HookDeliveryId, HookId } from "#domain/Ids";
+import type { HookDeliveryId, HookId, SecretId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
+import type { Replacement } from "#domain/Secrets";
 
 import { standard } from "../Currencies.ts";
 import { Database, Writer } from "../database/Database.ts";
@@ -31,6 +32,7 @@ import { tell } from "../Jobs.ts";
 import { refuse } from "../Ledger.ts";
 import { secretPrefix } from "../modules/Channels.ts";
 import { asked, audit, first, known } from "../Operation.ts";
+import * as Secrets from "../Secrets.ts";
 import { Reach } from "../security/Reach.ts";
 import { Vault } from "../security/Vault.ts";
 import { requireOwn } from "../Staff.ts";
@@ -72,17 +74,17 @@ const newSecret = Effect.gen(function* () {
 }).pipe(Effect.orDie);
 
 /** The secrets with which events are signed, the present one first. */
-export const secretsOf = ({ formerSecret, secret }: Pick<typeof hooks.$inferSelect, "formerSecret" | "secret">) =>
-  Vault.use((vault) =>
-    Effect.forEach(Array.filter([secret, formerSecret], Predicate.isNotNull), (sealed) => vault.open("hook", sealed)),
-  );
+export const secretsOf = Effect.fnUntraced(function* (hookId: HookId) {
+  const vault = yield* Vault;
+  return yield* Effect.forEach(yield* Secrets.keptFor({ hookId }), ({ kept }) => vault.open("hook", kept));
+});
 
 const viewOf = Effect.fnUntraced(function* (hook: typeof hooks.$inferSelect) {
   const { read } = yield* Database;
   return {
-    ...Struct.omit(hook, ["destination", "secret", "formerSecret"]),
+    ...Struct.omit(hook, ["destination"]),
     place: placeOf(yield* destinationOf(hook)),
-    hasFormerSecret: Predicate.isNotNull(hook.formerSecret),
+    secrets: yield* Secrets.list({ hookId: hook.id }),
     failed: yield* read.$count(
       hookDeliveries,
       and(eq(hookDeliveries.hookId, hook.id), eq(hookDeliveries.status, "failed")),
@@ -124,10 +126,11 @@ export const add = Effect.fn("Hooks.add")(function* ({ destination, ...input }: 
     first(
       writer
         .insert(hooks)
-        .values({ ...input, destination: yield* seal(destination), secret: sealed })
+        .values({ ...input, destination: yield* seal(destination) })
         .returning({ id: hooks.id }),
     ),
   );
+  yield* Secrets.keep({ hookId: id }, sealed);
   yield* saved(input.name);
   return { id, secret: destination._tag === "Program" ? secret : null };
 });
@@ -210,29 +213,29 @@ export const copy = Effect.fn("Hooks.copy")(function* (id: HookId) {
     first(
       writer
         .insert(hooks)
-        .values({ ...original, name, enabled: false, secret: sealed, formerSecret: null, failingSince: null })
+        .values({ ...original, name, enabled: false, failingSince: null })
         .returning({ id: hooks.id }),
     ),
   );
+  yield* Secrets.keep({ hookId: made.id }, sealed);
   yield* saved(name);
   return made.id;
 });
 
-/**
- * Gives a hook another secret. Events are signed with the former one too
- * until someone says that the program knows the new one, so that none is
- * refused in between.
- */
-export const renewSecret = Effect.fn("Hooks.renewSecret")(function* (id: HookId) {
-  const { secret: former } = yield* handled(id);
+/** Gives a hook another secret. Events are signed with the former one too until it ends, so that none is refused. */
+export const replaceSecret = Effect.fn("Hooks.replaceSecret")(function* (id: HookId, replacement: Replacement) {
+  const { name } = yield* handled(id);
   const { sealed, secret } = yield* newSecret;
-  yield* change(id, { secret: sealed, formerSecret: former });
+  yield* Secrets.replace({ hookId: id }, sealed, replacement);
+  yield* saved(name);
   return { secret };
 });
 
-/** Signs with the present secret alone from now on. */
-export const forgetFormerSecret = (id: HookId) =>
-  change(id, { formerSecret: null }).pipe(Effect.withSpan("Hooks.forgetFormerSecret"));
+export const endSecret = Effect.fn("Hooks.endSecret")(function* (id: HookId, secret: SecretId) {
+  const { name } = yield* handled(id);
+  yield* Secrets.end({ hookId: id }, secret);
+  yield* saved(name);
+});
 
 /** Sends something through a hook, whatever it waits for and even if it is off. */
 export const test = Effect.fn("Hooks.test")(function* (id: HookId) {

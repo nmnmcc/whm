@@ -8,6 +8,7 @@ import { SqlClient } from "effect/sql";
 
 import { ContactDetails, GroupInput, type Introduction, Invitation, Registration } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
+import { ApplicationInput } from "#domain/Applications";
 import { ArticleTextInput } from "#domain/ArticleTexts";
 import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
@@ -392,6 +393,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         (payload) => staff.hooks.add({ payload }),
       ),
   );
+  // It is still tried on a computer of the office, so nobody is asked whether it is there.
+  yield* staff.applications.add({
+    payload: yield* given(ApplicationInput, {
+      name: "Community",
+      address: "https://community.example/",
+      returnAddresses: ["http://localhost:4000/session/callback"],
+    }),
+  });
   // With it, the website says what everything costs.
   yield* staff.staffSignIn.addKey({
     payload: yield* given(ApiKeyInput, {

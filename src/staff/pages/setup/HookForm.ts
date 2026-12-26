@@ -1,10 +1,9 @@
 /** What the pages about hooks share: the forms for them, and the secret that is shown once. */
 import { Array, Redacted } from "effect";
-import { UiHttpApi, type View } from "effect/ui";
+import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Copyable } from "#components/Copyable";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Status } from "#components/Show";
@@ -287,23 +286,6 @@ export const HookInputs = <M, Whole extends object>(
     fields.checkbox(Form.at(hook, "enabled"), { label: own.enabled }),
   ] as const;
 };
-
-/** A new secret, which is never shown again. `next` is what one does when it is in its place. */
-export const FreshSecret = <M, C extends View.Content<M, any>>(
-  h: Html.H<M>,
-  { hooks: own }: StaffTexts,
-  secret: Redacted.Redacted,
-  next: C,
-) =>
-  h.section
-    .class("notice notice-good stack")
-    .attr("role", "status")
-    .children(
-      h.h2(own.fresh),
-      h.p(own.freshHint),
-      h.p(h.code(Copyable(h, { props: { text: Redacted.value(secret) } }))),
-      next,
-    );
 
 export const DeliveryBadge = <M>(h: Html.H<M>, { hooks: own }: StaffTexts, status: DeliveryStatus) =>
   Status(h, ({ waiting: "quiet", delivered: "good", failed: "bad" } as const)[status], own.status[status]);

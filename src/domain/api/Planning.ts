@@ -193,7 +193,7 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     }),
     /** A note with its text and a list of its versions. */
     HttpApiEndpoint.get("note", "/notes/:id", { params: note, success: StaffNoteView, error }),
-    /** What a note said at some time, and what it said before that. */
+    /** What a note said at some time, and what it said before that. It is only there for whoever may change the note. */
     HttpApiEndpoint.get("noteVersion", "/notes/:id/versions/:version", {
       params: { ...note, version: StaffNoteVersionId },
       success: StaffNoteVersion,

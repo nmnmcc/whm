@@ -1,5 +1,5 @@
 /** A key of an administrator, and the form that puts another one into its place. */
-import { Array, DateTime, Schema } from "effect";
+import { Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,10 +12,12 @@ import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
 import { ApiKeyId } from "#domain/Ids";
-import { ApiKeySecret, KeyReplacement } from "#domain/Staff";
+import { Replacement } from "#domain/Secrets";
+import { ApiKeySecret } from "#domain/Staff";
 
 import { commands } from "../../Client.ts";
 import { keyIn, KeyRecord, usesOf } from "../../Keys.ts";
+import { OverlapField } from "../../Overlap.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -41,11 +43,8 @@ const Menu = More.make("KeyMenu", ApiKeyId, {
   }),
 });
 
-/** The days as the form has them, which stand for them in the markup. */
-const spans = { "7": 7, "30": 30, "1": 1, "0": 0 } as const;
-
 const ReplaceForm = Form.about("ReplaceForm", ApiKeyId, {
-  input: KeyReplacement,
+  input: Replacement,
   command: ReplaceKey,
   args: (payload, id) => ({ params: { id }, payload }),
   isOnceOnly: true,
@@ -76,7 +75,7 @@ export const OwnKey = Html.component({
     view: (h, { fresh }) => {
       const { texts, visit, words } = h.reads;
       const { keys: own } = texts.profile;
-      const { format, messages } = words;
+      const { messages } = words;
       const { params, search } = h.props.route;
       const { id } = params;
 
@@ -88,23 +87,8 @@ export const OwnKey = Html.component({
           onEmit: { Sent: ({ result }) => Message.Replaced({ secret: result }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const days = fields.cell("days");
-            /** Until when it works on, which is never longer than it would have. */
-            const until = (some: number) => {
-              const end = DateTime.add(words.openedAt, { days: some });
-              return format.day(format.dayOf(expiresAt === null ? end : DateTime.min(end, expiresAt)));
-            };
             return fields.form(
-              fields.select(
-                { ...days, value: `${days.value}`, set: (chosen) => days.set(spans[chosen]) },
-                {
-                  label: own.former,
-                  options: Array.map(["7", "30", "1", "0"] as const, (value) => ({
-                    value,
-                    label: value === "0" ? own.atOnce : own.lasts(format.days(spans[value]), until(spans[value])),
-                  })),
-                },
-              ),
+              OverlapField(words, texts, fields, fields.cell("days"), { label: own.former, endsAnyway: expiresAt }),
               fields.finish(own.replace, StaffRoute.OwnKey.href({ params })),
             );
           },

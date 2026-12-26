@@ -20,8 +20,8 @@ export const SetupState = Schema.Struct({
   accessPoints: Names,
   /** How many mailboxes are read, and how many accounts send. */
   mailboxes: Schema.Struct({ read: Schema.Int, sending: Schema.Int }),
-  /** The services with which customers can sign in, by the names that the operator gave them. */
-  signInServices: Schema.Array(Schema.String),
+  /** The services with which customers can sign in, and the programs in which they sign in from here, by name. */
+  signIns: Schema.Array(Schema.String),
   /** How many programs and channels are told of what happens. */
   hooks: Schema.Int,
   /** How many connections do not work, or wait for somebody's consent. */
@@ -39,7 +39,6 @@ export const SetupState = Schema.Struct({
   taskLists: Schema.Int,
   blocks: Schema.Int,
   captcha: CaptchaKind,
-  applications: Schema.Int,
   /** How many plugins are on, and how many there are. */
   plugins: Schema.Struct({ on: Schema.Int, all: Schema.Int }),
   departments: Schema.Int,

@@ -8,6 +8,8 @@ import * as Action from "#components/Action";
 import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice } from "#components/Filter";
+import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
@@ -15,7 +17,8 @@ import { Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DeliveryStatus, needsOfHook, SigningSecret } from "#domain/Hooks";
-import { HookId } from "#domain/Ids";
+import { HookId, SecretId } from "#domain/Ids";
+import { Replacement } from "#domain/Secrets";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
@@ -28,7 +31,6 @@ import {
   EditForm,
   EditHook,
   filled,
-  FreshSecret,
   GetHookChoices,
   HookInputs,
   HookState,
@@ -38,6 +40,7 @@ import {
   TestButton,
   TestHook,
 } from "./HookForm.ts";
+import { FreshSecret, ReplacementInputs, SecretList } from "./SecretParts.ts";
 
 const group = "hooks";
 
@@ -57,15 +60,15 @@ class RemoveHook extends UiHttpApi.CommandService<RemoveHook>()("staff/RemoveHoo
   group,
   endpoint: "remove",
 }) {}
-class RenewSecret extends UiHttpApi.CommandService<RenewSecret>()("staff/RenewSecret", {
+class ReplaceSecret extends UiHttpApi.CommandService<ReplaceSecret>()("staff/ReplaceHookSecret", {
   ...commands,
   group,
-  endpoint: "renewSecret",
+  endpoint: "replaceSecret",
 }) {}
-class ForgetSecret extends UiHttpApi.CommandService<ForgetSecret>()("staff/ForgetSecret", {
+class EndSecret extends UiHttpApi.CommandService<EndSecret>()("staff/EndHookSecret", {
   ...commands,
   group,
-  endpoint: "forgetFormerSecret",
+  endpoint: "endSecret",
 }) {}
 class SendFailed extends UiHttpApi.CommandService<SendFailed>()("staff/SendFailed", {
   ...commands,
@@ -80,15 +83,24 @@ const RemoveButton = Action.make("RemoveButton", HookId, {
   args,
   backTo: () => StaffRoute.Connections.href({ search: { kind: "hook" } }),
 });
-const RenewButton = Action.make("RenewButton", HookId, { command: RenewSecret, args });
-const ForgetButton = Action.make("ForgetButton", HookId, { command: ForgetSecret, args });
+const ReplaceForm = Form.about("ReplaceForm", HookId, {
+  input: Replacement,
+  command: ReplaceSecret,
+  args: (payload, id) => ({ params: { id }, payload }),
+  isOnceOnly: true,
+});
+const EndButton = Action.make("EndButton", Schema.Struct({ id: HookId, secret: SecretId }), {
+  command: EndSecret,
+  needs: "settings.delete",
+  args: (params) => ({ params }),
+});
 const SendFailedButton = Action.make("SendFailedButton", HookId, { command: SendFailed, args });
 
 const { Hook: address } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({
   Copied: { id: HookId },
-  Renewed: { fresh: SigningSecret },
+  Replaced: { fresh: SigningSecret },
   Kept: {},
 });
 
@@ -104,7 +116,7 @@ export const Hook = Html.component({
     choices: { query: GetHookChoices, args: () => ({}) },
     deliveries: {
       query: ListDeliveries,
-      args: ({ props: { route } }) => ({ params: route.params, query: Struct.omit(route.search, ["copied"]) }),
+      args: ({ props: { route } }) => ({ params: route.params, query: Struct.omit(route.search, ["copied", "do"]) }),
     },
   },
 })
@@ -112,14 +124,14 @@ export const Hook = Html.component({
     init: () => ({ fresh: null }),
     update: {
       Copied: ($, { id }) => $.run(address.push({ params: { id }, search: { copied: "yes" } }).pipe(Command.asNoop)),
-      Renewed: (_, { fresh }) => ({ fresh }),
-      Kept: () => ({ fresh: null }),
+      Replaced: (_, { fresh }) => ({ fresh }),
+      Kept: ($) => $.set({ fresh: null }).run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
     view: (h, { fresh }) => {
       const { texts, visit, words } = h.reads;
-      const { hooks: own, logs } = texts;
+      const { connections, hooks: own, logs, profile } = texts;
       const { common } = words.messages;
-      const { before, copied, ...filter } = h.props.route.search;
+      const { before, copied, do: open, ...filter } = h.props.route.search;
 
       return LoadedPage(h, words, AsyncResult.all({ hook: h.queries.hook, choices: h.queries.choices }), (loaded) => {
         const { choices, hook } = loaded;
@@ -128,17 +140,22 @@ export const Hook = Html.component({
         const subject = id;
         const mayChange = Array.every(needsOfHook(hook), visit.may);
 
-        const secrets = h.section.class("card stack").children(
-          h.h2(own.signature),
-          fresh !== null &&
-            FreshSecret(h, texts, fresh.secret, Button(h, { label: own.onward, onPress: Message.Kept() })),
-          hook.hasFormerSecret
-            ? h.div.class("stack").children(h.p(own.former), ForgetButton(h, { props: { subject, label: own.forget } }))
-            : RenewButton(h, {
-                props: { subject, label: own.renew },
-                onEmit: { Done: ({ result }) => Message.Renewed({ fresh: result }) },
-              }),
-        );
+        const here = StaffRoute.Hook.href({ params: { id } });
+        const secret =
+          fresh === null
+            ? ReplaceForm(h, {
+                props: { subject, initial: { days: 7 }, success: null },
+                onEmit: { Sent: ({ result }) => Message.Replaced({ fresh: result }) },
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return ReplacementInputs(words, texts, fields, fields.cell("days"), here);
+                },
+              })
+            : FreshSecret(h, texts, {
+                name: connections.shared.signing,
+                secret: fresh.secret,
+                next: h.div(Button(h, { label: connections.shared.kept, onPress: Message.Kept() })),
+              });
 
         const deliveries = h.section.class("stack").children(
           h.h2(own.deliveries),
@@ -239,7 +256,30 @@ export const Hook = Html.component({
                       },
                     }),
                   ),
-                mayChange && channel === "Program" && secrets,
+                mayChange &&
+                  channel === "Program" &&
+                  SecretList(h, words, texts, {
+                    secrets: hook.secrets,
+                    name: connections.shared.signing,
+                    replacing: StaffRoute.Hook.href({ params: { id }, search: { do: "secret" } }),
+                    ending: (former) =>
+                      EndButton(h, {
+                        key: former.id,
+                        props: {
+                          subject: { id, secret: former.id },
+                          label: connections.shared.end,
+                          look: "text",
+                          doubt: { question: connections.shared.ending, consequence: profile.keys.consequence },
+                        },
+                      }),
+                  }),
+                Front(h, {
+                  props: {
+                    title: open === undefined ? null : connections.shared.replacing,
+                    name: "do",
+                  },
+                  slots: { form: open === undefined ? null : secret },
+                }),
               ),
         });
       });
@@ -255,8 +295,8 @@ export const Hook = Html.component({
       TestHook.layer,
       CopyHook.layer,
       RemoveHook.layer,
-      RenewSecret.layer,
-      ForgetSecret.layer,
+      ReplaceSecret.layer,
+      EndSecret.layer,
       SendFailed.layer,
     ]),
   );

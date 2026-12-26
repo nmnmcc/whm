@@ -152,17 +152,29 @@ const one = Effect.fnUntraced(function* (id: StaffNoteId) {
   return yield* asked(first((yield* current).where(and(eq(staffNotes.id, id), isReadable))));
 });
 
+/**
+ * A note that the one who asks may read, and whether what it said before is there for them too. It is for those who may
+ * change what it says. Whoever only reads it does not learn what was taken out before they could.
+ */
+const remembered = Effect.fnUntraced(function* (id: StaffNoteId) {
+  const { rightTo } = yield* access;
+  const found = yield* one(id);
+  return { found, isOpen: rightTo(found.note) !== "read" };
+});
+
 const withEditor = { editor: { columns: { id: true, name: true } } } as const;
 
 export const view = Effect.fn("Notes.view")(function* (id: StaffNoteId) {
   const { read } = yield* Database;
-  const found = yield* one(id);
-  const versions = yield* read.query.staffNoteVersions.findMany({
-    where: { noteId: id },
-    columns: { id: true, createdAt: true },
-    with: withEditor,
-    orderBy: { id: "desc" },
-  });
+  const { found, isOpen } = yield* remembered(id);
+  const versions = isOpen
+    ? yield* read.query.staffNoteVersions.findMany({
+        where: { noteId: id },
+        columns: { id: true, createdAt: true },
+        with: withEditor,
+        orderBy: { id: "desc" },
+      })
+    : [];
   return {
     ...(yield* describing([found]))(found),
     text: found.version.text,
@@ -173,7 +185,8 @@ export const view = Effect.fn("Notes.view")(function* (id: StaffNoteId) {
 /** What a note said once, and what it said before that. */
 export const version = Effect.fn("Notes.version")(function* (noteId: StaffNoteId, id: StaffNoteVersionId) {
   const { read } = yield* Database;
-  yield* one(noteId);
+  const { isOpen } = yield* remembered(noteId);
+  if (!isOpen) return yield* new NotFound();
   const [said, before] = yield* read.query.staffNoteVersions.findMany({
     where: { noteId, id: { lte: id } },
     with: withEditor,

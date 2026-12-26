@@ -287,7 +287,7 @@ export const Note = Html.component({
                       : []),
                   ],
                   figures: figures(found, all),
-                  aside: [versionsOf(found)],
+                  aside: right === "read" ? [] : [versionsOf(found)],
                 },
                 textOf(found),
               ),
@@ -305,8 +305,7 @@ export const Note = Html.component({
                             .class("stack")
                             .children(
                               changesOf(one),
-                              right !== "read" &&
-                                !isLatest &&
+                              !isLatest &&
                                 LinkButton(h, { label: own.restore, href: at({ form: "edit", from: one.id }) }),
                             ),
                         ),

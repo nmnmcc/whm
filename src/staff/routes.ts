@@ -883,7 +883,12 @@ export const StaffRoute = Route.union({
   Captcha: Route.make("/admin/captcha"),
   NewIdentityProvider: Route.make("/admin/sign-in-services/new"),
   IdentityProvider: Route.make("/admin/sign-in-services/:id", { params: { id: IdentityProviderId } }),
-  Applications: Route.make("/admin/applications", { search: { edit: editing(ApplicationId) } }),
+  NewApplication: Route.make("/admin/applications/new"),
+  Application: Route.make("/admin/applications/:id", {
+    params: { id: ApplicationId },
+    /** The form in front of it: its details, or another secret. */
+    search: { do: Schema.optionalKey(Schema.Literals(["edit", "secret"])) },
+  }),
   Plugins: Route.make("/admin/plugins", {
     search: {
       /** Only those that are on. */
@@ -920,7 +925,12 @@ export const StaffRoute = Route.union({
   Hook: Route.make("/admin/hooks/:id", {
     params: { id: HookId },
     /** Whether it was just made as a copy. */
-    search: { ...DeliveryFilter.fields, copied: Schema.optionalKey(Schema.Literal("yes")) },
+    search: {
+      ...DeliveryFilter.fields,
+      copied: Schema.optionalKey(Schema.Literal("yes")),
+      /** The form for another secret, in front of it. */
+      do: Schema.optionalKey(Schema.Literal("secret")),
+    },
   }),
   HookDelivery: Route.make("/admin/hook-deliveries/:id", { params: { id: HookDeliveryId } }),
   OwnTemplate: Route.make("/admin/mail-templates/own/:id", {
@@ -1233,7 +1243,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Captcha: "settings",
   NewIdentityProvider: "settings.change",
   IdentityProvider: "settings",
-  Applications: "settings",
+  NewApplication: "settings.change",
+  Application: "settings",
   Plugins: "settings",
   UnionTaxRules: "settings",
   MailTemplates: "settings",

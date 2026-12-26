@@ -140,6 +140,18 @@ layer(services, {
       yield* asked(() => their.getByRole("button", { name: "Save" }).click());
       yield* asked(() => theirs.getByText("Nia has them.").waitFor());
       yield* settled(theirs);
+      yield* asked(() => theirs.getByRole("heading", { name: "Versions" }).waitFor());
+
+      // Once they may only read it, they see what it says, and not what it said.
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).click());
+      yield* asked(() => form.getByLabel("Editable by its readers").uncheck());
+      yield* asked(() => form.getByRole("button", { name: "Save" }).click());
+      yield* settled(page);
+      yield* asked(() => theirs.reload({ waitUntil: "networkidle" }));
+      yield* asked(() => theirs.getByText("Nia has them.").waitFor());
+      assert.strictEqual(yield* asked(() => edit.count()), 0);
+      assert.strictEqual(yield* asked(() => theirs.getByRole("heading", { name: "Versions" }).count()), 0);
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       yield* asked(() => page.getByText("Nia has them.").waitFor());
       assert.deepStrictEqual(problems, []);

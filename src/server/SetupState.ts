@@ -43,6 +43,7 @@ export const view = Effect.gen(function* () {
     columns: { name: true },
     orderBy: { name: "asc" },
   });
+  const applications = yield* read.query.applications.findMany({ columns: { name: true }, orderBy: { name: "asc" } });
   const isChanged = and(isNotNull(mailTemplates.message), ne(mailTemplates.drafts, sql`'{}'::jsonb`));
   return {
     ...(yield* Modules.inUse),
@@ -55,7 +56,6 @@ export const view = Effect.gen(function* () {
         projectStatuses: read.$count(tables.projectStatuses),
         taskLists: read.$count(tables.taskLists),
         blocks: read.$count(tables.blocks),
-        applications: read.$count(tables.applications),
         departments: read.$count(tables.departments),
         ticketStatuses: read.$count(tables.ticketStatuses),
         ticketRules: read.$count(tables.ticketRules),
@@ -73,7 +73,7 @@ export const view = Effect.gen(function* () {
     }),
     version: yield* Settings.newest,
     sendsMails: settings.sendMails,
-    signInServices: Array.map(services, Struct.get("name")),
+    signIns: Array.map([...services, ...applications], Struct.get("name")),
     broken: yield* Connections.broken,
     ownWords: Array.flatMap(Language.literals, (language) => Record.keys(settings.ownWords[language] ?? {})).length,
     numbers: Array.map(yield* Numbers.list(), Struct.get("written")),

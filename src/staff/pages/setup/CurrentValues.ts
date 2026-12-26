@@ -64,7 +64,7 @@ export const currentValues = (
     authority: named(state.authorities),
     mail: now.mail(number(state.mailboxes.read), number(state.mailboxes.sending)),
     hook: number(state.hooks),
-    signIn: list(state.signInServices),
+    signIn: list(state.signIns),
 
     company: together(rules.companyName, rules.companyAddress?.locality),
     accounts: own.registration[rules.registration],
@@ -112,7 +112,6 @@ export const currentValues = (
     security: rules.staffSecondStep ? now.required : now.optional,
     Blocks: number(state.blocks),
     Captcha: vocabulary.captchaKind[state.captcha],
-    Applications: number(state.applications),
     Plugins: now.plugins(number(state.plugins.on), number(state.plugins.all)),
 
     support: rules.closeTicketsAfter === null ? now.stays : now.closes(format.count(rules.closeTicketsAfter)),
