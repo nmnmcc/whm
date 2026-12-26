@@ -541,10 +541,13 @@ layer(database())("cPanel", (it) => {
           '{"backup_set":[{"user":"other","backup_date":["2025-01-12"]},{"user":"joshop","backup_date":["2025-01-13","2025-01-14T00:00:00.000Z"]}]}',
         ),
       });
-      assert.deepStrictEqual<unknown>(yield* (yield* backupsOf(panel)).all(account), {
+      const backups = yield* backupsOf(panel);
+      assert.deepStrictEqual<unknown>(yield* backups.all(account), {
         backups: [day("2025-01-13"), day("2025-01-14")],
         most: null,
       });
+      // The files bring back the password of the account, and so they never come back without it.
+      assert.includeMembers([...backups.passwords], [...backups.always]);
       assert.deepStrictEqual(yield* calls, [["backup_set_list", {}]]);
     }),
   );

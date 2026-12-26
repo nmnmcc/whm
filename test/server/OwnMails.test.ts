@@ -1,14 +1,17 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, flow, Ref, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { CustomerSession } from "#domain/Access";
 import { type AdminId, type ContactId, type CustomerId, type EmailLogId, ErrandId, type UserId } from "#domain/Ids";
 import type { MailFilter } from "#domain/Mail";
-import { Email } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
+import { Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as Mails from "#server/Mails";
-import { inquiry, ofAccount } from "#server/Operation";
+import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OwnMails from "#server/OwnMails";
 
 import * as Desk from "../support/desk.ts";
@@ -221,6 +224,31 @@ layer(Post.layer, { buildPerTest: true })("The mails of an account", (test) => {
       assert.isEmpty(yield* Post.letters);
       yield* Post.deliver({ _tag: "Customer", id: otherId }, welcome, Post.mailOf(6));
       assert.strictEqual((yield* Post.onlyLetter).recipient, address);
+    }),
+  );
+
+  test.effect("say what was given away as it was then, also when they are sent again", () =>
+    Effect.gen(function* () {
+      const customer = yield* World.addCustomer("Ada");
+      const { id } = customer;
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: serviceId } = yield* World.running(id, productId);
+      const { id: otherId } = yield* World.addCustomer("Bob");
+      yield* World.handOver(otherId, { services: [serviceId], isMailed: true });
+      yield* World.work;
+      yield* Post.send;
+      const { id: mail } = yield* newest(ownerOf(customer), { kind: "product" });
+      // What Bob makes of it is nothing to Ada any more.
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.services)
+            .set({ domain: HostName.make("bobs-secret.example") })
+            .where(eq(tables.services.id, serviceId)),
+        ),
+      );
+      const { body, subject } = yield* inquiry(Mails.previewAgain(id, mail, { to: { _tag: "Owner" }, language: "en" }));
+      assert.notInclude(`${subject} ${body}`, "bobs-secret.example");
     }),
   );
 });

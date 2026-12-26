@@ -52,6 +52,11 @@ export const SiteBackups = Schema.Struct({
   makes: Schema.Boolean,
   /** What comes back from every backup that is gone back to, whatever else is chosen. */
   always: Schema.Array(BackupPart),
+  /**
+   * With what the passwords of that day come back: with the files those of the control panel and of FTP, with the
+   * databases those of who gets into them, and with the mail those of the mailboxes. Whoever knew one can use it again.
+   */
+  passwords: Schema.Array(BackupPart),
   run: Schema.NullOr(SiteBackupRun),
 });
 export type SiteBackups = typeof SiteBackups.Type;

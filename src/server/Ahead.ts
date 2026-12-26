@@ -19,6 +19,7 @@ import { isLiveDomain, isLiveService, isRunningService } from "#domain/Vocabular
 import { Database } from "./database/Database.ts";
 import { quietUntil, serviceIn } from "./LateServices.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Mergers from "./Mergers.ts";
 import { Account, asked, Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { movedBy, ofPostponements } from "./Postponements.ts";
@@ -46,18 +47,21 @@ const ofDebtor = {
   },
   with: {
     group: { columns: { overdueExempt: true } },
-    payMethods: { ...Payments.inTurn, columns: { gateway: true, label: true, expires: true } },
+    payMethods: { ...Payments.inTurn, columns: { id: true, gateway: true, label: true, expires: true } },
   },
 } as const;
 
-/** Those among some invoices that are unpaid, with everything on which it depends what comes next for them. */
+/**
+ * Those among some invoices that are unpaid, with everything on which it depends what comes next for them. Of what their
+ * customers have left to pay with, each has only what can pay for it.
+ */
 export const find = Effect.fnUntraced(function* (
   which:
     | { readonly id: { readonly in: Array<InvoiceId> } }
     | { readonly customerId: { readonly in: Array<CustomerId> } },
 ) {
   const { read } = yield* Database;
-  return yield* read.query.invoices.findMany({
+  const found = yield* read.query.invoices.findMany({
     where: { ...which, status: "unpaid" },
     with: {
       customer: ofDebtor,
@@ -77,6 +81,14 @@ export const find = Effect.fnUntraced(function* (
       postponements: ofPostponements,
     },
   });
+  const pays = yield* Mergers.payingAmong(Array.map(found, ({ customerId }) => customerId));
+  return Array.map(found, (invoice) => ({
+    ...invoice,
+    customer: {
+      ...invoice.customer,
+      payMethods: Array.filter(invoice.customer.payMethods, ({ id }) => pays(invoice.customerId, id, invoice.id)),
+    },
+  }));
 });
 export type Found = Effect.Success<ReturnType<typeof find>>[number];
 type PayMethod = Found["customer"]["payMethods"][number];
@@ -381,12 +393,14 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
   const { customer: whose } = yield* Account;
   const { settings, today } = yield* Office;
   const inUse = yield* Ways.inUse;
-  const { customer, ...service } = yield* asked(
+  const { customer: kept, ...service } = yield* asked(
     read.query.services.findFirst({
       where: { id, customerId: whose.id },
       with: { ...ofLate.with, customer: ofDebtor },
     }),
   );
+  const pays = yield* Mergers.payingFor(whose.id);
+  const customer = { ...kept, payMethods: Array.filter(kept.payMethods, (method) => pays(method.id, id)) };
   const invoices = Array.sortWith(yield* find({ customerId: { in: [whose.id] } }), Struct.get("dueOn"), Order.String);
   const unpaid = Array.findFirst(invoices, ({ items }) => Array.some(items, (item) => serviceIn(item)?.id === id));
   const next = (each: Coming): Pursued => ({

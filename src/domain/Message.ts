@@ -64,7 +64,7 @@ import type { Permission } from "./Permission.ts";
 import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
 import { Body, HostName, Line } from "./Text.ts";
-import { inEach, inSomeLanguage } from "./Translated.ts";
+import { inEach, inSomeLanguage, MaybeLine } from "./Translated.ts";
 import { Halt } from "./Trouble.ts";
 import {
   LockableField,
@@ -99,6 +99,9 @@ const Link = Schema.RedactedFromValue(Schema.String);
 const Returned = Schema.Struct({ invoiceId: InvoiceId, amount: Money, correctionId: Schema.NullOr(CorrectionId) });
 export type Returned = typeof Returned.Type;
 const Holdings = { services: Schema.Array(ServiceId), domains: Schema.Array(DomainId) };
+
+/** What a service was called when it was given away, as whoever had it knew it. */
+export const GivenService = Schema.Struct({ product: MaybeLine, domain: Schema.NullOr(HostName) });
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
@@ -222,7 +225,7 @@ export const Message = Schema.TaggedUnion({
   ServiceEnding: { requestId: CancelRequestId },
   ServiceEnded: { serviceId: ServiceId },
   /** Another customer has taken over what is named, and those who have it now hear of it too. */
-  HoldingsGiven: Holdings,
+  HoldingsGiven: { ...Holdings, named: Schema.Array(GivenService) },
   HoldingsTaken: Holdings,
   DomainRegistered: { domainId: DomainId },
   /** Its order is accepted, and only the code of the transfer is missing. */

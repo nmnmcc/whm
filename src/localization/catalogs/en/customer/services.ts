@@ -142,6 +142,10 @@ export const services = {
     restore: "Restore",
     title: (moment: string) => `Restore the backup of ${moment}`,
     always: (parts: string) => `Restored in any case: ${parts}`,
+    /** Whose passwords come back with each part. */
+    passwords: { files: ["Control panel", "FTP"], databases: ["Databases"], mail: ["Mailboxes"] },
+    oldPasswords: (moment: string, which: string) => `Passwords of ${moment} valid again: ${which}`,
+    newPasswords: "After a break-in, new passwords needed as soon as the restoration has ended",
     savesFirst: "Back up first",
     givesWay: "A new backup would take the place of this one",
     overwritten: "Overwritten",

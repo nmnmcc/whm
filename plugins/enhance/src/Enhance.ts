@@ -500,6 +500,8 @@ export const enhance = Panel.make({
         backups: {
           // Enhance brings the databases back with every backup.
           always: ["databases"],
+          // The description of its API does not say that any comes back.
+          passwords: [],
           all: Effect.fn("Enhance.backups")(function* (account) {
             const { path } = yield* backupsOf(account);
             const { items } = yield* ask(get(path), Backups);

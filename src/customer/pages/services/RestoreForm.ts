@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import type { IconName } from "#components/Icon";
+import { Icon, type IconName } from "#components/Icon";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView } from "#domain/Services";
@@ -71,6 +71,9 @@ export const RestoreForm = Html.component({
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const { savesFirst, parts: back } = form.whole.value;
+          const known = Array.flatMap(parts, (part) =>
+            Array.contains(back, part) && Array.contains(shelf.passwords, part) ? own.passwords[part] : [],
+          );
           return fields.form(
             Array.isReadonlyArrayNonEmpty(always) && h.p.class("faint").children(own.always(named(always))),
             Array.isReadonlyArrayNonEmpty(chosen) &&
@@ -85,6 +88,14 @@ export const RestoreForm = Html.component({
                 isOff: isReplaced,
                 isSwitch: true,
               }),
+            Array.isReadonlyArrayNonEmpty(known) &&
+              h.div
+                .class("notice notice-warn")
+                .attr("role", "status")
+                .children(
+                  Icon(h, "key"),
+                  h.div(h.p(own.oldPasswords(format.moment(backup.madeAt), format.list(known))), h.p(own.newPasswords)),
+                ),
             Effects(h, words, [
               ...Array.map(back, (part) => ({ icon: icons[part], name: own.part[part], end: own.overwritten })),
               ...(savesFirst

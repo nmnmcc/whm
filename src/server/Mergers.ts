@@ -4,7 +4,7 @@
  * pays for the one with nothing of the other, so that what staff may want to split does not grow together.
  */
 import { eq, sql } from "drizzle-orm";
-import { Array, Effect, Option, Order, Schema } from "effect";
+import { Array, Effect, HashMap, Option, Order, Schema } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { CustomerId, MergerId, PayMethodId } from "#domain/Ids";
@@ -75,6 +75,22 @@ export const payingFor = Effect.fnUntraced(function* (customerId: CustomerId) {
   const sides = yield* sidesOf(customerId);
   return (method: PayMethodId, about: string | null) =>
     sides === undefined || !(about !== null && sides.moved.has(about) ? sides.own : sides.moved).has(method);
+});
+
+/** `payingFor` for several accounts at once, of which few have taken in another one. */
+export const payingAmong = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
+  const { read } = yield* Database;
+  const merged = yield* read.query.mergers.findMany({
+    where: { customerId: { in: [...ids] } },
+    columns: { customerId: true },
+  });
+  const paying = HashMap.fromIterable(
+    yield* Effect.forEach(merged, ({ customerId }) =>
+      Effect.map(payingFor(customerId), (pays) => [customerId, pays] as const),
+    ),
+  );
+  return (customerId: CustomerId, method: PayMethodId, about: string | null): boolean =>
+    Option.match(HashMap.get(paying, customerId), { onNone: () => true, onSome: (pays) => pays(method, about) });
 });
 
 /** Tells of the ID of a record whether it is new since the account has taken in another one, and goes with nothing of either. */

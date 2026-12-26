@@ -371,6 +371,7 @@ const changeMail = (outside: Outer, call: string, account: Panel.Held, how: (mai
 /** What an account of the panel goes back to. It makes backups and brings them back only when a test says so. */
 const backupsAt = (outside: Outer): Panel.PanelBackups => ({
   always: ["databases"],
+  passwords: ["mail"],
   all: () => Effect.andThen(asked(outside, "backups"), Ref.get(outside.backups)),
   make: ({ domain }) => called(outside, `backup ${domain}`),
   restore: ({ domain }, id, parts) => called(outside, `restore ${domain} ${id} ${Array.join(parts, ",")}`),

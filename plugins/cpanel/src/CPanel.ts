@@ -632,6 +632,8 @@ export const cpanel = Panel.make({
         backups: {
           // The mail of an account is among its files.
           always: ["files", "mail"],
+          // It restores the account itself, and not only what is in it.
+          passwords: ["files", "databases", "mail"],
           all: ({ username }) =>
             Effect.map(ask("backup_set_list", {}, Sets), ({ data }) => {
               const dates = Array.flatMap(data.backup_set, (set) => (set.user === username ? set.backup_date : []));
