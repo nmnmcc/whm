@@ -80,7 +80,7 @@ const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
     bring: Effect.fnUntraced(function* (invoice) {
       yield* auditAccount({ _tag: "InvoicePaid", ...Ledger.reference(invoice) });
       if (invoice.payable > 0 && (yield* Ledger.TellsOfPaid)) {
-        yield* mailCustomer(invoice.customerId, { _tag: "InvoicePaid", invoiceId: invoice.id });
+        yield* mailCustomer(invoice.customerId, yield* Ledger.receiptOf(invoice.id));
       }
       yield* PaymentLinks.settled(invoice.id);
     }),

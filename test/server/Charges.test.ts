@@ -26,8 +26,9 @@ import * as OwnCharges from "#server/OwnCharges";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
+import * as Transactions from "#server/Transactions";
 
-import { addAdmin, addMember, asAdmin } from "../support/desk.ts";
+import { addAdmin, addMember, as, asAdmin } from "../support/desk.ts";
 import { charles } from "../support/joining.ts";
 import * as World from "../support/world.ts";
 
@@ -554,6 +555,48 @@ layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
           (number, by) => `charge ${number} as ${by}`,
         ),
       );
+    }),
+  );
+
+  test.effect("is told on the page of the payment, also of one that takes some days", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.addPayMethod(customerId, "bank");
+      const { id: method } = yield* firstMethodOf(customerId);
+      const [byHand, forThem, byItself] = yield* Effect.all([
+        written(customerId),
+        written(customerId),
+        written(customerId),
+      ]);
+      const owner = as({ ...(yield* World.ownerOf(customerId)), contactId: null, ip: "" });
+      yield* Payments.pay({ customerId, id: byHand }, method).pipe(owner);
+      yield* Payments.collect(forThem, method).pipe(asAdmin(yield* addAdmin("Grace")));
+      yield* World.handle({ _tag: "Charge", invoiceId: byItself, declined: [] }, 1);
+      const starters = yield* Effect.forEach(
+        [byHand, forThem, byItself],
+        Effect.fnUntraced(function* (id) {
+          const { number, payable } = yield* World.invoiceNow(id);
+          assert.strictEqual(payable, 1000);
+          // The bank tells days later that the money has arrived, and nobody is there then.
+          const amount = World.dollars(payable);
+          yield* World.tell({
+            _tag: "Paid",
+            payableId: id,
+            reference: `charge-${number}`,
+            amount,
+            fee: null,
+            kept: null,
+          });
+          const { entries } = yield* inquiry(Transactions.list({ invoiceId: id }));
+          const { admin, startedBy } = yield* inquiry(Transactions.view((yield* known(Effect.succeed(entries[0]))).id));
+          return [admin, startedBy];
+        }),
+      );
+      assert.deepStrictEqual(starters, [
+        [null, "customer"],
+        [null, "staff"],
+        [null, "wsctl"],
+      ]);
     }),
   );
 

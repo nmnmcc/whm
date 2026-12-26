@@ -4,7 +4,17 @@ import { Array, Schema, String, Struct } from "effect";
 import { Address } from "./Address.ts";
 import { Amount, max, min, Positive, Price, subtract, sumAll, zero } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { ActivityId, CorrectionId, CustomerGroupId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
+import {
+  ActivityId,
+  BankAccountId,
+  CorrectionId,
+  CustomerGroupId,
+  CustomerId,
+  InvoiceId,
+  PayMethodId,
+  TransactionId,
+} from "./Ids.ts";
+import { InvoiceContent } from "./InvoiceContents.ts";
 import { GatewayName, Words } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -16,6 +26,10 @@ import { TransactionKind } from "./Vocabulary.ts";
 /** A month, written `YYYY-MM`, such as the last one in which a card is valid. Such texts sort as months follow each other. */
 export const Month = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/, expects("month")));
 export type Month = typeof Month.Type;
+
+/** Who has a provider take a payment: the customer, staff in their place, or wsctl by itself on the day of the charge. */
+export const PaymentStarter = Schema.Literals(["customer", "staff", "wsctl"]);
+export type PaymentStarter = typeof PaymentStarter.Type;
 
 /** A payment method that the processor keeps for the customer. */
 export const PayMethodView = Schema.Struct({
@@ -388,17 +402,34 @@ export const TransactionEntry = Schema.Struct({
 });
 export type TransactionEntry = typeof TransactionEntry.Type;
 
+/** Money as it came to an account of the operator. */
+export const BankArrival = Schema.Struct({
+  account: Schema.Struct({ id: BankAccountId, name: Schema.String }),
+  bookedOn: CalendarDate,
+  amount: Money,
+});
+export type BankArrival = typeof BankArrival.Type;
+
 /** Money that moved, and what became of it. All amounts are in the currency of the first. */
 export const TransactionView = Schema.Struct({
   ...TransactionEntry.fields,
-  /** What each invoice got, or gave back if it is negative. */
-  invoices: Schema.Array(Schema.Struct({ ...InvoiceName.fields, amount: Amount, refundable: Amount })),
+  /** What each invoice got, or gave back if it is negative, and what it is for. */
+  invoices: Schema.Array(
+    Schema.Struct({
+      ...InvoiceName.fields,
+      contents: Schema.Array(InvoiceContent),
+      amount: Amount,
+      refundable: Amount,
+    }),
+  ),
   /** What became credit of the customer, or was taken from it. */
   credit: Amount,
   /** What can still be paid back of what no invoice got. */
   refundable: Amount,
   /** The administrator who noted it. Without one, a processor told of it. */
   admin: Schema.NullOr(Schema.String),
+  /** Who had the processor take it, as far as that is known. */
+  startedBy: Schema.NullOr(PaymentStarter),
   /**
    * Whether its day, way, reference and fee can still be put right. Staff have noted it then, and no accountant has it.
    * The note can always change.
@@ -413,6 +444,8 @@ export const TransactionView = Schema.Struct({
   related: Schema.Array(PaymentView),
   /** What the processor took, if it was another currency. */
   taken: Schema.NullOr(Taken),
+  /** Where it is in the statements of a bank, once it was found there. */
+  arrival: Schema.NullOr(BankArrival),
 });
 export type TransactionView = typeof TransactionView.Type;
 

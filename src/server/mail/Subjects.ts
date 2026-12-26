@@ -1552,7 +1552,13 @@ const abouts = {
       }),
     );
     const { href: link } = yield* Site.staffTransactionPage(id);
-    const activity = Activity.cases.RefundFailed.make({ gateway, payment: reference ?? "", refund, reason });
+    const activity = Activity.cases.RefundFailed.make({
+      transactionId: id,
+      gateway,
+      payment: reference ?? "",
+      refund,
+      reason,
+    });
     return {
       facts: ({ format, messages }) => ({
         customer: customer.name,

@@ -496,6 +496,9 @@ export const resend = Effect.fn("Billing.resend")(function* (id: InvoiceId) {
   const invoice = yield* Ledger.invoiceOf(id);
   const { customerId, status } = invoice;
   if (status !== "paid" && status !== "unpaid") return yield* Ledger.refuse("invoices_transition");
-  yield* mailCustomer(customerId, { _tag: status === "paid" ? "InvoicePaid" : "InvoiceCreated", invoiceId: id });
+  yield* mailCustomer(
+    customerId,
+    status === "paid" ? yield* Ledger.receiptOf(id) : { _tag: "InvoiceCreated", invoiceId: id },
+  );
   return yield* auditAccount({ _tag: "InvoiceResent", ...Ledger.reference(invoice) });
 });

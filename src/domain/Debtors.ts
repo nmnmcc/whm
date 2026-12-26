@@ -2,20 +2,12 @@
 import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { InvoiceContent } from "./InvoiceContents.ts";
 import { InvoiceSumsFilter, InvoiceWay, StaffInvoiceEntry } from "./Invoices.ts";
 import { Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
 import { CustomerName } from "./Reference.ts";
-import { Email, HostName } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
-
-/** What a line of an invoice is for. */
-export const InvoiceContent = Schema.TaggedUnion({
-  Service: { name: TranslatedLine },
-  Domain: { name: HostName },
-  Other: { description: Schema.String },
-});
-export type InvoiceContent = typeof InvoiceContent.Type;
+import { Email } from "./Text.ts";
 
 /** The latest mail about an invoice that its customer got. */
 export const LastMail = Schema.Struct({

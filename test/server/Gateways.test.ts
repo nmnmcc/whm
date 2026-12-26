@@ -223,10 +223,21 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
       };
       const answers = yield* Effect.all([notify([failed]), notify([failed])], { concurrency: "unbounded" });
       assert.deepStrictEqual(answers, [204, 204]);
-      const activities = yield* Database.use(({ read }) => read.query.activities.findMany());
+      const { read } = yield* Database;
+      const activities = yield* read.query.activities.findMany();
+      const payment = yield* known(read.query.transactions.findFirst({ where: { reference: "payment-1" } }));
       assert.deepStrictEqual(
         Array.filter(Array.map(activities, Struct.get("activity")), ({ _tag }) => _tag === "RefundFailed"),
-        [{ _tag: "RefundFailed", gateway: "stripe", payment: "payment-1", refund: "refund-1", reason: failed.reason }],
+        [
+          {
+            _tag: "RefundFailed",
+            transactionId: payment.id,
+            gateway: "stripe",
+            payment: "payment-1",
+            refund: "refund-1",
+            reason: failed.reason,
+          },
+        ],
       );
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("StaffRefundFailed"), 1);

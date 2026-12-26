@@ -631,17 +631,23 @@ paid with it.
 
 **Billing → Payments** has all of it. It can be narrowed down to a period, a payment method, and money that came in or
 went out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it
-comes to, for each currency by itself: what was received, what was paid out, and the fees. The page of a transaction
-says which invoices got what.
+comes to, for each currency by itself: what was received, what was paid out, and the fees.
+
+The page of a payment says who started it: the customer, your staff, or wsctl with an automatic charge. **Settlement** is
+the way of the money: what the customer paid, in which currency if it was another one, what the payment provider kept, and
+the day on which it arrived at your bank, if you [match what your bank tells of](#transfers-that-your-bank-tells-of).
+**For** has the invoices that got something of it, with what is on them, and what became credit. **Receipt** is a PDF for
+the customer, in their language, which says the same without the fee. The note beside it is for your staff alone, and is
+saved where it stands. Below it is all that was done with the payment, and the mails that told of it.
 
 **Edit** on that page puts right what staff have entered: the amount, what it is for, the day, the way, the reference, the
 fee and the note. If the amount changes, or what it is for, wsctl takes the payment out of the books and enters it anew in
 one step, and both entries stay. The same happens with a payment that your
 [accountant has](operating.md#books-for-your-accountant) already, unless only its note changes. Before you save, you see
 which invoices are paid then, which are owed again, and what becomes of the credit. A payment of which something was
-refunded keeps its amount, and of what a payment provider told, only the note is yours.
+refunded keeps its amount. What a payment provider told has no **Edit**: of that, only the note is yours.
 
-**Take out of the books**, at the end of the same form, is for money that never moved. Its invoices are unpaid again, and
+**Take out of the books**, at the end of the same form or beside the receipt, is for money that never moved. Its invoices are unpaid again, and
 the credit that it made is taken back. Both this and another amount need **Refunds** of billing.
 
 A payment in another currency than that of the account is not booked, unless wsctl asked for it [in that
