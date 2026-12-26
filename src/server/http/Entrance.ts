@@ -116,13 +116,15 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
     }),
     signIn: ({ params: { realm }, payload }) =>
       Effect.flatMap(asStranger(Entrance.signIn(realm, payload)), (outcome) => goOn(realm, outcome)),
-    begun: ({ params: { realm } }) =>
-      Effect.flatMap(underWay, (token) =>
-        // What it says of a browser that has begun something is good for some minutes only.
-        Redacted.value(token) === ""
-          ? Effect.succeed({ _tag: "Nothing" } as const)
-          : Effect.andThen(beyond, inquiry(Entrance.begun(realm, token))),
-      ),
+    begun: Effect.fnUntraced(function* ({ params: { realm } }) {
+      const pictured = yield* Entrance.Pictured;
+      if (pictured !== null) return pictured;
+      const token = yield* underWay;
+      if (Redacted.value(token) === "") return { _tag: "Nothing" } as const;
+      // What it says of a browser that has begun something is good for some minutes only.
+      yield* beyond;
+      return yield* inquiry(Entrance.begun(realm, token));
+    }),
     forget: () => forgetBegun,
     requestCode: ({ payload }) => Effect.flatMap(asStranger(Entrance.requestCode(payload)), keepUnderWay),
     enterCode: ({ payload: { code } }) =>

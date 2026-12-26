@@ -24,7 +24,7 @@ import { DocumentTrial, type PreviewPage } from "#domain/Preview";
 import { noNumber } from "#domain/Problem";
 import { AccountNames, isGuarded, RulesPage } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
-import { LockableField, OutdatedText, ProfileField, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
+import { OutdatedText, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
@@ -41,6 +41,7 @@ import { Letterhead } from "./Consequences.ts";
 import { documentFields } from "./DocumentFields.ts";
 import { DocumentPreview } from "./DocumentPreview.ts";
 import { EinvoiceFormats } from "./EinvoiceFormats.ts";
+import { ListFields } from "./FieldForm.ts";
 import { chosenIn, lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
@@ -57,6 +58,7 @@ import {
   type Values,
 } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
+import { SignUpTable } from "./SignUpTable.ts";
 import { SitePreview } from "./SitePreview.ts";
 import { webFields } from "./WebFields.ts";
 
@@ -110,6 +112,7 @@ const written: ReadonlyArray<RulesPage> = ["company", "look", "web", "documents"
 /** What is shown of the pages for customers beside the rules about them. */
 const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<PreviewPage> } = {
   look: ["home", "store", "signIn", "mail"],
+  accounts: ["signUp"],
 };
 
 /** How documents look by what a form says, if it can be read. */
@@ -135,6 +138,10 @@ export const Settings = Html.component({
   queries: {
     settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
+    custom: {
+      query: ListFields,
+      args: ({ props }) => (props.section === "accounts" ? { query: {} } : undefined),
+    },
     retention: { query: GetRetention, args: ({ props }) => (props.section === "retention" ? {} : undefined) },
     departments: { query: ListDepartments, args: () => ({}) },
   },
@@ -151,6 +158,10 @@ export const Settings = Html.component({
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const kept = AsyncResult.value(h.queries.retention);
+      const custom = Array.filter(
+        Option.getOrElse(AsyncResult.value(h.queries.custom), () => []),
+        ({ enabled, owner }) => enabled && owner._tag === "Customers",
+      );
       const departmentChoices = Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) }));
       const changes = Option.match(AsyncResult.value(h.queries.draft), {
         onNone: () => [],
@@ -484,28 +495,28 @@ export const Settings = Html.component({
                 options: Array.map(RegistrationMode.literals, (value) => ({ value, label: setup.registration[value] })),
               }),
               fields.checkbox(cell("verifyEmail"), said("verifyEmail")),
-              fields.checks(cell("requiredFields"), {
-                ...said("requiredFields"),
-                options: Array.map(ProfileField.literals, (value) => ({
-                  value,
-                  label: vocabulary.profileField[value],
-                })),
-              }),
+              fields.optionalInteger(cell("restAfter"), { ...said("restAfter"), none: setup.never }),
+              fields.checkbox(cell("chooseMails"), said("chooseMails")),
+            ),
+            h.section
+              .class("card stack")
+              .key("details")
+              .children(
+                h.div
+                  .class("row-apart")
+                  .children(
+                    h.h2(setup.signUp.title),
+                    h.a
+                      .attr("href", StaffRoute.CustomFields.href({ search: { of: "Customers", edit: "new" } }))
+                      .children(setup.signUp.add),
+                  ),
+                SignUpTable(h, words, texts, fields, custom),
+              ),
+            group(
+              "news",
               fields.checkbox(cell("askForConsent"), said("askForConsent")),
               fields.translated(cell("consentText"), said("consentText")),
             ),
-            group(
-              "profile",
-              fields.checks(cell("lockedFields"), {
-                ...said("lockedFields"),
-                options: Array.map(LockableField.literals, (value) => ({
-                  value,
-                  label: vocabulary.profileField[value],
-                })),
-              }),
-              fields.checkbox(cell("chooseMails"), said("chooseMails")),
-            ),
-            group("inactive", fields.optionalInteger(cell("restAfter"), { ...said("restAfter"), none: setup.never })),
           ],
           affiliates: () => [
             fields.checkbox(cell("affiliates"), said("affiliates")),
@@ -783,8 +794,8 @@ export const Settings = Html.component({
                               ),
                           h.div
                             .class(
-                              aside === null ? "" : isWritten ? "beside" : "stack",
-                              (pages !== undefined || section === "documents") && "preview-beside",
+                              aside === null ? "" : isWritten || section === "accounts" ? "beside" : "stack",
+                              (section === "look" || section === "documents") && "preview-beside",
                             )
                             .children(
                               section === "look"
@@ -809,6 +820,7 @@ export const Settings = Html.component({
       GetSettings.layer,
       GetSettingsDraft.layer,
       GetRetention.layer,
+      ListFields.layer,
       DraftSettings.layer,
       DraftSafeguards.layer,
       ListDepartments.layer,

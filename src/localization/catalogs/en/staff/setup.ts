@@ -159,8 +159,7 @@ export const setup = {
       signIn: "Sign-in",
       passwords: "Passwords",
       pauses: "Pauses after failed sign-ins",
-      profile: "Editable by customers",
-      inactive: "Inactive customers",
+      news: "News and offers",
       panel: "Links in control panels",
       payout: "Payout",
       colors: "Colours",
@@ -283,6 +282,7 @@ export const setup = {
       home: "Home",
       store: "Products",
       signIn: "Sign in",
+      signUp: "Sign up",
       mail: "Mail",
     },
     width: "Screen",
@@ -401,6 +401,19 @@ export const setup = {
     noProforma: "No pro forma invoices",
     /** Stands in place of a number for corrections without numbers of their own. */
     withInvoices: "Counted with the invoices",
+  },
+  signUp: {
+    title: "Details of customers",
+    add: "New field",
+    field: "Detail",
+    asked: "At sign-up",
+    changed: "Changeable by customers",
+    required: "Required",
+    optional: "Optional",
+    /** Of a field of the operator that customers fill in later, if at all. */
+    notAsked: "Not asked",
+    yes: "Yes",
+    no: "No",
   },
   retention: {
     records: "Records",
