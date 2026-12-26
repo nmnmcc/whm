@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 import type { Printed } from "#domain/CustomFields";
 import type { Party } from "#domain/Party";
 import { printedLines } from "#localization/Shown";
-import { taxIdOf } from "#localization/TaxId";
+import { taxIdLine } from "#localization/TaxId";
 
 import type { Wording } from "./Words.ts";
 
@@ -17,7 +17,7 @@ export const PartyLines = <M>(h: Html.H<M>, words: Wording, party: Party, fields
         party.name,
         ...party.address,
         party.country === null ? "" : words.format.country(party.country),
-        party.taxId === "" ? "" : taxIdOf(party, words.messages),
+        party.taxId === "" ? "" : taxIdLine(party, words.messages),
         ...printedLines(words, fields),
       ],
       Array.filter(String.isNonEmpty),

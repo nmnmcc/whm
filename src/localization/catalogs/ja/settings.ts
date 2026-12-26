@@ -60,7 +60,7 @@ export const settings: Messages["settings"] = {
     documentLogoWidth: { label: "ロゴの幅", help: "10–120 mm" },
     documentHeader: { label: "上部のテキスト" },
     documentFooter: { label: "下部のテキスト", help: "8 行まで" },
-    payTo: { label: "お支払い先" },
+    payTo: { label: "お支払い先", help: "8 行まで" },
     documentFileName: { label: "ファイル名", help: "{{number}} は必須、{{title}}、{{date}}、{{company}} は任意" },
     mailsCarryDocuments: { label: "メールへの PDF の添付" },
 

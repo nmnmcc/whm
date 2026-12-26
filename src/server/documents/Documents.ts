@@ -9,6 +9,8 @@ import {
   HashSet,
   Layer,
   Match,
+  Option,
+  Order,
   Predicate,
   type Redacted,
   Stream,
@@ -20,6 +22,7 @@ import { Base64 } from "effect/encoding";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Printed } from "#domain/CustomFields";
+import type { Period } from "#domain/Cycle";
 import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
 import type { Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
@@ -32,13 +35,13 @@ import { companyCountry, type Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
 import { Change } from "#domain/Statements";
 import * as Tax from "#domain/Tax";
-import type { DocumentKind, InvoiceStatus, QuoteStage } from "#domain/Vocabulary";
+import type { DocumentKind } from "#domain/Vocabulary";
 import { wayOf } from "#localization/Cells";
-import { printedLines } from "#localization/Shown";
+import type { Messages } from "#localization/Messages";
+import { shownText } from "#localization/Shown";
 import { statusName } from "#localization/Statuses";
 import { depositOf, linesOf, settlementOf, shown, sumsOf } from "#localization/Sums";
-import { taxIdOf } from "#localization/TaxId";
-import { schemeOf } from "#style/Colors";
+import { taxIdLine, taxIdOf } from "#localization/TaxId";
 
 import * as Books from "../Books.ts";
 import * as Corrections from "../Corrections.ts";
@@ -57,6 +60,7 @@ import * as PaymentLinks from "../PaymentLinks.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Quotes from "../Quotes.ts";
 import type { Vault } from "../security/Vault.ts";
+import * as Site from "../Site.ts";
 import type { Storage } from "../stores/Storage.ts";
 import * as Stores from "../stores/Stores.ts";
 import * as Support from "../Support.ts";
@@ -64,19 +68,23 @@ import { movementFrom } from "../Transactions.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
 import { cii } from "./Cii.ts";
 import { Printer } from "./Printer.ts";
-import type { Sheet } from "./Sheet.ts";
+import type { Fact, Sheet } from "./Sheet.ts";
 
 /** Where paper has the format “Letter”, by the data of Unicode. Everywhere else it is A4. */
 const lettered = HashSet.fromIterable(String.split("BZ CA CL CO CR GT MX NI PA PH PR SV US VE", " "));
 
 const papers = { A4: "A4", Letter: "LETTER" } as const;
 
-/** Everything of a document that depends only on who writes to whom. */
-const letterhead = ({
+/** Lines under each other, without those that say nothing. */
+const under = (...lines: ReadonlyArray<string>) => Array.join(Array.filter(lines, String.isNonEmpty), "\n");
+
+/** Everything of a document that depends only on who writes to whom, and on whether money is to come. */
+const letterhead = Effect.fnUntraced(function* ({
   buyer,
+  isOwed = false,
   language,
   seller,
-  settings: { documentFooter, documentHeader, documentPaper },
+  settings: { companyEmail, documentFooter, documentHeader, documentPaper, payTo },
   wording: { format, messages, translate },
 }: {
   readonly settings: Settings;
@@ -84,7 +92,10 @@ const letterhead = ({
   readonly seller: Party;
   readonly language: Language;
   readonly wording: Wording;
-}) => {
+  /** Whether something is still to be paid. Otherwise nobody needs to know where the money goes. */
+  readonly isOwed?: boolean;
+}) {
+  const { url } = yield* Site.Site;
   // The country is told to those who are in another one.
   const isAbroad = buyer.country !== seller.country;
   const written = (party: Party, names: ReadonlyArray<string>) => ({
@@ -93,11 +104,13 @@ const letterhead = ({
       ...Array.drop(names, 1),
       ...party.address,
       ...(Predicate.isNotNull(party.country) && isAbroad ? [format.country(party.country)] : []),
-      ...(party.taxId === "" ? [] : [taxIdOf(party, messages)]),
     ],
   });
-  const { addressed } = messages.document;
+  const { document } = messages;
+  const { addressed } = document;
   const { company, name } = buyer;
+  const sender = written(seller, [seller.name]);
+  const account = translate(payTo);
   return {
     language,
     paper:
@@ -106,44 +119,50 @@ const letterhead = ({
         : HashSet.has(lettered, buyer.country ?? seller.country ?? "")
           ? "LETTER"
           : "A4",
-    header: translate(documentHeader),
-    footer: translate(documentFooter),
-    seller: written(seller, [seller.name]),
+    header:
+      translate(documentHeader) || Array.join([url.host, ...(companyEmail === null ? [] : [companyEmail])], "   "),
+    seller: sender,
     buyer: written(buyer, [
       ...(company === "" ? [] : [addressed(company, "company")]),
       ...(name === "" ? [] : [addressed(name, "person")]),
     ]),
+    foot: Array.filter(
+      [
+        under(sender.name, ...sender.lines),
+        under(seller.taxId === "" ? "" : taxIdLine(seller, messages), companyEmail ?? "", translate(documentFooter)),
+        isOwed && account !== "" ? under(document.payTo, account) : "",
+      ],
+      String.isNonEmpty,
+    ),
   } satisfies Partial<Sheet>;
-};
+});
 
-/** The head of an invoice and of what corrects it, which prints the custom fields of the customer below their address. */
-const invoiceHead = ({
-  fields,
-  ...rest
-}: Parameters<typeof letterhead>[0] & { readonly fields: ReadonlyArray<Printed> }) => {
-  const head = letterhead(rest);
-  const { buyer } = head;
-  return { ...head, buyer: { ...buyer, lines: [...buyer.lines, ...printedLines(rest.wording, fields)] } };
-};
+/** What is told of whoever buys beside their address: the tax number, and the custom fields that documents print. */
+const buyerFacts = (buyer: Party, wording: Wording, fields: ReadonlyArray<Printed> = []): ReadonlyArray<Fact> => [
+  ...(buyer.taxId === "" ? [] : [taxIdOf(buyer, wording.messages)]),
+  ...Array.map(fields, ({ name, value }) => ({ label: wording.translate(name), value: shownText(wording, value) })),
+];
+
+/** The title of a document with its number, which a draft does not have yet. */
+const headed = ({ document }: Messages, title: string, number: string): string =>
+  number === "" ? title : document.numbered(title, number);
 
 const titled = (title: string, text: string): Sheet["notes"] => (text === "" ? null : { title, text });
 
 const pointsOf = (millimetres: number): number => (millimetres / 25.4) * 72;
-/** In millimetres. A higher logo is made narrower. */
-const highestLogo = 30;
+/** In millimetres. A higher logo is made narrower, so that the address below it stays in the window of the envelope. */
+const highestLogo = 25;
 
-/** The colour and the logo of the operator. */
+/** The logo of the operator. */
 const stationery = Effect.gen(function* () {
   const { settings } = yield* Office;
-  const { brandColor, brandPalette, documentLogoWidth, lookFiles } = settings;
-  const accent = schemeOf({ color: brandColor, palette: brandPalette }, false).main;
+  const { documentLogoWidth, lookFiles } = settings;
   const logo = paperLogoOf(lookFiles);
-  if (logo === null) return { accent, logo };
+  if (logo === null) return { logo };
   const { file } = logo;
   const content = yield* Stream.mkUint8Array(Stores.contentOf(file));
   const width = Math.min(documentLogoWidth, (highestLogo * file.width) / file.height);
   return {
-    accent,
     logo: {
       picture: `data:image/${file.type};base64,${Base64.encode(content)}`,
       width: pointsOf(width),
@@ -221,12 +240,17 @@ const electronicFile = Effect.fnUntraced(function* (
   );
 });
 
-const tones: Readonly<Record<InvoiceStatus, "calm" | "good" | "urgent">> = {
-  cancelled: "calm",
-  draft: "calm",
-  paid: "good",
-  refunded: "calm",
-  unpaid: "urgent",
+/** The time during which something was supplied: from the first day of all lines to the last. */
+const suppliedDuring = (
+  items: ReadonlyArray<Pick<Invoice["items"][number], "periodEnd" | "periodStart">>,
+): Option.Option<Period> => {
+  const [starts, ends] = [
+    Array.filter(Array.map(items, Struct.get("periodStart")), Predicate.isNotNull),
+    Array.filter(Array.map(items, Struct.get("periodEnd")), Predicate.isNotNull),
+  ];
+  return Array.isReadonlyArrayNonEmpty(starts) && Array.isReadonlyArrayNonEmpty(ends)
+    ? Option.some({ start: Array.min(starts, Order.String), end: Array.max(ends, Order.String) })
+    : Option.none();
 };
 
 /** An invoice in the language that it is written in. Customers do not see what has no number yet. */
@@ -243,7 +267,14 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
       with: {
         customer: { columns: {}, with: { money: { columns: { code: true, decimals: true } } } },
         items: {
-          columns: { description: true, fields: true, amount: true, taxable: true },
+          columns: {
+            description: true,
+            fields: true,
+            amount: true,
+            taxable: true,
+            periodStart: true,
+            periodEnd: true,
+          },
           where: { correctionId: { isNull: true } },
           orderBy: { id: "asc" },
         },
@@ -281,13 +312,37 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
   const { document } = messages;
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
   const policy = Corrections.policyOf(invoice);
+  const title = isFinal || Predicate.isNull(proforma) ? document.invoice : document.proforma;
+  const number = invoice.number ?? "";
+  const sums = [
+    ...sumsOf(
+      {
+        ...Struct.pick(invoice, ["subtotal", "total"]),
+        currency,
+        taxes: Tax.charges(policy, items, wording.translate, invoice),
+        taxInclusive: policy.inclusive,
+      },
+      wording,
+    ),
+    // Once nothing is left to pay, the total is what counts.
+    ...Array.filter(
+      settlementOf({ corrections, credit, currency, paid, payments, status, total }, wording),
+      ({ isTotal }) => !isTotal || status === "unpaid",
+    ),
+  ];
+  const left = Array.findLast(sums, ({ isTotal }) => isTotal);
   const sheet = {
-    ...invoiceHead({ buyer, fields, seller, language, settings, wording }),
+    ...(yield* letterhead({ buyer, seller, language, settings, wording, isOwed: status === "unpaid" })),
     day: invoice.issuedOn,
-    title: isFinal || Predicate.isNull(proforma) ? document.invoice : document.proforma,
-    number: invoice.number ?? "",
-    status: { text: messages.vocabulary.invoiceStatus[status], tone: tones[status] },
-    addressee: document.billTo,
+    title,
+    number,
+    heading: headed(messages, title, number),
+    mark:
+      status === "unpaid" && Option.isSome(left)
+        ? document.field(document.balance, left.value.value)
+        : status === "paid" && Predicate.isNotNull(paidOn)
+          ? document.field(document.paidOn, format.day(paidOn))
+          : messages.vocabulary.invoiceStatus[status],
     facts: [
       { label: document.invoicedOn, value: format.day(invoice.issuedOn) },
       { label: document.dueOn, value: format.day(dueAsIssued ?? dueOn) },
@@ -297,34 +352,29 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
       ...(isFinal && Predicate.isNotNull(proforma) ? [{ label: document.proforma, value: proforma }] : []),
       ...(Array.isReadonlyArrayEmpty(replaces)
         ? []
-        : [{ label: document.replaces, value: format.list(Array.map(replaces, ({ number }) => number ?? "")) }]),
-      // Something may have been added since it was paid.
-      ...(Predicate.isNull(paidOn) || status === "unpaid"
-        ? []
-        : [{ label: document.paidOn, value: format.day(paidOn) }]),
+        : [
+            { label: document.replaces, value: format.list(Array.map(replaces, ({ number: former }) => former ?? "")) },
+          ]),
+      ...Array.map(Option.toArray(suppliedDuring(items)), (period) => ({
+        label: document.supplied,
+        value: format.period(period),
+      })),
       ...(purchaseOrder === "" ? [] : [{ label: document.purchaseOrder, value: purchaseOrder }]),
+      ...buyerFacts(buyer, wording, fields),
+      { label: document.currency, value: currency.code },
     ],
     subject: "",
     introduction: isFinal && Predicate.isNotNull(invoice.past) ? document.past : "",
     items: {
       columns: [
-        { title: document.description, kind: "text" },
+        { title: document.description, kind: "name" },
         { title: document.amount, kind: "number" },
       ],
       rows: Array.map(shown(invoice, items, wording), (line) => [linesOf(line, wording), money(line.amount)]),
+      total: null,
     },
-    sums: [
-      ...sumsOf(
-        {
-          ...Struct.pick(invoice, ["subtotal", "total"]),
-          currency,
-          taxes: Tax.charges(policy, items, wording.translate, invoice),
-          taxInclusive: policy.inclusive,
-        },
-        wording,
-      ),
-      ...settlementOf({ corrections, credit, currency, paid, payments, status, total }, wording),
-    ],
+    sums,
+    schedule: null,
     further: Array.isReadonlyArrayEmpty(payments)
       ? null
       : {
@@ -342,10 +392,11 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
               moved.reference,
               money(moved.amount),
             ]),
+            total: null,
           },
         },
-    payTo: status === "unpaid" ? titled(document.payTo, wording.translate(settings.payTo)) : null,
     notes: titled(document.notes, notes),
+    signing: null,
     talk: [],
   } satisfies Sheet;
   return { sheet, electronic } satisfies Issued;
@@ -426,36 +477,41 @@ export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: L
   const currency = yield* standard;
   const { invoice } = yield* facts(wording);
   const total = Amount.Amount.make(20 * 10 ** currency.decimals);
+  const price = format.money({ amount: total, currency });
   return yield* publish(null, {
-    ...letterhead({
+    ...(yield* letterhead({
       buyer: { name: customer, company: "", taxId: "", country: companyCountry(settings), address: [] },
       seller: Issuing.sellerOf(settings),
       language,
       settings,
       wording,
-    }),
+      isOwed: true,
+    })),
     day: today,
     title: document.invoice,
     number: invoice,
-    status: { text: messages.vocabulary.invoiceStatus.unpaid, tone: tones.unpaid },
-    addressee: document.billTo,
+    heading: headed(messages, document.invoice, invoice),
+    mark: document.field(document.balance, price),
     facts: [
       { label: document.invoicedOn, value: format.day(today) },
       { label: document.dueOn, value: format.day(CalendarDate.addDays(today, 14)) },
+      { label: document.currency, value: currency.code },
     ],
     subject: "",
     introduction: "",
     items: {
       columns: [
-        { title: document.description, kind: "text" },
+        { title: document.description, kind: "name" },
         { title: document.amount, kind: "number" },
       ],
-      rows: [[product, format.money({ amount: total, currency })]],
+      rows: [[product, price]],
+      total: null,
     },
     sums: sumsOf({ currency, subtotal: total, taxes: [], taxInclusive: false, total }, wording),
-    payTo: titled(document.payTo, wording.translate(settings.payTo)),
+    schedule: null,
     further: null,
     notes: null,
+    signing: null,
     talk: [],
   });
 });
@@ -470,7 +526,13 @@ const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: Co
       with: {
         added: { orderBy: { id: "asc" } },
         credited: { with: { item: true }, orderBy: { itemId: "asc" } },
-        invoice: { with: { customer: { columns: {}, with: { money: { columns: { code: true, decimals: true } } } } } },
+        invoice: {
+          with: {
+            customer: { columns: {}, with: { money: { columns: { code: true, decimals: true } } } },
+            corrections: { columns: { kind: true, number: true, total: true }, orderBy: { id: "asc" } },
+            allocations: { with: { transaction: true }, orderBy: { transactionId: "asc" } },
+          },
+        },
       },
     }),
   );
@@ -487,29 +549,40 @@ const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: Co
       ...Struct.pick(item, ["description", "fields", "taxable"]),
     })),
   ];
+  const title = messages.vocabulary.documentKind[correction.kind];
+  const payments = Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount));
+  const settled = settlementOf(
+    { ...Struct.pick(invoice, ["corrections", "credit", "paid", "status", "total"]), currency, payments },
+    wording,
+  );
+  const left = Array.last(settled);
   const sheet = {
-    ...invoiceHead({ buyer, fields, seller, language, settings, wording }),
+    ...(yield* letterhead({ buyer, seller, language, settings, wording, isOwed: invoice.status === "unpaid" })),
     day: correction.issuedOn,
-    title: messages.vocabulary.documentKind[correction.kind],
+    title,
     number: correction.number,
-    status: null,
-    addressee: document.billTo,
+    heading: headed(messages, title, correction.number),
+    mark: "",
     facts: [
       { label: document.issuedOn, value: format.day(correction.issuedOn) },
       { label: document.corrects, value: invoice.number ?? "" },
       { label: document.invoicedOn, value: format.day(invoice.issuedOn) },
+      ...(correction.reason === "" ? [] : [{ label: document.reason, value: correction.reason }]),
+      ...buyerFacts(buyer, wording, fields),
+      { label: document.currency, value: currency.code },
     ],
-    subject: correction.reason,
+    subject: "",
     introduction: "",
     items: {
       columns: [
-        { title: document.description, kind: "text" },
+        { title: document.description, kind: "name" },
         { title: document.amount, kind: "number" },
       ],
       rows: Array.map(shown(invoice, lines, wording), (line) => [
         linesOf(line, wording),
         format.money({ amount: line.amount, currency }),
       ]),
+      total: null,
     },
     sums: sumsOf(
       {
@@ -520,9 +593,24 @@ const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: Co
       },
       wording,
     ),
-    further: null,
-    payTo: null,
+    schedule: null,
+    // What the invoice comes to with everything that corrects it, what was paid of it, and what is left.
+    further: {
+      title: document.corrected,
+      table: {
+        columns: [
+          { title: headed(messages, document.invoice, invoice.number ?? ""), kind: "text" },
+          { title: document.amount, kind: "number" },
+        ],
+        rows: [
+          [document.total, format.money({ amount: invoice.total, currency })],
+          ...Array.map(Array.dropRight(settled, 1), ({ label, value }) => [label, value]),
+        ],
+        total: Option.getOrNull(Option.map(left, ({ label, value }) => [label, value])),
+      },
+    },
     notes: null,
+    signing: null,
     talk: [],
   } satisfies Sheet;
   return { sheet, electronic: correction.electronic } satisfies Issued;
@@ -549,46 +637,43 @@ export const correctionXml = Effect.fn("Documents.correctionXml")(function* (
   return yield* electronicFile(electronic, syntax, invoice, kind);
 });
 
-/** A quote that waits for an answer says how long, which is enough. */
-const stages: Readonly<Record<QuoteStage, "calm" | "good" | null>> = {
-  accepted: "good",
-  delivered: null,
-  draft: "calm",
-  lost: "calm",
-  on_hold: "calm",
-  withdrawn: "calm",
-};
-
 /** The document of a quote, in the language of its reader. Customers do not see what was not sent yet. */
 export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, customerId?: CustomerId) {
   const { settings } = yield* Office;
-  const { buyer, own, wording } = yield* Quotes.find(id, customerId);
+  const { buyer, own, side, wording } = yield* Quotes.find(id, customerId);
   const { format, messages } = wording;
   const { document } = messages;
   const money = (amount: Amount.Amount) => format.money({ amount, currency: own.currency });
-  const tone = stages[own.stage];
+  const party = Issuing.buyerOf(buyer);
+  // It waits for an answer. Whoever has no account gets the address of the page by mail.
+  const isOpen = own.stage === "delivered";
+  const page = isOpen && side._tag === "Customer" ? yield* Site.quotePage(id) : null;
+  const planned = depositOf(own, wording);
   return yield* publish(null, {
-    ...letterhead({
-      buyer: Issuing.buyerOf(buyer),
+    ...(yield* letterhead({
+      buyer: party,
       seller: Issuing.sellerOf(settings),
       language: buyer.language,
       settings,
       wording,
-    }),
+    })),
     day: own.createdOn,
     title: document.quote,
     number: own.number,
-    status: Predicate.isNull(tone) ? null : { text: messages.vocabulary.quoteStage[own.stage], tone },
-    addressee: document.quoteFor,
+    heading: headed(messages, document.quote, own.number),
+    mark: isOpen ? "" : messages.vocabulary.quoteStage[own.stage],
     facts: [
       { label: document.quotedOn, value: format.day(own.createdOn) },
       { label: document.validUntil, value: format.day(own.validUntil) },
+      ...(own.contact === null ? [] : [{ label: document.contact, value: own.contact }]),
+      ...buyerFacts(party, wording),
+      { label: document.currency, value: own.currency.code },
     ],
     subject: own.subject,
     introduction: own.introduction,
     items: {
       columns: [
-        { title: document.description, kind: "text" },
+        { title: document.description, kind: "name" },
         { title: document.quantity, kind: "number" },
         { title: document.unitPrice, kind: "number" },
         { title: document.discount, kind: "number" },
@@ -601,8 +686,10 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
         discount === 0 ? "" : format.rate(discount),
         money(amount),
       ]),
+      total: null,
     },
-    sums: [...sumsOf(own, wording), ...depositOf(own, wording)],
+    sums: sumsOf(own, wording),
+    schedule: Array.isReadonlyArrayEmpty(planned) ? null : { title: document.schedule, rows: planned },
     further: Array.isReadonlyArrayEmpty(own.steps)
       ? null
       : {
@@ -614,10 +701,17 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
               { title: document.takes, kind: "word" },
             ],
             rows: Array.map(own.steps, ({ begins, name, takes }) => [name, begins, takes]),
+            total: null,
           },
         },
-    payTo: null,
     notes: titled(document.notes, own.notes),
+    signing: isOpen
+      ? {
+          address: page === null ? "" : document.field(document.acceptOnline, `${page.host}${page.pathname}`),
+          place: document.signedAt,
+          name: document.signature,
+        }
+      : null,
     talk: [],
   });
 });
@@ -629,49 +723,72 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
   const { closing, lines, opening, span } = yield* Books.statement(filter);
   const wording = yield* accountWording;
   const { format, messages } = wording;
-  const { statement: own } = messages;
+  const { document, statement: own } = messages;
   const said = own.change(format);
   const period = format.span(span);
-  const written = (amount: Amount.Amount) => (amount === 0 ? "" : format.money({ ...closing, amount }));
+  const money = (amount: Amount.Amount) => format.money({ ...closing, amount });
+  const written = (amount: Amount.Amount) => (amount === 0 ? "" : money(amount));
+  const debitOf = ({ amount }: (typeof lines)[number]) => Amount.max(amount.amount, Amount.zero);
+  const creditOf = ({ amount }: (typeof lines)[number]) => Amount.max(Amount.negate(amount.amount), Amount.zero);
+  const [debit, credit] = [Amount.sumAll(Array.map(lines, debitOf)), Amount.sumAll(Array.map(lines, creditOf))];
+  const buyer = Issuing.buyerOf(customer);
   return yield* publish(null, {
-    ...letterhead({
-      buyer: Issuing.buyerOf(customer),
+    ...(yield* letterhead({
+      buyer,
       seller: Issuing.sellerOf(settings),
       language: customer.language,
       settings,
       wording,
-    }),
+      isOwed: closing.amount > 0,
+    })),
     day: CalendarDate.min(span.until, today),
     title: own.title,
     number: period,
-    status: null,
-    addressee: own.addressee,
-    facts: [{ label: own.period, value: period }],
+    heading: own.title,
+    mark:
+      closing.amount === 0
+        ? ""
+        : closing.amount > 0
+          ? document.field(document.balance, format.money(closing))
+          : document.field(document.credit, money(Amount.negate(closing.amount))),
+    facts: [
+      { label: own.period, value: period },
+      { label: document.issuedOn, value: format.day(today) },
+      ...buyerFacts(buyer, wording),
+      { label: document.currency, value: closing.currency.code },
+    ],
     subject: "",
     introduction: "",
     items: {
       columns: [
-        { title: messages.document.day, kind: "word" },
-        { title: messages.document.description, kind: "text" },
+        { title: document.day, kind: "word" },
+        { title: document.description, kind: "text" },
         { title: own.debit, kind: "number" },
         { title: own.credit, kind: "number" },
         { title: own.balance, kind: "number" },
       ],
-      rows: Array.map(lines, ({ amount, balance, change, day }) => [
-        format.day(day),
-        Change.match(change, said),
-        written(Amount.max(amount.amount, Amount.zero)),
-        written(Amount.max(Amount.negate(amount.amount), Amount.zero)),
-        format.money(balance),
-      ]),
+      rows: [
+        [format.day(span.from), own.opening, "", "", format.money(opening)],
+        ...Array.map(lines, (line) => [
+          format.day(line.day),
+          Change.match(line.change, said),
+          written(debitOf(line)),
+          written(creditOf(line)),
+          format.money(line.balance),
+        ]),
+      ],
+      total: [document.total, "", money(debit), money(credit), format.money(closing)],
     },
     sums: [
       { label: own.opening, value: format.money(opening), isTotal: false },
+      { label: own.debit, value: money(debit), isTotal: false },
+      { label: own.credit, value: money(Amount.negate(credit)), isTotal: false },
       { label: own.closing, value: format.money(closing), isTotal: true },
     ],
+    schedule: null,
     further: null,
-    payTo: closing.amount > 0 ? titled(messages.document.payTo, wording.translate(settings.payTo)) : null,
-    notes: closing.amount < 0 ? { title: messages.document.notes, text: own.inFavour } : null,
+    notes: null,
+    signing: null,
     talk: [],
   });
 });
@@ -693,7 +810,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
     Array.join([document.ticket, number], " "),
     [
       {
-        ...letterhead({
+        ...(yield* letterhead({
           buyer: {
             name: asks.name,
             company: requester._tag === "Customer" && requester.name !== asks.name ? requester.name : "",
@@ -705,12 +822,12 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
           language,
           settings,
           wording,
-        }),
+        })),
         day: CalendarDate.ofInstant(DateTime.setZone(lastReplyAt, settings.timeZone)),
         title: document.ticket,
         number,
-        status: { text: statusName(wording, status), tone: "calm" },
-        addressee: vocabulary.ticketField.requester,
+        heading: headed(messages, document.ticket, number),
+        mark: statusName(wording, status),
         facts: [
           { label: vocabulary.ticketField.department, value: translate(ticket.department) },
           { label: document.openedAt, value: format.instant(ticket.createdAt) },
@@ -720,9 +837,10 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
         introduction: "",
         items: null,
         sums: [],
+        schedule: null,
         further: null,
-        payTo: null,
         notes: null,
+        signing: null,
         talk: Array.map(said, ({ attachments, author, createdAt: at, message, name, notation }) => ({
           name: name ?? (author === "staff" ? seller.name : asks.name),
           when: format.instant(at),
@@ -801,11 +919,11 @@ const filesOfLink = Effect.fnUntraced(function* (id: JointPaymentId) {
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
-    const services = yield* Effect.context<Database | Printer | Registry | Storage | Vault>();
+    const services = yield* Effect.context<Database | Printer | Registry | Site.Site | Storage | Vault>();
     type Files = Effect.Effect<
       ReadonlyArray<Enclosure>,
       NotFound | Failure,
-      Database | Office | Printer | Registry | Storage | Vault
+      Database | Office | Printer | Registry | Site.Site | Storage | Vault
     >;
     const made = (files: Files) =>
       inquiry(files).pipe(
@@ -816,7 +934,11 @@ export const enclosures = Layer.effect(
     const some = (files: Files) =>
       made(Effect.flatMap(Office, ({ settings }) => (settings.mailsCarryDocuments ? files : Effect.succeed([]))));
     const one = (
-      pdf: Effect.Effect<Enclosure, NotFound | Failure, Database | Office | Printer | Registry | Storage | Vault>,
+      pdf: Effect.Effect<
+        Enclosure,
+        NotFound | Failure,
+        Database | Office | Printer | Registry | Site.Site | Storage | Vault
+      >,
     ) => some(Effect.map(pdf, Array.of));
     const invoiceOf = ({ invoiceId }: { readonly invoiceId: InvoiceId }) => some(invoiceFiles(invoiceId));
     const noteOf = ({ correctionId }: { readonly correctionId: CorrectionId | null }) =>
