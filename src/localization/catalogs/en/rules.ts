@@ -255,7 +255,7 @@ export const rule: Messages["rule"] = {
   payout_without_account: "Bank account missing",
   payout_not_waiting: "Payout already dealt with",
   transfers_not_sepa: "SEPA only for euros from IBAN to IBAN",
-  note_not_yours: "Note of somebody else; read only",
+  note_not_yours: "Reserved for the author of the note",
   permission_not_yours: "Permission missing in one’s own role",
   copies_not_yours: "No permission to see the content of these mails",
   copies_beyond_website: "Mails about the whole account not possible for somebody limited to one website",

@@ -1,6 +1,6 @@
 /**
- * What staff write down, for themselves and for each other. Whoever wrote a note, and whoever may do everything, can always
- * read and change it.
+ * What staff write down, for themselves and for each other. A note belongs to whoever wrote it: they decide who reads it,
+ * and may let these change what it says. Whoever may do everything can do all of that as well.
  */
 import { Schema, Struct } from "effect";
 
@@ -14,13 +14,20 @@ import { Body, Line, OptionalLine } from "./Text.ts";
 /** How long a note can be. */
 export const longestNote = 20_000;
 
-export const StaffNoteInput = Schema.Struct({
+/** What a note says. */
+export const StaffNoteText = Schema.Struct({
   title: Line,
   /** Markdown. A line such as `- [ ] Call the bank` has a box that is ticked where the note is read. */
   text: Body.check(Schema.isMaxLength(longestNote)),
+});
+export type StaffNoteText = typeof StaffNoteText.Type;
+
+/** A note with everything that its author decides. */
+export const StaffNoteInput = Schema.Struct({
+  ...StaffNoteText.fields,
   /** Who reads it: whoever wrote it alone, those with a role, or everyone. */
   reader: Reader,
-  /** Whether those who read it can change it as well. */
+  /** Whether those who read it can change what it says as well. */
   readersChange: Schema.Boolean,
   /** Whether it comes before the others. */
   pinned: Schema.Boolean,
@@ -30,6 +37,13 @@ export const StaffNoteInput = Schema.Struct({
 export type StaffNoteInput = typeof StaffNoteInput.Type;
 
 export const PinnedNote = StaffNoteInput.mapFields(Struct.pick(["pinned"]));
+
+/**
+ * What somebody may do with a note: only read it, change what it says as well, or everything. That is to decide who reads
+ * it, what it is about and where it stands, and to delete it.
+ */
+export const NoteRight = Schema.Literals(["read", "write", "all"]);
+export type NoteRight = typeof NoteRight.Type;
 
 export const StaffNoteEntry = Schema.Struct({
   ...Struct.omit(StaffNoteInput.fields, ["about", "text"]),
@@ -41,8 +55,8 @@ export const StaffNoteEntry = Schema.Struct({
   boxes: Schema.Struct({ ticked: Schema.Int, all: Schema.Int }),
   /** When it was last saved. A box that is ticked does not count. */
   changedAt: Schema.DateTimeUtc,
-  /** Whether the one who asks can change it. */
-  mayChange: Schema.Boolean,
+  /** What the one who asks may do with it. */
+  right: NoteRight,
 });
 export type StaffNoteEntry = typeof StaffNoteEntry.Type;
 
