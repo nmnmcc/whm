@@ -4,11 +4,11 @@
  */
 import { NodeCrypto, NodeServices } from "@effect/platform-node";
 import { PgliteClient } from "@effect/sql-pglite";
-import { Array, Clock, Duration, Effect, Layer, Redacted } from "effect";
+import { Array, Clock, Context, Duration, Effect, Layer, Logger, LogLevel, Redacted, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
 import { Installation } from "#domain/Installation";
-import { extensions } from "#server/database/Pglite";
+import * as Pglite from "#server/database/Pglite";
 import { migrate, migrations } from "#server/database/PgliteMigrations";
 import { Printer } from "#server/documents/Printer";
 import { Assets } from "#server/http/Assets";
@@ -58,12 +58,36 @@ const past = Layer.effectDiscard(
   Effect.flatMap(Clock.currentTimeMillis, (now) => Time.set(now - Duration.toMillis(Story.length))),
 );
 
+/** What has gone wrong in a world so far, as its log says. */
+class Mishaps extends Context.Service<Mishaps, ReadonlyArray<string>>()("wsctl/demo/Dump/Mishaps") {}
+
+const noted = Layer.unwrap(
+  Effect.sync(() => {
+    const mishaps = Array.empty<string>();
+    const note = Logger.make(({ logLevel, message }) => {
+      if (LogLevel.isGreaterThanOrEqualTo(logLevel, "Error")) mishaps.push(globalThis.String(message));
+    });
+    return Layer.merge(Logger.layer([note], { mergeWithExisting: true }), Layer.succeed(Mishaps, mishaps));
+  }),
+);
+
+/** Something did not work while the company lived its months. */
+export class Broken extends Schema.TaggedError<Broken, { readonly brand: unique symbol }>()("Broken", {
+  count: Schema.Int,
+  first: Schema.String,
+}) {
+  override get message() {
+    return `${this.count} things did not work, the first of them: ${this.first}`;
+  }
+}
+
 /** A world with an empty database. */
 export const empty = World.layer(Story.address).pipe(
   Layer.provide(unseen),
   Layer.provideMerge(Layer.effectDiscard(migrated)),
-  Layer.provideMerge(Layer.unwrap(Effect.as(Layer.build(past), PgliteClient.layer({ extensions })))),
+  Layer.provideMerge(Layer.unwrap(Effect.as(Layer.build(past), Pglite.layer()))),
   Layer.provideMerge(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
+  Layer.provideMerge(noted),
 );
 
 /**
@@ -83,6 +107,11 @@ const slimming = [
 /** Fills an empty world, and answers its database in one file. */
 export const make = Effect.gen(function* () {
   yield* furnished;
+  // What does not work in this database does not work for who looks at the demo either, so there is none of it then.
+  const mishaps = yield* Mishaps;
+  if (Array.isReadonlyArrayNonEmpty(mishaps)) {
+    return yield* new Broken({ count: mishaps.length, first: Array.headNonEmpty(mishaps) });
+  }
   const { dumpDataDir, pglite } = yield* PgliteClient.PgliteClient;
   yield* Effect.forEach(slimming, (statement) => Effect.promise(() => pglite.exec(statement)));
   const dump = yield* dumpDataDir("gzip");
