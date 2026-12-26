@@ -533,6 +533,9 @@ export const relations = defineRelations(schema, (r) => ({
     order: r.one.quoteOrders({ from: r.quotes.id, to: r.quoteOrders.quoteId }),
     messages: r.many.quoteMessages(),
   },
+  stockWaits: {
+    product: r.one.products({ from: r.stockWaits.productId, to: r.products.id, optional: false }),
+  },
   quoteMessages: {
     quote: r.one.quotes({ from: r.quoteMessages.quoteId, to: r.quotes.id, optional: false }),
     admin: r.one.admins({ from: r.quoteMessages.adminId, to: r.admins.id }),

@@ -1225,6 +1225,33 @@ const abouts = {
     );
     return yield* aboutIssue(issue, body);
   }),
+  StockWaitInvited: Effect.fnUntraced(function* ({ link, productId, validUntil }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.products.findFirst({ where: { id: productId } }));
+    return {
+      facts: ({ format, translate }) => ({
+        product: translate(name),
+        validUntil: format.instantWithZone(validUntil),
+        link,
+      }),
+    };
+  }),
+  StockArrived: Effect.fnUntraced(function* ({ waitId }) {
+    const { read } = yield* Database;
+    const { keptUntil, product, quantity } = yield* asked(
+      read.query.stockWaits.findFirst({ where: { id: waitId }, with: { product: { with: { group: true } } } }),
+    );
+    // By now it may be ordered already.
+    if (keptUntil === null || product.group === null || product.slug === null) return yield* new NotFound();
+    const { href } = yield* Site.keptStockPage({ group: product.group.slug, product: product.slug }, waitId);
+    return {
+      facts: (wording) => ({
+        product: counted(wording, wording.translate(product.name), quantity),
+        until: wording.format.instantWithZone(keptUntil),
+        link: href,
+      }),
+    };
+  }),
   FollowerInvited: ({ language, link, validUntil }) =>
     Effect.succeed({
       language,

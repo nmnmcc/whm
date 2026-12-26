@@ -38,6 +38,7 @@ import {
   PayMethodId,
   PayableId,
   PriceChangeId,
+  ProductId,
   ProjectId,
   ProjectMessageId,
   ProjectTaskId,
@@ -46,6 +47,7 @@ import {
   SavedViewId,
   ServerId,
   ServiceId,
+  StockWaitId,
   TaxIdCheckId,
   TemplateId,
   TicketFeeId,
@@ -259,6 +261,10 @@ export const Message = Schema.TaggedUnion({
   WorkAhead: { issueId: NetworkIssueId },
   /** What was learned from an outage or from work. */
   IssueSummary: { issueId: NetworkIssueId },
+  /** Asks whether an address belongs to whoever wants to wait for a product that is sold out, without having an account. */
+  StockWaitInvited: { productId: ProductId, validUntil: Schema.DateTimeUtc, link: Link },
+  /** What somebody has waited for is kept for them now. */
+  StockArrived: { waitId: StockWaitId },
   /** Asks whether an address belongs to whoever wants mails about the network without having an account. */
   FollowerInvited: { language: Language, validUntil: Schema.DateTimeUtc, link: Link },
   QuoteDelivered: { quoteId: QuoteId },
@@ -526,6 +532,8 @@ const mails = {
   IssueTold: ["network", "content"],
   WorkAhead: ["network", "content"],
   IssueSummary: ["network", "content"],
+  StockWaitInvited: ["product", "services"],
+  StockArrived: ["product", "services"],
   FollowerInvited: ["network", "content"],
   QuoteDelivered: ["invoice", "billing"],
   QuoteShared: ["invoice", "billing"],

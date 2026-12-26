@@ -224,13 +224,24 @@ export const Retirement = Schema.Struct({
 });
 export type Retirement = typeof Retirement.Type;
 
+/** How much there is of a product. */
+export const Supply = Schema.Struct({
+  /** How many are left. There is no limit without a number. */
+  stock: Schema.NullOr(Stock),
+  /** The day on which there will be more of it, which the store tells once it is sold out. */
+  arrivesOn: Schema.NullOr(CalendarDate),
+});
+export type Supply = typeof Supply.Type;
+
 export const ProductView = Schema.Struct({
   ...published,
   id: ProductId,
   status: ProductStatus,
   /** When its sale ends, or has ended, if somebody said so. */
   retirement: Schema.NullOr(Retirement),
-  stock: Schema.NullOr(Stock),
+  ...Supply.fields,
+  /** How many wait for it, and for how many something is kept, which is off the stock already. */
+  waits: Schema.Struct({ waiting: Schema.Int, kept: Schema.Int }),
 });
 export type ProductView = typeof ProductView.Type;
 

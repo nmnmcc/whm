@@ -667,6 +667,21 @@ export const mail: Messages["mail"] = {
         given("link", "Les mesures et tout le suivi se trouvent ici :\n{{link}}"),
       ),
     },
+    StockWaitInvited: {
+      subject: "Confirmation : liste d’attente pour {{product}}",
+      body: letter(
+        "Quelqu’un nous a demandé d’avertir cette adresse dès que {{product}} sera de nouveau disponible. Si c’était vous, ouvrez ce lien avant le {{validUntil}} :\n{{link}}",
+        "Sinon, ignorez ce message. Vous n’en recevrez pas d’autre.",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} est disponible",
+      body: letter(
+        "{{product}} est de nouveau disponible et vous est réservé jusqu’au {{until}}.",
+        "Vous pouvez commander ici :\n{{link}}",
+        "Ensuite, la réservation passera à la personne suivante sur la liste d’attente.",
+      ),
+    },
     FollowerInvited: {
       subject: "Confirmation : état du réseau de {{company}}",
       body: letter(
@@ -1070,6 +1085,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "Ouvrir le litige",
     see_domain: "Voir le nom de domaine",
     order_domain: "Enregistrer le domaine",
+    order_product: "Commander",
     see_failures: "Voir les tâches en échec",
     see_invoice: "Voir la facture",
     see_credit: "Voir le crédit",

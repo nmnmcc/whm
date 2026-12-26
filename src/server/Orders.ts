@@ -318,7 +318,8 @@ export const book = Effect.fn("Orders.book")(function* (
   const { settings } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
   yield* areNamed(products);
-  yield* Stock.take(countedIn(products));
+  const waits = Array.flatMap(products, ({ waitId }) => Array.fromNullishOr(waitId));
+  yield* Stock.takeKept(countedIn(products), waits);
   const order = yield* Ordering.enter({
     total: totals.total,
     promotionId: promotion?.id ?? null,

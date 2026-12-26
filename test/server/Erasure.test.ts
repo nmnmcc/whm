@@ -137,6 +137,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
         "payout_requests",
         "projects",
         "sign_ins",
+        "stock_waits",
         "ticket_replies",
         "tickets",
         "users",

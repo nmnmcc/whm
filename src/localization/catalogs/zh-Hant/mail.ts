@@ -638,6 +638,21 @@ export const mail: Messages["mail"] = {
         given("link", "各項措施和全部進展請見：\n{{link}}"),
       ),
     },
+    StockWaitInvited: {
+      subject: "請確認：{{product}} 的到貨通知",
+      body: letter(
+        "有人請我們在 {{product}} 到貨時通知此地址。如果是您本人，請在 {{validUntil}} 前開啟此連結：\n{{link}}",
+        "如果不是您本人，請忽略此郵件，我們不會再傳送。",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} 已到貨",
+      body: letter(
+        "{{product}} 已到貨，並為您保留至 {{until}}。",
+        "您可以在此訂購：\n{{link}}",
+        "逾期後將保留給下一位登記者。",
+      ),
+    },
     FollowerInvited: {
       subject: "請確認：{{company}} 的網路狀態通知",
       body: letter(
@@ -1001,6 +1016,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "開啟爭議",
     see_domain: "查看網域",
     order_domain: "註冊網域",
+    order_product: "立即訂購",
     see_failures: "查看失敗的工作",
     see_invoice: "查看帳單",
     see_credit: "查看餘額",

@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 import type { ListLook } from "#domain/Store";
 
 import { inquiry } from "../Operation.ts";
+import * as StockWaits from "../StockWaits.ts";
 import * as Store from "../Store.ts";
 import * as TaxIds from "../TaxIds.ts";
 
@@ -36,6 +37,9 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
     suggestDomains: ({ query }) =>
       Effect.flatMap(visitorWith(query), (visitor) => Store.suggestDomains(query, visitor)),
     whois: ({ params }) => Store.whois(params.name),
+    awaitStock: ({ params, payload }) => StockWaits.invite(params.id, payload),
+    confirmWait: ({ payload }) => StockWaits.confirm(payload.token),
+    keptStock: ({ params }) => inquiry(StockWaits.kept(params.id)),
     quote: ({ payload: { stranger, ...cart }, query }) =>
       Effect.gen(function* () {
         const visitor = yield* visitorWith(query);

@@ -183,6 +183,9 @@ export const catalog: StaffTexts["catalog"] = {
     left: "残数",
     stockHint: "すぐに反映されます。注文ごとに 1 つ減ります",
     changeStock: "在庫を変更",
+    arrivesOn: "入荷予定日",
+    arrivesHint: "売り切れの間、ストアに表示されます",
+    awaited: (waiting: string, kept: string): string => `待ち ${waiting} 件、取り置き ${kept} 件`,
     usage: {
       hint: "価格に加えて暦月ごとに請求。変更は翌月から適用されます",
       scheme: "計算方法",

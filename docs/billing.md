@@ -1711,6 +1711,24 @@ A product says in **Quantity** what it means to order several:
 
 Each unit is taken off the **Stock**. What is ordered and never delivered is put back.
 
+### Products that are sold out
+
+A product of which nothing is left stays in the store, with its prices and what it has. Its page says how many wait for it
+and from when on there will be more, if you enter that day under **Change stock** on the page **Setup**.
+
+Whoever wants it leaves an address there, and chooses how many they want, up to 10, and with which options. Customers who
+are signed in need no address, as the mail goes to the people of the account. An address of somebody without an account
+counts [once it is confirmed](mail.md#what-is-sent-and-to-whom) with the link that is sent there.
+
+Once there is some of the product again, because you have changed the stock or an order was cancelled, it is kept for those
+who have waited longest, for 24 hours each. They get a mail with a link, with which they order it like any other product:
+with other options, for another term, or fewer of it. What is kept is off the stock, so that nobody else can order it. What
+somebody has not ordered by then goes to the next. Whoever wants more than there is waits on, and those behind them get what
+is there.
+
+The page **Setup** says how many wait and for how many something is kept. If you count your stock again, count what is kept as
+gone.
+
 ## Paying by use
 
 A product can also cost something for how much of its server a service uses. That comes on top of the price of the product,

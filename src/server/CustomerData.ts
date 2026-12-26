@@ -53,11 +53,13 @@ const {
   quoteMessages,
   quotes,
   services,
+  stockWaits,
   taxIdChecks,
   ticketReplies,
   tickets,
   transactions,
   users,
+  watchedNames,
 } = tables;
 
 /** A table of a part, and which of its rows are the customer's. */
@@ -105,14 +107,14 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       mergers: own(mergers, mergers.customerId),
       formerAccounts: own(formerAccounts, formerAccounts.customerId),
     },
-    orders: { orders: own(orders, orders.customerId) },
+    orders: { orders: own(orders, orders.customerId), stockWaits: own(stockWaits, stockWaits.customerId) },
     services: {
       services: own(services, services.customerId),
       cancelRequests: of(cancelRequests, cancelRequests.serviceId, servicesOf),
       billables: own(billables, billables.customerId),
       fields: of(fieldValues, fieldValues.serviceId, servicesOf),
     },
-    domains: { domains: own(domains, domains.customerId) },
+    domains: { domains: own(domains, domains.customerId), watchedNames: own(watchedNames, watchedNames.customerId) },
     billing: {
       invoices: own(invoices, invoices.customerId),
       invoiceItems: of(invoiceItems, invoiceItems.invoiceId, invoicesOf),

@@ -661,6 +661,21 @@ export const mail: Messages["mail"] = {
         given("link", "The measures and all updates are here:\n{{link}}"),
       ),
     },
+    StockWaitInvited: {
+      subject: "Please confirm: waiting list for {{product}}",
+      body: letter(
+        "Someone asked us to tell this address when {{product}} is available again. If that was you, please open this link by {{validUntil}}:\n{{link}}",
+        "If it was not you, ignore this message. No more will come.",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} is available",
+      body: letter(
+        "{{product}} is available again, and reserved for you until {{until}}.",
+        "You can order it here:\n{{link}}",
+        "After that it goes to whoever is next on the waiting list.",
+      ),
+    },
     FollowerInvited: {
       subject: "Please confirm: news about the network of {{company}}",
       body: letter(
@@ -1064,6 +1079,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "Open dispute",
     see_domain: "View domain",
     order_domain: "Register domain",
+    order_product: "Order now",
     see_failures: "View failed work",
     see_invoice: "View invoice",
     see_credit: "View credit",

@@ -5,7 +5,7 @@ import { Choices } from "./Choice.ts";
 import { Answers } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
 import { mostListed } from "./DomainList.ts";
-import { DomainId, ProductId, ServiceId } from "./Ids.ts";
+import { DomainId, ProductId, ServiceId, StockWaitId } from "./Ids.ts";
 import { NewPassword } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
@@ -45,6 +45,8 @@ export const CartProduct = Schema.Struct({
   answers: Schema.optionalKey(Answers),
   /** The password for the root user of a server. Without one, wsctl chooses it. */
   rootPassword: Schema.optionalKey(NewPassword),
+  /** What was kept of it for whoever waited while it was sold out, by the ID in the link of the mail about that. */
+  waitId: Schema.optionalKey(StockWaitId),
 });
 export type CartProduct = typeof CartProduct.Type;
 

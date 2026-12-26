@@ -545,6 +545,11 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `Watched the domain ${format.host(domain)}`,
   NameUnwatched: ({ domain }) => `Stopped watching the domain ${format.host(domain)}`,
   WatchedNameFree: ({ domain }) => `The watched domain ${format.host(domain)} is available`,
+  StockAwaited: ({ name, quantity }) => `Joined the waiting list: ${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `Left the waiting list: ${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `Reserved for the waiting list until ${format.instant(until)}: ${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) => `Reservation for the waiting list ended: ${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `Subscribed to the network issue “${name}”`,
   IssueUnfollowed: ({ name }) => `Unsubscribed from the network issue “${name}”`,
   FollowerAdded: () => "Network status followed by a visitor",

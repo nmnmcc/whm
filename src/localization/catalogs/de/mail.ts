@@ -669,6 +669,21 @@ export const mail: Messages["mail"] = {
         given("link", "Die Maßnahmen und den ganzen Verlauf finden Sie hier:\n{{link}}"),
       ),
     },
+    StockWaitInvited: {
+      subject: "Bitte bestätigen: Warteliste für {{product}}",
+      body: letter(
+        "jemand hat uns gebeten, dieser Adresse Bescheid zu geben, sobald {{product}} wieder verfügbar ist. Wenn Sie das waren, öffnen Sie bitte bis {{validUntil}} diesen Link:\n{{link}}",
+        "Wenn Sie das nicht waren, ignorieren Sie diese Nachricht. Es kommt dann keine weitere.",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} ist verfügbar",
+      body: letter(
+        "{{product}} ist wieder verfügbar und bis {{until}} für Sie reserviert.",
+        "Hier können Sie bestellen:\n{{link}}",
+        "Danach geht die Reservierung an die nächste Person auf der Warteliste.",
+      ),
+    },
     FollowerInvited: {
       subject: "Bitte bestätigen: Netzwerkstatus von {{company}}",
       body: letter(
@@ -1068,6 +1083,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "Streitfall öffnen",
     see_domain: "Domain ansehen",
     order_domain: "Domain registrieren",
+    order_product: "Jetzt bestellen",
     see_failures: "Fehlgeschlagene Aufgaben ansehen",
     see_invoice: "Rechnung ansehen",
     see_credit: "Guthaben ansehen",

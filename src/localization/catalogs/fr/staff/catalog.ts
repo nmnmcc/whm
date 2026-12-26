@@ -203,6 +203,9 @@ export const catalog: StaffTexts["catalog"] = {
     left: "Unités restantes",
     stockHint: "S’applique aussitôt ; chaque commande en retire une",
     changeStock: "Modifier le stock",
+    arrivesOn: "De nouveau disponible le",
+    arrivesHint: "Affiché dans la boutique tant que le produit est épuisé",
+    awaited: (waiting: string, kept: string): string => `${waiting} en attente, ${kept} réservés`,
     usage: {
       hint: "En plus du prix, par mois civil ; les modifications s’appliquent dès le mois suivant",
       scheme: "Calcul",

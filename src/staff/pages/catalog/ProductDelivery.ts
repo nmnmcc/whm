@@ -52,7 +52,7 @@ export const ProductDelivery = Html.component({
       const own = texts.catalog;
       const here = StaffRoute.ProductDelivery.href({ params });
       return ProductPage(h, h.reads, h.queries, "ProductDelivery", ({ draft, product }) => {
-        const { id, status, stock } = product;
+        const { arrivesOn, id, status, stock } = product;
         const values = drafted(product, draft);
         const marks: Marks<never> = (parts) => Waiting(h, words, texts, id, draft, parts);
         return Loaded(h, words, AsyncResult.all({ choices, servers, trials }), (known) => {
@@ -91,7 +91,15 @@ export const ProductDelivery = Html.component({
                   h.div
                     .class("form form-sheet form-pairs")
                     .children(
-                      ...DeliveryInputs(h, words, texts, form, known, marks, StockLine(h, words, texts, params, stock)),
+                      ...DeliveryInputs(
+                        h,
+                        words,
+                        texts,
+                        form,
+                        known,
+                        marks,
+                        StockLine(h, words, texts, params, product),
+                      ),
                       fields.save(),
                     ),
                   delivery._tag === "Account" &&
@@ -102,7 +110,7 @@ export const ProductDelivery = Html.component({
                 );
               },
             }),
-            SettingStock(h, { props: { id, stock, isOpen: search.do === "stock", back: here } }),
+            SettingStock(h, { props: { id, supply: { stock, arrivesOn }, isOpen: search.do === "stock", back: here } }),
             values.delivery._tag === "Account" &&
               Trying(h, {
                 props: {

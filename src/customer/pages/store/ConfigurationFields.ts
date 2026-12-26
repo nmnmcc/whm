@@ -20,6 +20,7 @@ import * as Amount from "#domain/Amount";
 import type { KeptDomain } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { WantedDomain } from "#domain/DomainIdeas";
+import type { StockWaitId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import type { FoundDomain, Look, Offer, StoreProduct } from "#domain/Store";
 
@@ -40,6 +41,8 @@ interface Context<M> {
   readonly texts: StoreTexts;
   readonly look: Look;
   readonly product: StoreProduct;
+  /** The wait at whose end the product was kept, if it was sold out. */
+  readonly waitId: StockWaitId | null;
   /** The domains that are in the cart already. */
   readonly domains: ReadonlyArray<KeptDomain>;
   readonly referral: Parameters<typeof OrderSum<M, []>>[3]["referral"];
@@ -312,12 +315,12 @@ const otherOf = (offers: ReadonlyArray<Offer>, chosen: Cycle.Cycle): Option.Opti
 /** What the configuration comes to, and what leads on with it. */
 const Coming = <M>(
   h: Html.H<M>,
-  { look, product, referral, texts, words, year }: Context<M>,
+  { look, product, referral, texts, waitId, words, year }: Context<M>,
   form: Fields.Parts<Written>,
 ) => {
   const { value: written } = form.whole;
   const { domain } = written;
-  const priced = (one: Written) => Option.getOrNull(pricedOf(one, product.id));
+  const priced = (one: Written) => Option.getOrNull(pricedOf(one, { productId: product.id, waitId }));
   return Price(h, {
     props: { cart: priced(written), look },
     view: (quoted) => {

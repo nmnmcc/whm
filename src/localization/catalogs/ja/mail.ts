@@ -669,6 +669,21 @@ export const mail: Messages["mail"] = {
         given("link", "対策とこれまでの経過はこちらでご確認いただけます。\n{{link}}"),
       ),
     },
+    StockWaitInvited: {
+      subject: "ご確認ください：{{product}} の入荷通知",
+      body: letter(
+        "{{product}} が入荷したらこのアドレスにお知らせするよう、お申し込みがありました。お客様ご本人の場合は、{{validUntil}} までに次のリンクを開いてください。\n{{link}}",
+        "お心当たりがない場合は、このメッセージを無視してください。今後お送りすることはありません。",
+      ),
+    },
+    StockArrived: {
+      subject: "{{product}} が入荷しました",
+      body: letter(
+        "{{product}} が入荷しました。{{until}} まで、お客様のために取り置いています。",
+        "ご注文はこちらからお手続きいただけます。\n{{link}}",
+        "期限を過ぎると、次にお待ちの方にご案内します。",
+      ),
+    },
     FollowerInvited: {
       subject: "ご確認ください：{{company}} のネットワーク状況のお知らせ",
       body: letter(
@@ -1076,6 +1091,7 @@ export const mail: Messages["mail"] = {
     see_dispute: "異議申し立てを開く",
     see_domain: "ドメインを表示",
     order_domain: "ドメインを登録",
+    order_product: "注文する",
     see_failures: "失敗した処理を表示",
     see_invoice: "請求書を表示",
     see_credit: "残高を表示",

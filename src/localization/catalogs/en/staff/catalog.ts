@@ -187,6 +187,9 @@ export const catalog = {
     left: "Units left",
     stockHint: "Applies at once; every order takes one away",
     changeStock: "Change stock",
+    arrivesOn: "Available again from",
+    arrivesHint: "Shown in the store while the product is sold out",
+    awaited: (waiting: string, kept: string): string => `${waiting} waiting, ${kept} reserved`,
     usage: {
       hint: "On top of the price, per calendar month; changes apply from the next month",
       scheme: "Calculation",

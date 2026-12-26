@@ -628,6 +628,12 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} iniciado`,
   NameUnwatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} encerrado`,
   WatchedNameFree: ({ domain }) => `Domínio monitorado ${format.host(domain)} disponível`,
+  StockAwaited: ({ name, quantity }) => `Entrada na lista de espera: ${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `Saída da lista de espera: ${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `Reservado para a lista de espera até ${format.instant(until)}: ${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) =>
+    `Reserva para a lista de espera expirada: ${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `Inscrição no incidente de rede “${name}”`,
   IssueUnfollowed: ({ name }) => `Inscrição no incidente de rede “${name}” cancelada`,
   FollowerAdded: () => "Inscrição de um visitante no status da rede",

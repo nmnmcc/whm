@@ -22,6 +22,18 @@ export class ShowSection extends UiHttpApi.QueryService<ShowSection>()("customer
   ...from,
   endpoint: "section",
 }) {}
+/** What the account waits for of a product, or what is kept for it. */
+export class ShowWait extends UiHttpApi.QueryService<ShowWait>()("customer/ShowWait", {
+  ...queries,
+  group: "orders",
+  endpoint: "stockWait",
+}) {}
+/** What is kept of a product for whoever has waited for it. */
+export class ShowKept extends UiHttpApi.QueryService<ShowKept>()("customer/ShowKept", {
+  ...queries,
+  group: "store",
+  endpoint: "keptStock",
+}) {}
 export class ShowProduct extends UiHttpApi.QueryService<ShowProduct>()("customer/ShowProduct", {
   ...from,
   endpoint: "product",

@@ -1,6 +1,6 @@
 /** What visitors do in the store, from the first look to an order. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Function, Record, String } from "effect";
+import { Array, Effect, Function, Record, Schedule, String } from "effect";
 import type { Locator } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -228,6 +228,66 @@ layer(services, {
       yield* asked(() => other.waitForURL("**/quotes/*"));
       yield* asked(() => other.getByRole("button", { name: "Ablehnen" }).waitFor());
       assert.strictEqual(yield* asked(() => other.getByRole("link", { name: "Annehmen" }).count()), 0);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have a visitor and a customer wait for what is sold out, and keep it for them once it is there", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const staff = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(staff, url, "staff", staffEmail);
+      const desk = yield* opened(staff);
+      const ownProblems = listenTo(desk);
+      const setStock = Effect.fnUntraced(function* (stock: string, arrivesOn: string) {
+        yield* asked(() => desk.getByRole("link", { name: "Change stock" }).click());
+        const form = desk.locator("dialog[open]");
+        yield* asked(() => form.locator("[name=stock]").fill(stock));
+        yield* asked(() => form.locator("[name=arrivesOn]").fill(arrivesOn));
+        yield* looks(desk, ownProblems);
+        yield* asked(() => form.locator("button[type=submit]").click());
+        yield* asked(() => form.waitFor({ state: "detached" }));
+      });
+      yield* asked(() => desk.goto(at("/admin/products")));
+      yield* asked(() => desk.getByRole("link", { name: "VPS S", exact: true }).click());
+      yield* asked(() => desk.getByRole("link", { name: "Setup" }).click());
+      yield* setStock("0", "2099-01-08");
+
+      const stranger = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en-GB" }));
+      const strangerProblems = listenTo(stranger);
+      yield* asked(() => stranger.goto(at("/store/virtual-servers/vps-s")));
+      yield* asked(() => stranger.locator("main").getByText("8 Jan 2099").waitFor());
+      yield* looks(stranger, strangerProblems);
+      yield* asked(() => stranger.locator("main [name=email]").fill("rafael@example.com"));
+      yield* asked(() => stranger.getByRole("button", { name: "Join waiting list" }).click());
+      yield* asked(() => stranger.getByText("Confirmation link sent to rafael@example.com").waitFor());
+
+      const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/store/virtual-servers/vps-s")));
+      yield* asked(() => page.locator("main [name=quantity]").fill("2"));
+      yield* asked(() => page.getByRole("button", { name: "Auf Warteliste setzen" }).click());
+      yield* asked(() => page.getByText("Auf der Warteliste").waitFor());
+      yield* looks(page, problems);
+
+      yield* setStock("3", "");
+      // It is kept for them by itself after some seconds, and the page is asked for anew.
+      const isKept = Effect.andThen(
+        asked(() => page.reload({ waitUntil: "networkidle" })),
+        asked(() => page.getByText("Reserviert bis").isVisible()),
+      );
+      yield* Effect.repeat(isKept, { until: (is) => is, schedule: Schedule.spaced("1 second"), times: 20 });
+      assert.strictEqual(yield* asked(() => page.locator("main [name=quantity]").inputValue()), "2");
+      yield* asked(() => page.locator("main [name='domain.name']").fill("shop.example.com"));
+      yield* looks(page, problems);
+      yield* asked(() => page.locator("main .order-ways button[type=button]").click());
+      yield* asked(() => page.getByRole("dialog", { name: "Warenkorb" }).getByText("VPS S").first().waitFor());
+      // Somebody else has only an old link.
+      yield* asked(() => stranger.goto(at("/store/virtual-servers/vps-s?kept=01a2ae5f-2521-76bc-82ba-3beabf7b4473")));
+      yield* asked(() => stranger.getByText("Reservation ended").waitFor());
+      yield* looks(stranger, strangerProblems);
     }).pipe(Effect.scoped),
   );
 

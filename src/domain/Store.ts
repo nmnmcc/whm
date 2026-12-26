@@ -31,6 +31,7 @@ import { WayToPay } from "./Payments.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { Rate } from "./Rate.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
+import { Arrival } from "./StockWaits.ts";
 import { Charged } from "./Tax.ts";
 import { TaxIdState } from "./TaxId.ts";
 import { CountryCode, CurrencyCode, Extension, HostName, OptionalLine, Slug } from "./Text.ts";
@@ -210,6 +211,8 @@ export const StoreProduct = Schema.Struct({
   traits: Schema.Array(Schema.Struct({ name: FoundText, value: TraitValue })),
   /** What it is ordered for, if anything: a domain, which can be registered along with it, or the host name of a server. */
   naming: Schema.NullOr(Schema.Literals(["domain", "hostname"])),
+  /** What is known of the day on which there will be more of it, if it is sold out. */
+  arrival: Schema.NullOr(Arrival),
   /** How customers can come by the domain for it, the usual way first. The store registers and transfers what it sells. */
   sources: Schema.Array(DomainSource),
   options: Schema.Array(StoreOption),

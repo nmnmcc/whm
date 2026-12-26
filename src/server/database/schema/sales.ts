@@ -71,6 +71,7 @@ import type {
   ReferralId,
   ServerId,
   ServiceId,
+  StockWaitId,
   TransactionId,
   UpgradeId,
   UserId,
@@ -884,6 +885,38 @@ export const domainFindings = snakeCase.table(
       .on(t.id)
       .where(sql`${t.toldOn} is null`),
     index().on(t.toldOn),
+  ],
+);
+
+/** Whoever waits for a product that is sold out: an account, or an address that somebody has shown to be theirs. */
+export const stockWaits = snakeCase.table(
+  "stock_waits",
+  {
+    id: id<StockWaitId>(),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    email: text().$type<Email>(),
+    language: text().$type<Language>(),
+    quantity: integer().notNull(),
+    choices: json(Choices).notNull(),
+    since: instant().notNull(),
+    /** Until when what has arrived is off the stock for them. Before that they wait. */
+    keptUntil: instant(),
+  },
+  (t) => [
+    unique().on(t.productId, t.customerId),
+    unique().on(t.productId, t.email),
+    index().on(t.customerId),
+    index().on(t.keptUntil),
+    check("stock_waits_whose", sql`num_nonnulls(${t.customerId}, ${t.email}) = 1`),
+    check("stock_waits_language", sql`(${t.email} is null) = (${t.language} is null)`),
+    check("stock_waits_email_lower", sql`${t.email} = lower(${t.email})`),
+    check("stock_waits_quantity", sql`${t.quantity} >= 1`),
   ],
 );
 

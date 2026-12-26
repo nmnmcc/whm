@@ -554,6 +554,11 @@ export const activity: Messages["activity"] = (format) => ({
   NameWatched: ({ domain }) => `开启域名 ${format.host(domain)} 的可注册通知`,
   NameUnwatched: ({ domain }) => `关闭域名 ${format.host(domain)} 的可注册通知`,
   WatchedNameFree: ({ domain }) => `关注的域名 ${format.host(domain)} 可注册`,
+  StockAwaited: ({ name, quantity }) => `登记到货通知：${format.number(quantity)} × ${name}`,
+  StockForgone: ({ name }) => `取消到货登记：${name}`,
+  StockKept: ({ name, quantity, until }) =>
+    `为登记者保留至 ${format.instant(until)}：${format.number(quantity)} × ${name}`,
+  StockReleased: ({ name, quantity }) => `为登记者的保留已到期：${format.number(quantity)} × ${name}`,
   IssueFollowed: ({ name }) => `订阅网络事件“${name}”`,
   IssueUnfollowed: ({ name }) => `退订网络事件“${name}”`,
   FollowerAdded: () => "访客已订阅网络状态",

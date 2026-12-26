@@ -87,6 +87,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     IssueTold: "Neuer Stand einer Netzwerkmeldung",
     WorkAhead: "Ankündigung geplanter Arbeiten",
     IssueSummary: "Zusammenfassung einer Netzwerkmeldung",
+    StockWaitInvited: "Bestätigung einer Adresse für die Warteliste",
+    StockArrived: "Produkt von der Warteliste verfügbar",
     FollowerInvited: "Bestätigung einer Adresse für den Netzwerkstatus",
     QuoteDelivered: "Angebot",
     QuoteShared: "Angebot für eine Bestellung, von Kunden erstellt",

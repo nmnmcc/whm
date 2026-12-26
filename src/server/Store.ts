@@ -12,6 +12,7 @@ import { and, inArray, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart, CartDomain } from "#domain/Cart";
 import type { PremiumCosts } from "#domain/Costs";
 import * as Cycle from "#domain/Cycle";
@@ -68,6 +69,7 @@ import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
+import * as StockWaits from "./StockWaits.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Traits from "./Traits.ts";
@@ -477,6 +479,7 @@ const standing = Effect.fn("Store.standing")(function* (slug: Slug) {
 /** A product by its address, also one that is not listed, with everything that can be chosen for it. */
 export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor: Visitor) {
   const { buyer, currency } = yield* shopperOf(visitor);
+  const { today } = yield* Office;
   const textOf = textsFor(buyer);
   const { id } = yield* asked(standing(slug));
   const found = yield* known(Pricing.findProduct(id, buyer.currency));
@@ -499,6 +502,12 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     group: { slug: group.slug, name: textOf(group.name) },
     searchTexts: searchTextsFor(buyer, found.searchTexts),
     naming,
+    arrival: !entry.isSoldOut
+      ? null
+      : {
+          on: found.arrivesOn === null || CalendarDate.isBefore(found.arrivesOn, today) ? null : found.arrivesOn,
+          waiting: (yield* StockWaits.countsFor(id)).waiting,
+        },
     sources: {
       domain: [...Array.filter(["register", "transfer"] as const, sells), "own" as const],
       // The host name of a server is under a domain that is there already.

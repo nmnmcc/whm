@@ -87,6 +87,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     IssueTold: "ネットワーク障害情報の更新",
     WorkAhead: "メンテナンスの予告",
     IssueSummary: "ネットワーク障害の総括",
+    StockWaitInvited: "入荷通知を受け取るアドレスの確認",
+    StockArrived: "入荷通知の対象製品の入荷",
     FollowerInvited: "ネットワーク状況を受け取るアドレスの確認",
     QuoteDelivered: "見積書",
     QuoteShared: "顧客が注文内容から作成した見積書",

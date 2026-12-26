@@ -92,7 +92,7 @@ export const Recipient = Schema.TaggedUnion({
   Person: { person: Person },
   /** Someone at an address with which they do not sign in any more, or not yet. */
   PersonAt: { person: Person, address: Email },
-  /** Someone who wants an account and is nobody here yet. */
+  /** Someone who wants an account, or something that is sold out, and is nobody here yet. */
   Newcomer: { email: Email, language: Language },
   /** Someone who is invited into an account. */
   Contact: { id: ContactId },
