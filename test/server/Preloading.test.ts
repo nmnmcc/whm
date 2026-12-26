@@ -20,7 +20,7 @@ it("loads the pages of its own side only, although both have pages of the same n
       "src/localization/catalogs/en/customer/index.ts": chunk("english.js"),
     },
     new URL("https://example.com/billing/"),
-  )({ side: "customer", page: "SignIn", language: "de" });
+  ).tags({ side: "customer", page: "SignIn", language: "de" });
   const loaded = Array.map(Array.fromIterable(String.matchAll(/\w+\.js/gu)(tags)), ([file]) => file);
   assert.deepStrictEqual(Array.sort(loaded, String.Order), ["german.js", "main.js", "theirs.js"]);
 });

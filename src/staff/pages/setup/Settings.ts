@@ -20,6 +20,7 @@ import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { PanelPage } from "#domain/PanelLinks";
+import type { PreviewPage } from "#domain/Preview";
 import { noNumber } from "#domain/Problem";
 import { AccountNames, isGuarded, RulesPage } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
@@ -38,7 +39,7 @@ import { ChargeFields } from "./ChargeFields.ts";
 import { Letterhead } from "./Consequences.ts";
 import { documentFields, SampleDocument } from "./DocumentFields.ts";
 import { frameFields, frontFields } from "./FrontFields.ts";
-import { lookFields } from "./LookFields.ts";
+import { chosenIn, lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
 import { GetSettings, GetSettingsDraft } from "./Parts.ts";
@@ -53,6 +54,7 @@ import {
   type Values,
 } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
+import { SitePreview } from "./SitePreview.ts";
 import { webFields } from "./WebFields.ts";
 
 type Accounts = NonNullable<Values["bookAccounts"]>;
@@ -107,6 +109,14 @@ const written: ReadonlyArray<RulesPage> = [
   "einvoicing",
 ];
 
+/** What is shown of the pages for customers beside the rules about them. */
+const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<PreviewPage> } = {
+  look: ["home", "store", "signIn", "mail"],
+  front: ["home"],
+  frame: ["home", "store"],
+  maintenance: ["closed"],
+};
+
 /** A section with more groups than these says first which ones it has. */
 const few = 3;
 
@@ -150,7 +160,12 @@ export const Settings = Html.component({
       const unitOf = (unit: Unit, value: number) => own.units[unit](words.format.count(value));
 
       /** The rules of the section, those that belong together in a group. */
-      const groupsOf = (form: Fields.Parts<Values>, fields: Fields.Fields<never, Values>, currency: Currency) => {
+      const groupsOf = (
+        form: Fields.Parts<Values>,
+        fields: Fields.Fields<never, Values>,
+        currency: Currency,
+        published: Values,
+      ) => {
         const { cell } = fields;
         const said = saying(texts);
         const group = <C extends View.Children<never>>(name: keyof typeof own.groups, ...children: C) =>
@@ -209,7 +224,7 @@ export const Settings = Html.component({
               fields.optionalText(cell("privacyUrl"), { ...said("privacyUrl"), type: "url" }),
             ),
           ],
-          look: () => lookFields(h, texts, fields, form, said),
+          look: () => lookFields(h, words, texts, fields, form, said, published.brandColor),
           front: () => frontFields(h, texts, fields, said),
           frame: () => frameFields(h, texts, fields, said),
           maintenance: () => [
@@ -726,8 +741,15 @@ export const Settings = Html.component({
         }[section]();
       };
 
+      /** The pages for customers that show what the rules of a section are about. */
+      const pages = shownBeside[section];
       /** What the rules lead to, beside them. */
-      const besides = (values: Values) => (section === "company" ? Letterhead(h, texts, values) : null);
+      const besides = (values: Values) => {
+        if (section === "company") return Letterhead(h, texts, values);
+        if (pages === undefined) return null;
+        const chosen = section === "look" ? chosenIn(values) : {};
+        return SitePreview(h, { props: { pages, language: visit.site.language, chosen, changes } });
+      };
 
       return Page(h, {
         props: { title: labels.section[section] },
@@ -748,8 +770,9 @@ export const Settings = Html.component({
                       view: (form) => {
                         const fields = Fields.of(h, words, form, isWritten ? "pairs" : "rows");
                         const aside = besides(form.whole.value);
-                        const parts = groupsOf(form, fields, currency);
+                        const parts = groupsOf(form, fields, currency, filled(settings));
                         const groups = groupsAmong(Struct.keys(own.groups), parts);
+                        const sheet = fields.sheet(...parts, fields.save());
                         return h.div.class("stack").children(
                           groups.length > few &&
                             h.nav
@@ -764,13 +787,20 @@ export const Settings = Html.component({
                                 ),
                               ),
                           h.div
-                            .class(aside === null ? "" : isWritten ? "beside" : "stack")
-                            .children(fields.sheet(...parts, fields.save()), aside),
+                            .class(
+                              aside === null ? "" : isWritten ? "beside" : "stack",
+                              pages !== undefined && "preview-beside",
+                            )
+                            .children(
+                              section === "look"
+                                ? h.div.class("stack stack-l").children(sheet, LookFiles(h, {}))
+                                : sheet,
+                              aside,
+                            ),
                         );
                       },
                     }),
                 }),
-                section === "look" && LookFiles(h, {}),
                 section === "documents" && SampleDocument(h, texts, visit.site, words.language),
               );
             }),

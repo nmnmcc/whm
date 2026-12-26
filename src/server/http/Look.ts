@@ -92,6 +92,22 @@ export const ownSheet = (url: URL, { ownStyles }: Settings): string =>
     ? `<link rel="stylesheet" href="${escaped(addressIn({ url: url.href }, versioned(paths.own, [ownStyles])))}">`
     : "";
 
+const colorSheet = (url: URL, settings: Settings): string => {
+  const { typeface } = settings.lookFiles;
+  return sheetOf(brandOf(settings), typeface === null ? null : shown(url, "typeface", typeface).url);
+};
+
+/** The style sheets of rules that do not hold, in the page itself, as their addresses lead to those that do. */
+export const sheetsWithin = (url: URL, settings: Settings): string =>
+  Array.join(
+    Array.map(
+      [colorSheet(url, settings), settings.ownStyles],
+      // Nothing in it can end it, and it says the same.
+      (sheet) => `<style>${String.replaceAll("</", "<\\/")(sheet)}</style>`,
+    ),
+    "",
+  );
+
 /** Something that is asked for with its version stays as it is. Without one, it is what is in use at the moment. */
 const lasting = Effect.map(HttpServerRequest.HttpServerRequest, ({ url }) =>
   String.includes("?v=")(url) ? "public, max-age=31536000, immutable" : "public, max-age=300",
@@ -110,9 +126,7 @@ const alone = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; san
 const colors = Effect.gen(function* () {
   const { settings } = yield* office;
   const { url } = yield* Site;
-  const { typeface } = settings.lookFiles;
-  const sheet = sheetOf(brandOf(settings), typeface === null ? null : shown(url, "typeface", typeface).url);
-  return yield* answer(sheet, "text/css; charset=utf-8");
+  return yield* answer(colorSheet(url, settings), "text/css; charset=utf-8");
 });
 
 const own = Effect.flatMap(office, ({ settings }) => answer(settings.ownStyles, "text/css; charset=utf-8"));

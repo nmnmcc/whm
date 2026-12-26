@@ -15,13 +15,20 @@ export const alongside = (one: Admitted, other: Admitted): Admitted => ({
   isStyled: one.isStyled || other.isStyled,
 });
 
+const written = (directives: Readonly<Record<string, string>>): string =>
+  pipe(
+    Record.toEntries(directives),
+    Array.map(([name, sources]) => `${name} ${sources}`),
+    Array.join("; "),
+  );
+
 /**
  * Only what comes from the site itself and from the hosts that are admitted, and nothing that is written into the page.
  */
 export const policy = (vite: URL | null, { hosts, isStyled }: Admitted): string => {
   const own = vite === null ? "'self'" : `'self' ${vite.origin}`;
   const and = (sources: string) => Array.join([sources, ...hosts], " ");
-  const directives = {
+  return written({
     "default-src": "'none'",
     "script-src": and(own),
     // Vite puts styles into the page when one of them is edited.
@@ -37,10 +44,21 @@ export const policy = (vite: URL | null, { hosts, isStyled }: Admitted): string 
     "media-src": Array.isReadonlyArrayNonEmpty(hosts) ? Array.join(hosts, " ") : "'none'",
     "frame-ancestors": "'none'",
     "base-uri": "'none'",
-  };
-  return pipe(
-    Record.toEntries(directives),
-    Array.map(([name, sources]) => `${name} ${sources}`),
-    Array.join("; "),
-  );
+  });
+};
+
+/** For a page that staff look at within one of theirs. Nothing on it runs or leads anywhere, and it brings its own styles. */
+export const still = (vite: URL | null): string => {
+  const own = vite === null ? "'self'" : `'self' ${vite.origin}`;
+  return written({
+    "default-src": "'none'",
+    "style-src": `${own} 'unsafe-inline'`,
+    "img-src": own,
+    "font-src": own,
+    "form-action": "'none'",
+    "frame-ancestors": "'self'",
+    "base-uri": "'none'",
+    // It is of the same place as the page around it, without which it could not load a typeface.
+    sandbox: "allow-same-origin",
+  });
 };

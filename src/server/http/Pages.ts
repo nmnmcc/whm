@@ -14,10 +14,11 @@ import {
   pipe,
   Record,
   Schema,
+  type Scope,
   String,
   Struct,
 } from "effect";
-import { HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Headers, HttpClient, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { KeyValueStore } from "effect/persistence";
 import { type Route, Router } from "effect/ui";
@@ -38,6 +39,8 @@ import * as CustomerTexts from "#customer/Texts";
 import type { Realm, StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { Language } from "#domain/Language";
+import { grants } from "#domain/Permission";
+import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
 import type { Settings } from "#domain/Settings";
 import { CustomerVisit, type Reading, type SiteView, StaffVisit } from "#domain/Site";
@@ -51,12 +54,15 @@ import * as StaffTexts from "#staff/Texts";
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
 import { closedIn, frameOf } from "../Front.ts";
+import { shownAlways } from "../mail/Frame.ts";
 import { escaped } from "../Markup.ts";
 import * as Modules from "../Modules.ts";
-import { office } from "../Operation.ts";
+import { inquiry, office, supposing } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
 import * as Payments from "../Payments.ts";
+import * as Previews from "../Previews.ts";
 import * as Sessions from "../Sessions.ts";
+import * as Rules from "../Settings.ts";
 import { Site } from "../Site.ts";
 import { siteView } from "../Surroundings.ts";
 import { Assets, type Wanted } from "./Assets.ts";
@@ -64,7 +70,7 @@ import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
 import * as Look from "./Look.ts";
 import { othersOf } from "./Others.ts";
-import { type Admitted, alongside, nobody, policy } from "./Policy.ts";
+import { type Admitted, alongside, nobody, policy, still } from "./Policy.ts";
 import { apology } from "./Protocol.ts";
 import { closedIssuesOf, type Preferences, readingOf, remembering } from "./Reader.ts";
 import { address } from "./Whence.ts";
@@ -124,6 +130,12 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
     settings: Settings,
     route: A,
   ) => Effect.Effect<Page, never, Clients | KeyValueStore.KeyValueStore | Router.Services>;
+}
+
+/** A side with the clients that its pages call. */
+interface Ready<A extends { readonly _tag: string }, Viewer, Clients, R, Admitting> {
+  readonly side: Side<A, Viewer, Clients, R, Admitting>;
+  readonly clients: Context.Context<Clients>;
 }
 
 const sightOf =
@@ -189,17 +201,25 @@ const noticeOf = ({ early, retry }: SharedMessages["common"]): string =>
     "",
   );
 
-const documentOf = ({ common, rendered, visit }: Page, head: string): string =>
+const documentOf = ({ rendered }: Page, head: string, body: string): string =>
   Array.join(
     [
       `<!doctype html><html ${rendered.htmlAttributes}><head><meta charset="utf-8">`,
       `<meta name="viewport" content="width=device-width, initial-scale=1">`,
       rendered.head,
       head,
-      `</head><body ${rendered.bodyAttributes}><div id="app">${rendered.html}</div>${noticeOf(common)}`,
+      `</head><body ${rendered.bodyAttributes}>${body}</body></html>`,
+    ],
+    "",
+  );
+
+/** A page that the browser takes over. */
+const lively = ({ common, rendered, visit }: Page): string =>
+  Array.join(
+    [
+      `<div id="app">${rendered.html}</div>${noticeOf(common)}`,
       inScript("visit", visit),
       inScript("state", HtmlServer.serializeState(rendered.state)),
-      `</body></html>`,
     ],
     "",
   );
@@ -227,11 +247,42 @@ const sorry = (cause: Cause.Cause<unknown>, realm: Realm) =>
     }),
   );
 
-const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
-  side: Side<A, Viewer, Clients, R, Admitting>,
-  clients: Context.Context<Clients>,
+/** What somebody sees at an address of the site, in the words of the rules, and which status that has. */
+const seenBy = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
+  { clients, side }: Ready<A, Viewer, Clients, R, Admitting>,
+  {
+    here,
+    reading,
+    request,
+    route,
+    settings,
+    viewer,
+  }: {
+    readonly here: string;
+    readonly reading: Reading;
+    readonly request: HttpServerRequest.HttpServerRequest;
+    readonly route: A;
+    readonly settings: Settings;
+    readonly viewer: Viewer;
+  },
 ) =>
   Effect.gen(function* () {
+    const visit = {
+      ...viewer,
+      site: yield* siteView(settings, yield* side.names(viewer)),
+      reading,
+      openedAt: yield* DateTime.now,
+    };
+    const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
+    return yield* Backend.inTheNameOf(request, Effect.provideContext(side.render(visit, settings, route), services));
+  });
+
+/** Answers requests for the pages of a side. */
+const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
+  whole: Ready<A, Viewer, Clients, R, Admitting>,
+) => {
+  const { side } = whole;
+  return Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const { url } = yield* Site;
     const here = asked(url, request);
@@ -248,17 +299,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const isClosed = side.isClosed(viewer, settings);
     if (isClosed && settings.maintenanceUrl !== null) return elsewhere(settings.maintenanceUrl.href, 302);
     const reading = readingOf(request, settings, side.preferences(viewer));
-    const visit = {
-      ...viewer,
-      site: yield* siteView(settings, yield* side.names(viewer)),
-      reading,
-      openedAt: yield* DateTime.now,
-    };
-    const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
-    const { made: shown, status } = yield* Backend.inTheNameOf(
-      request,
-      Effect.provideContext(side.render(visit, settings, route), services),
-    );
+    const { made: shown, status } = yield* seenBy(whole, { here, reading, request, route, settings, viewer });
     // Some of what strangers see is only for customers, which the page finds out when it asks for it.
     const unwelcome = status === 401 ? side.unwelcome(viewer, here) : null;
     if (unwelcome !== null) return elsewhere(unwelcome, 303);
@@ -277,7 +318,7 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
       isOpen && isKnown ? addressesOf(new URL(here, url)) : "",
       side.head(url, settings),
     ];
-    const response = HttpServerResponse.text(documentOf(shown, Array.join(head, "")), {
+    const response = HttpServerResponse.text(documentOf(shown, Array.join(head, ""), lively(shown)), {
       status: isClosed ? 503 : isKnown ? status : 404,
       contentType: "text/html; charset=utf-8",
       headers: {
@@ -293,14 +334,15 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     });
     return remembering(request, response);
   }).pipe(Effect.catchCause((cause) => sorry(cause, side.folder)));
+};
 
-/** Answers requests for the pages of a side. */
-const answer = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
+/** Readies a side, as its pages call the API as long as wsctl runs. */
+const ready = <A extends { readonly _tag: string }, Viewer, Clients, R, Admitting>(
   side: Side<A, Viewer, Clients, R, Admitting>,
-) =>
+): Effect.Effect<Ready<A, Viewer, Clients, R, Admitting>, never, Backend.Backend | Scope.Scope | Site> =>
   Backend.client.pipe(
     Effect.flatMap((client) => Layer.build(Layer.provide(side.clients, Layer.succeed(HttpClient.HttpClient, client)))),
-    Effect.map((clients) => answerOf(side, clients)),
+    Effect.map((clients) => ({ side, clients })),
   );
 
 const encodeCustomerVisit = Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(CustomerVisit)));
@@ -314,7 +356,7 @@ const { StaffRoute } = Staff;
  * A page asks nobody but the database here, so that everything on it comes. If
  * that takes long, half a page would not help: it would be shown to others.
  */
-const whole = { budget: Duration.infinity };
+const unhurried = { budget: Duration.infinity };
 
 /** The texts of a side in every language. Here they are all in memory. */
 const inMemory = <A>(load: Readonly<Record<Language, () => Promise<A>>>) =>
@@ -339,7 +381,7 @@ const isClosedTo = ({ isStaff }: CustomerViewer, { maintenance }: Settings) => m
 const isShared = ({ isStaff }: CustomerViewer, route: Customer.CustomerRoute) => !isStaff && !Customer.isSecret(route);
 
 const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloaded(customerPages)), (catalogs) =>
-  answer({
+  ready({
     look: sightOf(CustomerRoute, Customer.isOpen),
     routes: CustomerRoute,
     clients: Layer.mergeAll(
@@ -406,7 +448,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
           rendered: HtmlServer.renderToHtml(
             App,
             Effect.map(Router.props(CustomerRoute), (props) => ({ ...props, visit, ...catalog })),
-            whole,
+            unhurried,
           ),
           visit: Effect.orDie(encodeCustomerVisit(visit)),
           common: Effect.succeed(catalog.shared.common),
@@ -416,7 +458,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
 );
 
 const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(staffPages)), (catalogs) =>
-  answer({
+  ready({
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
     clients: Layer.mergeAll(
@@ -455,7 +497,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
         rendered: HtmlServer.renderToHtml(
           StaffApp,
           Effect.map(Router.props(StaffRoute), ({ route }) => ({ route, visit, ...catalog })),
-          whole,
+          unhurried,
         ),
         visit: Effect.orDie(encodeStaffVisit(visit)),
         common: Effect.succeed(catalog.shared.common),
@@ -463,6 +505,65 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     },
   }),
 );
+
+/** Where on the site a page is that a preview shows. Whoever finds it closed has asked for the first one. */
+const previewed: Readonly<Record<Exclude<PreviewPage, "mail">, Customer.CustomerRoute>> = {
+  home: CustomerRoute.Home(),
+  store: CustomerRoute.Store({ search: {} }),
+  signIn: CustomerRoute.SignIn({ search: {} }),
+  closed: CustomerRoute.Home(),
+};
+
+/**
+ * Shows staff what a visitor would see if the draft of the rules held, and the colours that they are choosing. Nothing
+ * runs there and nothing can be pressed.
+ */
+const previewOf = (whole: Effect.Success<typeof customers>) =>
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const token = yield* HttpApiBuilder.securityDecode(staffCookie);
+    const session = yield* Sessions.staffOf(token, yield* address);
+    const mayLook = Option.exists(
+      session,
+      ({ needsSecondStep, permissions }) => !needsSecondStep && grants(permissions, "settings"),
+    );
+    const wanted = yield* Effect.option(HttpServerRequest.schemaSearchParams(Preview));
+    if (!mayLook || Option.isNone(wanted)) return notFound;
+
+    const { language, mode, page, ...chosen } = wanted.value;
+    // Before the site opens its pages are as they will be, but for the one that says that it is closed.
+    const settings = { ...(yield* inquiry(Rules.proposed)), ...chosen, maintenance: page === "closed" };
+    const { url } = yield* Site;
+    const { styles, vite } = yield* Assets;
+    const pictured = Effect.gen(function* () {
+      if (page === "mail") {
+        const { html } = yield* inquiry(Previews.sample("InvoiceCreated", language));
+        return shownAlways(mode, html);
+      }
+      const route = previewed[page];
+      // They come without a cookie, and so are nobody whom wsctl knows.
+      const visitor = request.modify({ headers: Headers.remove(request.headers, "cookie") });
+      const { made } = yield* seenBy(whole, {
+        here: CustomerRoute.print(route),
+        reading: { ...readingOf(visitor, settings, { language }), mode },
+        request: visitor,
+        route,
+        settings,
+        viewer: { person: null, session: null, closedIssues: [], isStaff: page !== "closed" },
+      });
+      const head = `${styles({ side: "customer", page: route._tag, language })}${Look.sheetsWithin(url, settings)}`;
+      return documentOf(made, head, `<div id="app" inert>${made.rendered.html}</div>`);
+    });
+    return HttpServerResponse.text(yield* supposing(settings)(pictured), {
+      contentType: "text/html; charset=utf-8",
+      headers: {
+        "cache-control": "no-store",
+        "content-language": language,
+        "content-security-policy": still(vite),
+        "x-robots-tag": "noindex",
+      },
+    });
+  }).pipe(Effect.catchCause((cause) => sorry(cause, "staff")));
 
 /** Where pages are whose address lets in whoever knows it, with all that is below. */
 const secretPaths = (routes: Readonly<Record<string, Route.Any>>) =>
@@ -474,8 +575,9 @@ const secretPaths = (routes: Readonly<Record<string, Route.Any>>) =>
 
 export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {
-    const forCustomers = yield* customers;
-    const shown = yield* staff;
+    const whole = yield* customers;
+    const forCustomers = answerOf(whole);
+    const shown = answerOf(yield* staff);
     const forStaff = Effect.gen(function* () {
       const isThere = yield* Blocks.isStaffPlace(yield* address);
       return yield* isThere ? shown : Blocking.refusal(yield* HttpServerRequest.HttpServerRequest);
@@ -492,6 +594,7 @@ export const layer = HttpRouter.use((router) =>
     yield* router.add("GET", "/*", forCustomers);
     yield* router.add("GET", "/admin", forStaff);
     yield* router.add("GET", "/admin/*", forStaff);
+    yield* router.add("GET", previewPath, previewOf(whole));
     yield* router.add("POST", "/*", staying);
     // The log does not say what lets somebody in, whatever stands behind it in the address.
     const discreet = { redactedParams: [secretParam] };

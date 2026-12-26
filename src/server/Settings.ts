@@ -296,6 +296,14 @@ export const drafted = Effect.gen(function* () {
   } satisfies SettingsDraft;
 }).pipe(Effect.withSpan("Settings.drafted"));
 
+/** The rules as they would be if the draft held. */
+export const proposed = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const written = yield* Effect.orDie(Effect.flatMap(view, encode));
+  const drafts = yield* read.select({ rule: settingDrafts.rule, value: settingDrafts.value }).from(settingDrafts);
+  return yield* Effect.orDie(decode({ ...written, ...together(drafts) }));
+}).pipe(Effect.withSpan("Settings.proposed"));
+
 type Row = Omit<typeof settingVersions.$inferSelect, "adminId" | "value"> & {
   readonly admin: { readonly name: string } | null;
 };

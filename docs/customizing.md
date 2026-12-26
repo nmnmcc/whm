@@ -13,7 +13,10 @@ dark ones, and with more contrast for people whose system asks for that. So ever
 take. A very light colour becomes darker on a light page for that reason.
 
 **Shades** says how far the others may go from your colour, and **Corners** how round buttons, fields and panels are.
-Beside the form you see what comes out, in the light and in the dark, before you save it.
+Beside the form stand pages of your own installation as visitors would see them, and a mail, in the light and in the dark, on
+a wide screen or on a telephone. They follow the colour while you choose it. All else is in them as soon as you have saved
+it into the draft, and nobody but staff sees any of it before you publish. The start page, the menu and foot, and the page
+for the time of a maintenance stand beside their forms in the same way.
 
 ## Logos, icon and typeface
 

@@ -13,7 +13,7 @@ import * as Billing from "../Billing.ts";
 import * as Charging from "../Charging.ts";
 import * as CorrectionList from "../CorrectionList.ts";
 import * as Credits from "../Credits.ts";
-import { changing } from "../database/Changes.ts";
+import { apart } from "../database/Changes.ts";
 import * as Debtors from "../Debtors.ts";
 import * as Disputes from "../Disputes.ts";
 import * as Exports from "../Exports.ts";
@@ -106,7 +106,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     withdrawPaymentLink: ({ params }) => changeOwn(PaymentLinks.withdraw(params.id)),
     withdrawTransfer: ({ params }) => changeOwn(BankTransfers.withdraw(params.id)),
     scanned: ({ params }) =>
-      Effect.flatMap(own(params.id), (subject) => summarized(changing(Payments.scanned(subject, params.gateway)))),
+      Effect.flatMap(own(params.id), (subject) => summarized(apart(Payments.scanned(subject, params.gateway)))),
     pay: ({ params, payload }) =>
       Effect.gen(function* () {
         const subject = yield* own(params.id);

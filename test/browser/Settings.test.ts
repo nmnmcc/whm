@@ -1,6 +1,6 @@
 /** The rules of the operator on the pages: they wait in a draft, are published as a version, and can be restored. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Schema } from "effect";
+import { Array, Effect, Option, Schedule, Schema } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
@@ -107,6 +107,64 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Errors" }).click());
       yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).click());
       yield* asked(() => box.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("show how the pages would look, while colours are chosen and once they wait", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/settings/look"), { waitUntil: "networkidle" }));
+      const colour = page.locator("[name=brandColor]");
+      const corners = (shape: string) => page.getByRole("radio", { name: shape }).check();
+      /** The colour of the button for the search on the first page, and how round it is where no field joins it. */
+      const button = (mode: "Dark" | "Light") =>
+        asked(() =>
+          page
+            .frameLocator(`iframe[title="Preview · Home · ${mode}"]`)
+            .getByRole("button", { name: "Search", includeHidden: true })
+            .first()
+            .evaluate((shown) => {
+              const { backgroundColor, borderEndEndRadius } = getComputedStyle(shown);
+              return `${backgroundColor} ${borderEndEndRadius}`;
+            }),
+        );
+      assert.strictEqual(yield* button("Light"), "rgb(10, 10, 10) 0px");
+      assert.strictEqual(yield* button("Dark"), "rgb(255, 255, 255) 0px");
+
+      const becomes = (mode: "Dark" | "Light", look: string) =>
+        button(mode).pipe(
+          Effect.repeat({ while: (shown) => shown !== look, times: 40, schedule: Schedule.spaced("250 millis") }),
+          Effect.map((shown) => assert.strictEqual(shown, look)),
+        );
+      yield* asked(() => colour.fill("#0a6549"));
+      yield* asked(() => corners("Slightly rounded"));
+      yield* becomes("Light", "rgb(10, 101, 73) 5px");
+      yield* asked(() => page.getByText("Published: #0a0a0a").waitFor());
+
+      // What waits is there without the form as well, and nobody else sees it.
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByText("Saved", { exact: true }).first().waitFor());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      yield* becomes("Light", "rgb(10, 101, 73) 5px");
+      const { url } = yield* Installation;
+      const stranger = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => stranger.goto(at("/"), { waitUntil: "networkidle" }));
+      const theirs = stranger.getByRole("button", { name: "Search" }).first();
+      assert.strictEqual(
+        yield* asked(() => theirs.evaluate((shown) => getComputedStyle(shown).backgroundColor)),
+        "rgb(10, 10, 10)",
+      );
+
+      yield* asked(() => page.getByRole("button", { name: "Undo", exact: true }).click());
+      yield* asked(() => corners("Square"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* becomes("Light", "rgb(10, 10, 10) 0px");
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
