@@ -40,11 +40,12 @@ import type { Realm, StaffSession } from "#domain/Access";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { ofInstant } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
-import { grants } from "#domain/Permission";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
 import type { Settings } from "#domain/Settings";
-import { CustomerVisit, type Reading, type SiteView, StaffVisit } from "#domain/Site";
+import { addressIn, CustomerVisit, type Reading, type SiteView, StaffVisit } from "#domain/Site";
+import { Email } from "#domain/Text";
+import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widgets";
 import type { SharedMessages } from "#localization/Messages";
 import { App as StaffApp } from "#staff/App";
 import { StaffClient } from "#staff/Client";
@@ -54,6 +55,7 @@ import * as StaffTexts from "#staff/Texts";
 
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
+import * as Entrance from "../Entrance.ts";
 import { frameOf } from "../Front.ts";
 import { shownAlways } from "../mail/Frame.ts";
 import { escaped } from "../Markup.ts";
@@ -72,7 +74,8 @@ import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
 import * as Look from "./Look.ts";
 import { othersOf } from "./Others.ts";
-import { type Admitted, alongside, nobody, policy, still } from "./Policy.ts";
+import { type Admitted, alongside, nobody, policy, still, widget as widgetPolicy } from "./Policy.ts";
+import { mayPreview } from "./Previewer.ts";
 import { apology } from "./Protocol.ts";
 import { closedIssuesOf, type Preferences, readingOf, remembering } from "./Reader.ts";
 import { address } from "./Whence.ts";
@@ -513,11 +516,12 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
   }),
 );
 
-/** Where on the site a page is that a preview shows. */
+/** Where on the site a page is that a preview shows. That for a new account is seen where it asks for the details. */
 const previewed: Readonly<Record<Exclude<PreviewPage, "mail">, Customer.CustomerRoute>> = {
   home: CustomerRoute.Home(),
   store: CustomerRoute.Store({ search: {} }),
   signIn: CustomerRoute.SignIn({ search: {} }),
+  signUp: CustomerRoute.Register({ search: {} }),
 };
 
 /**
@@ -527,14 +531,8 @@ const previewed: Readonly<Record<Exclude<PreviewPage, "mail">, Customer.Customer
 const previewOf = (whole: Effect.Success<typeof customers>) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
-    const token = yield* HttpApiBuilder.securityDecode(staffCookie);
-    const session = yield* Sessions.staffOf(token, yield* address);
-    const mayLook = Option.exists(
-      session,
-      ({ needsSecondStep, permissions }) => !needsSecondStep && grants(permissions, "settings"),
-    );
     const wanted = yield* Effect.option(HttpServerRequest.schemaSearchParams(Preview));
-    if (!mayLook || Option.isNone(wanted)) return notFound;
+    if (!(yield* mayPreview) || Option.isNone(wanted)) return notFound;
 
     const { language, mode, page, ...chosen } = wanted.value;
     const settings = { ...(yield* inquiry(Rules.proposed)), ...chosen };
@@ -557,7 +555,13 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
         // While the site is closed its pages are as they will be.
         standing: { closed: null, announced: null },
         viewer: { person: null, session: null, closedIssues: [], isStaff: true },
-      });
+      }).pipe(
+        Effect.provideService(Entrance.Pictured, {
+          _tag: "NewAccount",
+          email: Email.make("reader@example.com"),
+          expiresAt: yield* DateTime.now,
+        }),
+      );
       const head = `${styles({ side: "customer", page: route._tag, language })}${Look.sheetsWithin(url, settings)}`;
       return documentOf(made, head, `<div id="app" inert>${made.rendered.html}</div>`);
     });
@@ -571,6 +575,31 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
       },
     });
   }).pipe(Effect.catchCause((cause) => sorry(cause, "staff")));
+
+/** Shows staff a widget as a page of an own website has it, with the script that such a page has. */
+const widgetPreview = Effect.gen(function* () {
+  const wanted = yield* Effect.option(HttpServerRequest.schemaSearchParams(WidgetPreview));
+  if (!(yield* mayPreview) || Option.isNone(wanted)) return notFound;
+  const { language, ...widget } = wanted.value;
+  const { url } = yield* Site;
+  const { texts } = yield* Effect.promise(StaffTexts.load[language]);
+  const at = (path: `/${string}`) => addressIn({ url: url.href }, path);
+  const { DomainSearch, Register, SignIn } = CustomerRoute.routes;
+  const places = {
+    script: at("/embed.js"),
+    search: at(DomainSearch.path),
+    signIn: at(SignIn.path),
+    signUp: at(Register.path),
+  };
+  const code = codeOf(widget, texts.setup.website, places) ?? "";
+  return HttpServerResponse.text(
+    `<!doctype html><html lang="${language}"><head><meta charset="utf-8"><title>wsctl</title>${scriptOf(places)}<style>body{margin:1.5rem;background:#fff;color:#111;font:1.25rem/1.5 system-ui,sans-serif}table{border-spacing:1rem 0.25rem;margin-inline:-1rem}th{text-align:start}</style></head><body inert>${code}</body></html>`,
+    {
+      contentType: "text/html; charset=utf-8",
+      headers: { "cache-control": "no-store", "content-security-policy": widgetPolicy, "x-robots-tag": "noindex" },
+    },
+  );
+}).pipe(Effect.catchCause((cause) => sorry(cause, "staff")));
 
 /** Where pages are whose address lets in whoever knows it, with all that is below. */
 const secretPaths = (routes: Readonly<Record<string, Route.Any>>) =>
@@ -602,6 +631,7 @@ export const layer = HttpRouter.use((router) =>
     yield* router.add("GET", "/admin", forStaff);
     yield* router.add("GET", "/admin/*", forStaff);
     yield* router.add("GET", previewPath, previewOf(whole));
+    yield* router.add("GET", widgetPreviewPath, widgetPreview);
     yield* router.add("POST", "/*", staying);
     // The log does not say what lets somebody in, whatever stands behind it in the address.
     const discreet = { redactedParams: [secretParam] };

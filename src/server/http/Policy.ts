@@ -47,6 +47,20 @@ export const policy = (vite: URL | null, { hosts, isStyled }: Admitted): string 
   });
 };
 
+/**
+ * For a page that stands in for an own website within one of staff. Only the script for such websites runs on it, which
+ * asks the store as from a page of the same place. A sandbox that lets it do both would hold nothing back.
+ */
+export const widget: string = written({
+  "default-src": "'none'",
+  "script-src": "'self'",
+  "connect-src": "'self'",
+  "style-src": "'unsafe-inline'",
+  "form-action": "'none'",
+  "frame-ancestors": "'self'",
+  "base-uri": "'none'",
+});
+
 /** For a page that staff look at within one of theirs. Nothing on it runs or leads anywhere, and it brings its own styles. */
 export const still = (vite: URL | null): string => {
   const own = vite === null ? "'self'" : `'self' ${vite.origin}`;

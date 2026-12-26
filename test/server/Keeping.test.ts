@@ -260,6 +260,7 @@ layer(World.layer)("The database", (test) => {
         { name: "mail_account_days" },
         { name: "server_soundings" },
         { name: "tries" },
+        { name: "website_days" },
       ]);
     }),
   );

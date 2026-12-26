@@ -9,7 +9,7 @@
  * whether an address belongs to somebody.
  */
 import { and, count, gt } from "drizzle-orm";
-import { Array, type DateTime, Effect, Option, Predicate, type Redacted } from "effect";
+import { Array, Context, type DateTime, Effect, Option, Predicate, type Redacted } from "effect";
 
 import type { Realm } from "#domain/Access";
 import type {
@@ -425,6 +425,11 @@ const choiceOf = Effect.fnUntraced(function* (login: Login, expiresAt: DateTime.
     ),
   );
   return { email, expiresAt, devices: (yield* devices).count, hasSecondStep: Logins.isTwoStep(login) };
+});
+
+/** How far whoever is in a picture of a page has come. Nobody can do anything there. */
+export const Pictured = Context.Reference<BegunSignIn | null>("wsctl/server/Entrance/Pictured", {
+  defaultValue: () => null,
 });
 
 /** How far a browser has come. */

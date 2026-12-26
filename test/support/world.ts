@@ -1004,12 +1004,15 @@ export const setDay = (day: string) =>
 /** Changes rules of the operator. The others are those of a new installation. */
 export const setRules = (rules: Partial<typeof Settings.Encoded>) =>
   operation(
-    Writer.use((writer) =>
-      writer
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      yield* writer
         .insert(tables.settings)
         .values({ key: "settings", value: rules })
-        .onConflictDoUpdate({ target: tables.settings.key, set: { value: rules } }),
-    ),
+        .onConflictDoUpdate({ target: tables.settings.key, set: { value: rules } });
+      // They have held all along, as some of them only do so a day after they were others.
+      yield* writer.update(tables.settingVersions).set({ value: rules });
+    }),
   );
 
 /** Has nobody make an account with an address at a domain. */

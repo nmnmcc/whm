@@ -82,6 +82,9 @@ layer(services, {
       assert.isFalse(yield* asked(() => box("Minimum length of passwords").isChecked()));
       yield* asked(() => box("Suspend unpaid services").click());
       yield* asked(() => page.getByLabel("Note").fill("Longer passwords"));
+      const { promise: isTaken, resolve: come } = Promise.withResolvers<void>();
+      const version = `**/api/staff/settings/versions/${before + 1}`;
+      yield* asked(() => page.route(version, (route) => isTaken.then(() => route.continue()), { times: 1 }));
       yield* press("Publish 2 changes");
       yield* seen(`Version ${before + 1} published`);
       yield* asked(() => page.getByRole("link", { name: `Version\u00A0${before + 1}` }).waitFor());
@@ -92,8 +95,10 @@ layer(services, {
         [24, 3, 60],
       );
 
+      // The press counts although what the version changed has not arrived on the page.
       yield* press("Undo");
       yield* seen(`Version ${before + 2} published`);
+      come();
       const restored = yield* now;
       assert.deepStrictEqual([restored.panelPasswordLength, restored.terminateAfter], [20, null]);
       assert.deepStrictEqual(problems, []);

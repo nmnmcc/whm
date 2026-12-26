@@ -19,7 +19,6 @@ import {
   isNull,
   lt,
   lte,
-  ne,
   notExists,
   notInArray,
   or,
@@ -99,6 +98,7 @@ import {
   provision,
   registrar,
 } from "./Jobs.ts";
+import { holding } from "./Keeping.ts";
 import { type Condition, quietUntil, serviceIn, suspendedAfter, unawaited, unpaidFor } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
@@ -115,6 +115,7 @@ import * as Premiums from "./Premiums.ts";
 import * as PriceChanges from "./PriceChanges.ts";
 import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Retention from "./Retention.ts";
 import * as Services from "./Services.ts";
 import * as Settings from "./Settings.ts";
 import * as Settlements from "./Settlements.ts";
@@ -1184,7 +1185,7 @@ const closures = part({
 });
 
 const erasures = part({
-  find: Erasure.forgettable(),
+  find: Erasure.due,
   about: ({ id }) => ({ customerId: id }),
   act: ({ id }) => withAccount(id)(Erasure.forgetAccount()),
   made: Array.map(({ id }) => ({ customerId: id })),
@@ -1203,16 +1204,11 @@ const deleted = Effect.fnUntraced(function* (table: PgTable, condition: SQL) {
   return (yield* known(first(counted))).rows;
 });
 
-/** The rows of a table for which something is true. */
-type Rows = readonly [table: PgTable, condition: SQL];
-
 /** What has no use any more, apart from what somebody could miss. Only of that it is told how much there was. */
 const outdated = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { now, settings, today } = yield* Office;
-  const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
-  const { accessTokens, assignments, authorizationCodes, blocks, changes, dailyRuns, failures, hookDeliveries } =
-    tables;
+  const { now, today } = yield* Office;
+  const { accessTokens, assignments, authorizationCodes, blocks, changes, tickets } = tables;
   const {
     digestEntries,
     domainFindings: findings,
@@ -1221,13 +1217,11 @@ const outdated = Effect.gen(function* () {
     formerFiles,
     formerSettings,
     forwardConsents,
-    incomingMails,
     keptCalls,
     leases,
     methodLinks,
     missedSearches,
     mistakes,
-    moduleLogs,
     paymentLinks,
     postponements,
     premiumNames,
@@ -1243,15 +1237,8 @@ const outdated = Effect.gen(function* () {
     wrongTries,
   } = tables;
   const ago = (days: number) => DateTime.subtractDuration(now, Duration.days(days));
-  const old = ago(settings.keepModuleLogs);
-  const ifOld = (days: number | null, table: PgTable, isOld: (than: DateTime.Utc) => SQL): ReadonlyArray<Rows> =>
-    Predicate.isNull(days) ? [] : [[table, isOld(ago(days))]];
-  const quietTickets = (than: DateTime.Utc) =>
-    read
-      .select({ id: tickets.id })
-      .from(tickets)
-      .where(and(eq(tickets.status, "closed"), lt(tickets.lastReplyAt, than)));
-  const unmissed: ReadonlyArray<Rows> = [
+  const old = ago((yield* holding).keepModuleLogs);
+  const unmissed: ReadonlyArray<Retention.Rows> = [
     [changes, lt(changes.at, sql`now() - interval '1 day'`)],
     [tokens, lt(tokens.expiresAt, now)],
     // Whoever gave one sees for a while who had it, and how often they came.
@@ -1299,34 +1286,7 @@ const outdated = Effect.gen(function* () {
     [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
     [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],
   ];
-  const missed: ReadonlyArray<Rows> = [
-    [moduleLogs, lt(moduleLogs.createdAt, old)],
-    [hookDeliveries, lt(hookDeliveries.createdAt, old)],
-    [tables.connectionTests, lt(tables.connectionTests.createdAt, old)],
-    [tables.mailAccountDays, lt(tables.mailAccountDays.day, CalendarDate.addDays(today, -settings.keepModuleLogs))],
-    // Money that has moved and is not booked waits for a decision, however long that takes.
-    [failures, sql`${lt(failures.createdAt, old)} and ${isNull(failures.moved)}`],
-    // What waits in a ticket stays until someone has decided about it.
-    [
-      incomingMails,
-      sql`${lt(incomingMails.createdAt, ago(settings.keepIncomingMails))} and ${ne(incomingMails.outcome, "held")}`,
-    ],
-    [dailyRuns, lt(dailyRuns.day, CalendarDate.addDays(today, -settings.keepModuleLogs))],
-    ...ifOld(settings.deleteActivitiesAfter, activities, (than) => lt(activities.createdAt, than)),
-    ...ifOld(settings.deleteMailsAfter, emailLogs, (than) => lt(emailLogs.createdAt, than)),
-    // Files that nothing names any more are removed from their store afterwards.
-    ...ifOld(settings.deleteAttachmentsAfter, attachments, (than) =>
-      inArray(
-        attachments.replyId,
-        read
-          .select({ id: ticketReplies.id })
-          .from(ticketReplies)
-          .where(inArray(ticketReplies.ticketId, quietTickets(than))),
-      ),
-    ),
-    ...ifOld(settings.deleteTicketsAfter, tickets, (than) => inArray(tickets.id, quietTickets(than))),
-  ];
-  return { missed, unmissed };
+  return { missed: yield* Retention.outdated, unmissed };
 });
 
 const leftovers = atOnce({

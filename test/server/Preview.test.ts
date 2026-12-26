@@ -7,6 +7,8 @@ import { staffCookie } from "#domain/api/Access";
 import type { AdminId } from "#domain/Ids";
 import type { Color } from "#domain/Look";
 import { type Preview, previewOf } from "#domain/Preview";
+import { Slug } from "#domain/Text";
+import { widgetPreviewOf } from "#domain/Widgets";
 import { Changes } from "#server/database/Changes";
 import * as Answers from "#server/http/Answers";
 import { Assets } from "#server/http/Assets";
@@ -126,6 +128,41 @@ layer(services, { buildPerTest: true })("A preview", (test) => {
       assert.strictEqual(home.status, 200);
       assert.include(home.text, "Hosting in Berlin");
       assert.notInclude(home.text, "Back at nine.");
+    }),
+  );
+
+  test.effect("of a widget has the script that own websites have, and is there for staff alone", () =>
+    Effect.gen(function* () {
+      const root = yield* addAdmin("Root");
+      const open = yield* browser;
+      const path = widgetPreviewOf({ widget: "product", product: Slug.make("starter"), language: "de" });
+      const { headers, status, text } = yield* open(path, root);
+      assert.strictEqual(status, 200);
+      assert.include(text, '<span data-wsctl-price="starter"></span>');
+      assert.include(text, "/embed.js");
+      const policy = headers.get("content-security-policy") ?? "";
+      assert.include(policy, "script-src 'self';");
+      assert.include(policy, "frame-ancestors 'self'");
+      assert.strictEqual((yield* open(path)).status, 404);
+      const { status: odd } = yield* open('/admin/preview/widget?widget=product&product="><script>&language=de', root);
+      assert.strictEqual(odd, 404);
+    }),
+  );
+
+  test.effect("shows what a new account is asked, as the draft has it, and nobody else comes that far", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ registration: "open" });
+      const root = yield* addAdmin("Root");
+      const open = yield* browser;
+      const phone = "account.phone";
+      assert.notInclude((yield* open(asked({ page: "signUp" }), root)).text, phone);
+      yield* draft(root, { requiredFields: ["phone"] });
+      const { text } = yield* open(asked({ page: "signUp" }), root);
+      assert.include(text, "reader@example.com");
+      assert.include(text, phone);
+      const { text: theirs } = yield* open("/register");
+      assert.notInclude(theirs, "reader@example.com");
+      assert.notInclude(theirs, phone);
     }),
   );
 

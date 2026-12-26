@@ -38,6 +38,7 @@ import { together } from "./Holders.ts";
 import * as Invitations from "./Invitations.ts";
 import * as Invoices from "./Invoices.ts";
 import { forget, Jobs, mailCustomer } from "./Jobs.ts";
+import { holding } from "./Keeping.ts";
 import * as Ledger from "./Ledger.ts";
 import { isProven, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
@@ -194,12 +195,11 @@ const isForgotten = (after: CalendarDate.CalendarDate) => ({
 
 /**
  * The accounts that are erased today, or one if it is among them: those that have closed and whose day has come, and
- * those that the settings have erased, as nothing was paid in them for long.
+ * those in which nothing was paid for some months, if there is such a limit.
  */
-export const forgettable = Effect.fnUntraced(function* (id?: CustomerId) {
+export const forgettable = Effect.fnUntraced(function* (months: number | null, id?: CustomerId) {
   const { read } = yield* Database;
-  const { settings, today } = yield* Office;
-  const months = settings.eraseAccountsAfter;
+  const { today } = yield* Office;
   return yield* read.query.customers.findMany({
     columns: { id: true },
     where: {
@@ -215,6 +215,9 @@ export const forgettable = Effect.fnUntraced(function* (id?: CustomerId) {
     },
   });
 });
+
+/** Those of them by the limit that holds. */
+export const due = Effect.flatMap(holding, ({ eraseAccountsAfter }) => forgettable(eraseAccountsAfter));
 
 /** Ends all that the account has and owes, here alone: no panel and no registrar is asked. */
 const end = Effect.fnUntraced(function* () {
@@ -374,7 +377,8 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
 export const forgetAccount = Effect.fn("Erasure.forgetAccount")(function* () {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  const found = yield* forgettable(customer.id);
+  const { eraseAccountsAfter } = yield* holding;
+  const found = yield* forgettable(eraseAccountsAfter, customer.id);
   if (Array.isReadonlyArrayNonEmpty(found)) yield* erase(settings.eraseLoneUsers);
   return found;
 });
