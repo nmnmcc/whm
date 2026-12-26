@@ -168,7 +168,7 @@ export const Notes = Html.component({
                     name: ({ title }) => title,
                     title: ({ title }) => title,
                     href: ({ id }) => StaffRoute.Note.href({ params: { id } }),
-                    canChoose: ({ mayChange }) => mayChange,
+                    canChoose: ({ right }) => right === "all",
                     about: (row, { pinned }) => (pinned ? [Tag(row, null, own.isPinned)] : []),
                     empty: own.none,
                     first: { name: own.title },

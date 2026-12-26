@@ -335,8 +335,9 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
 ### Notes
 
 **New note** in **Workbench → Notes** takes a title and a text in Markdown, with lists and tables. Under **Readable by** you
-choose who reads it: only you, one role, or all staff. With **Editable by its readers** they can change it as well. Whoever wrote a note, and
-whoever may do everything, can always read and change it. Notes that a colleague wrote for themselves are in nobody else's list:
+choose who reads it: only you, one role, or all staff. With **Editable by its readers** they can change its title and text as well, and
+tick its boxes. Who reads a note, what it is about, whether it is pinned and when it is deleted is only decided by whoever wrote it, and
+by whoever may do everything. These can always read and change it. Notes that a colleague wrote for themselves are in nobody else's list:
 those who may do everything find them by that colleague's name under **Author**. The log says nothing of them.
 
 - **About** names a customer, a service, a server or another record. The note is then on the page of that record too, for all who

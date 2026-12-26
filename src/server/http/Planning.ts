@@ -68,6 +68,7 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
     noteVersion: ({ params }) => inquiry(Notes.version(params.id, params.version)),
     addNote: ({ payload }) => operation(Notes.add(payload)),
     editNote: ({ params, payload }) => operation(Notes.edit(params.id, payload)),
+    writeNote: ({ params, payload }) => operation(Notes.write(params.id, payload)),
     pinNote: ({ params, payload }) => operation(Notes.pin(params.id, payload.pinned)),
     tickBox: ({ params, payload }) => operation(Notes.tick(params.id, payload)),
     removeNotes: ({ payload: { notes } }) => Several.each(notes, (id) => operation(Notes.remove(id))),

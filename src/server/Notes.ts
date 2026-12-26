@@ -6,10 +6,12 @@ import { NotFound } from "#domain/Errors";
 import type { StaffNoteId, StaffNoteVersionId } from "#domain/Ids";
 import { boxesOf, ticked } from "#domain/Markdown";
 import type {
+  NoteRight,
   StaffNoteEntry,
   StaffNoteFilter,
   StaffNoteInput,
   StaffNotes,
+  StaffNoteText,
   StaffNoteVersion,
   StaffNoteView,
   TickedBox,
@@ -36,7 +38,7 @@ type Version = typeof staffNoteVersions.$inferSelect;
 const isLatest = sql`not exists (select from ${staffNoteVersions} as later
   where later.note_id = ${staffNoteVersions.noteId} and later.id > ${staffNoteVersions.id})`;
 
-/** Which notes the one who asks may read, and which of these they may change. */
+/** Which notes the one who asks may read, and what they may do with one of these. */
 const access = Effect.gen(function* () {
   const { id: me, permissions, roleId } = yield* self;
   const isFree = grants(permissions, "all");
@@ -45,7 +47,10 @@ const access = Effect.gen(function* () {
     isReadable: isFree
       ? undefined
       : or(eq(staffNotes.authorId, me), eq(staffNotes.roleId, roleId), eq(staffNotes.reader, "Everyone")),
-    mayChange: ({ authorId, readersChange }: Note) => isFree || authorId === me || readersChange,
+    rightTo: ({ authorId, readersChange }: Note): NoteRight => {
+      if (isFree || authorId === me) return "all";
+      return readersChange ? "write" : "read";
+    },
   };
 });
 
@@ -67,9 +72,9 @@ interface Found extends Pick<StaffNoteEntry, "author"> {
 const readerOf = ({ reader, roleId }: Note): Reader =>
   roleId === null ? { _tag: reader === "Everyone" ? "Everyone" : "Self" } : { _tag: "Role", roleId };
 
-/** What a list says of a note, once it is known which may be changed, and what the records are that they are about. */
+/** What a list says of a note, once it is known what may be done with it, and what the records are that notes are about. */
 const entryOf =
-  (mayChange: (note: Note) => boolean, hits: HashMap.HashMap<string, Hit>) =>
+  (rightTo: (note: Note) => NoteRight, hits: HashMap.HashMap<string, Hit>) =>
   ({ author, note, version }: Found): StaffNoteEntry => {
     const boxes = boxesOf(version.text);
     return {
@@ -82,15 +87,15 @@ const entryOf =
       about: note.about === null ? null : Option.getOrNull(HashMap.get(hits, note.about.id)),
       boxes: { ticked: Array.countBy(boxes, ({ isTicked }) => isTicked), all: boxes.length },
       changedAt: version.createdAt,
-      mayChange: mayChange(note),
+      right: rightTo(note),
     };
   };
 
 /** What makes the entries of notes that were found. */
 const describing = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
-  const { mayChange } = yield* access;
+  const { rightTo } = yield* access;
   const related = Array.flatMap(found, ({ note: { about } }) => Array.fromNullishOr(about));
-  return entryOf(mayChange, yield* Search.shownAll(related));
+  return entryOf(rightTo, yield* Search.shownAll(related));
 });
 
 /**
@@ -187,14 +192,15 @@ export const version = Effect.fn("Notes.version")(function* (noteId: StaffNoteId
   } satisfies StaffNoteVersion;
 });
 
-/** A note that the one who acts may change. */
-const changeable = Effect.fnUntraced(function* (id: StaffNoteId) {
+/** A note with which the one who acts may do what they are about to. */
+const held = Effect.fnUntraced(function* (id: StaffNoteId, needed: Exclude<NoteRight, "read">) {
   const writer = yield* Writer;
   // Two who change it at once do so one after the other.
   yield* asked(first(writer.select({ id: staffNotes.id }).from(staffNotes).where(eq(staffNotes.id, id)).for("update")));
   const found = yield* one(id);
-  const { mayChange } = yield* access;
-  return mayChange(found.note) ? found : yield* refuse("note_not_yours");
+  const { rightTo } = yield* access;
+  const right = rightTo(found.note);
+  return right === "all" || right === needed ? found : yield* refuse("note_not_yours");
 });
 
 const settingsOf = ({ about, pinned, reader, readersChange }: Omit<StaffNoteInput, "text" | "title">) => ({
@@ -205,15 +211,16 @@ const settingsOf = ({ about, pinned, reader, readersChange }: Omit<StaffNoteInpu
   readersChange,
 });
 
-const save = Effect.fnUntraced(function* (
-  noteId: StaffNoteId,
-  { text, title }: Pick<StaffNoteInput, "text" | "title">,
-) {
+const save = Effect.fnUntraced(function* (noteId: StaffNoteId, { text, title }: StaffNoteText) {
   const writer = yield* Writer;
   const { now: createdAt } = yield* Office;
   const { id: editorId } = yield* self;
   yield* writer.insert(staffNoteVersions).values({ noteId, title, text, editorId, createdAt });
 });
+
+/** Has a note say something else, and keeps what it said. If it says the same, that is no version. */
+const reword = (former: Version, said: StaffNoteText) =>
+  former.title === said.title && former.text === said.text ? Effect.void : save(former.noteId, said);
 
 /** What somebody writes for themselves alone is a matter of their own, and the log does not say so. */
 const tell = (
@@ -240,12 +247,19 @@ export const add = Effect.fn("Notes.add")(function* (input: StaffNoteInput) {
   return id;
 });
 
+/** Changes what a note says. All that its author decides stays as it is. */
+export const write = Effect.fn("Notes.write")(function* (id: StaffNoteId, said: StaffNoteText) {
+  const { note, version: former } = yield* held(id, "write");
+  yield* reword(former, said);
+  yield* tell(note, "RecordSaved", said);
+});
+
 export const edit = Effect.fn("Notes.edit")(function* (id: StaffNoteId, input: StaffNoteInput) {
   const writer = yield* Writer;
-  const { note, version: former } = yield* changeable(id);
+  const { note, version: former } = yield* held(id, "all");
   const settings = settingsOf({ ...input, about: yield* Search.aboutOf(note.about, input.about) });
   yield* writer.update(staffNotes).set(settings).where(eq(staffNotes.id, id));
-  if (former.title !== input.title || former.text !== input.text) yield* save(id, input);
+  yield* reword(former, input);
   // Of what others read until now, only what they could read is told.
   yield* settings.reader === "Self" ? tell(note, "RecordSaved", former) : tell(settings, "RecordSaved", input);
 });
@@ -253,7 +267,7 @@ export const edit = Effect.fn("Notes.edit")(function* (id: StaffNoteId, input: S
 /** Puts a note before the others, or back among them. */
 export const pin = Effect.fn("Notes.pin")(function* (id: StaffNoteId, pinned: boolean) {
   const writer = yield* Writer;
-  const { note, version: said } = yield* changeable(id);
+  const { note, version: said } = yield* held(id, "all");
   yield* writer.update(staffNotes).set({ pinned }).where(eq(staffNotes.id, id));
   yield* tell(note, "RecordSaved", said);
 });
@@ -261,7 +275,7 @@ export const pin = Effect.fn("Notes.pin")(function* (id: StaffNoteId, pinned: bo
 /** Ticks a box of a note, or takes the tick away. That is no version of its own. */
 export const tick = Effect.fn("Notes.tick")(function* (id: StaffNoteId, box: TickedBox) {
   const writer = yield* Writer;
-  const { note, version: said } = yield* changeable(id);
+  const { note, version: said } = yield* held(id, "write");
   const text = yield* Effect.mapError(Effect.fromOption(ticked(said.text, box)), () => new NotFound());
   yield* writer.update(staffNoteVersions).set({ text }).where(eq(staffNoteVersions.id, said.id));
   yield* tell(note, "RecordSaved", said);
@@ -270,7 +284,7 @@ export const tick = Effect.fn("Notes.tick")(function* (id: StaffNoteId, box: Tic
 /** Deletes a note with all that it has said. */
 export const remove = Effect.fn("Notes.remove")(function* (id: StaffNoteId) {
   const writer = yield* Writer;
-  const { note, version: said } = yield* changeable(id);
+  const { note, version: said } = yield* held(id, "all");
   yield* writer.delete(staffNotes).where(eq(staffNotes.id, id));
   yield* tell(note, "RecordDeleted", said);
 });

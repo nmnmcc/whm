@@ -20,7 +20,14 @@ import * as Toggle from "#components/Toggle";
 import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { StaffNoteId } from "#domain/Ids";
-import { PinnedNote, StaffNoteInput, type StaffNoteVersion, type StaffNoteView, TickedBox } from "#domain/Notes";
+import {
+  PinnedNote,
+  StaffNoteInput,
+  StaffNoteText,
+  type StaffNoteVersion,
+  type StaffNoteView,
+  TickedBox,
+} from "#domain/Notes";
 import type { RoleName } from "#domain/Reader";
 import { changesIn } from "#domain/Revision";
 
@@ -30,7 +37,7 @@ import { recordQueries } from "../../RecordField.ts";
 import { ListRoleNames } from "../../Roles.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { NoteForm } from "./NoteForm.ts";
+import { NoteForm, NoteTextForm } from "./NoteForm.ts";
 import { RemoveStaffNotes } from "./Notes.ts";
 import { readersText } from "./NoteTexts.ts";
 
@@ -50,6 +57,11 @@ class EditStaffNote extends UiHttpApi.CommandService<EditStaffNote>()("staff/Edi
   ...commands,
   group,
   endpoint: "editNote",
+}) {}
+class WriteStaffNote extends UiHttpApi.CommandService<WriteStaffNote>()("staff/WriteStaffNote", {
+  ...commands,
+  group,
+  endpoint: "writeNote",
 }) {}
 class PinNote extends UiHttpApi.CommandService<PinNote>()("staff/PinNote", {
   ...commands,
@@ -76,6 +88,11 @@ const EditForm = Form.about("EditForm", StaffNoteId, {
   command: EditStaffNote,
   args: (payload, id) => ({ params: { id }, payload }),
 });
+const TextForm = Form.about("TextForm", StaffNoteId, {
+  input: StaffNoteText,
+  command: WriteStaffNote,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
 const filled = Form.filled(StaffNoteInput);
 const Entries = More.make("NoteEntries", StaffNoteId, {
   remove: More.doing({
@@ -86,7 +103,7 @@ const Entries = More.make("NoteEntries", StaffNoteId, {
 });
 
 /** What is written in a note, or was once. */
-const textIn = ({ text, title }: Pick<StaffNoteInput, "text" | "title">) => ({ text, title });
+const textIn = ({ text, title }: Pick<StaffNoteView, "text" | "title">) => ({ text, title });
 
 /** So many versions are in sight. Whoever looks for an older one unfolds them. */
 const inSight = 8;
@@ -140,7 +157,7 @@ export const Note = Html.component({
         ]);
       };
 
-      const textOf = ({ about, id, mayChange, text }: StaffNoteView) => {
+      const textOf = ({ about, id, right, text }: StaffNoteView) => {
         const related = about === null ? null : relatedOf(about);
         return h.section.class("part").children(
           Checklist(h, text, (within, { isTicked, title }, box) => [
@@ -150,7 +167,7 @@ export const Note = Html.component({
                 subject: { id, box, title },
                 id: `${id} ${box}`,
                 isOn: isTicked,
-                isOff: !mayChange,
+                isOff: right === "read",
                 label: title,
                 isBox: true,
                 isBare: true,
@@ -223,7 +240,8 @@ export const Note = Html.component({
             );
 
       return LoadedPage(h, words, AsyncResult.all({ note, roles }), ({ note: found, roles: all }) => {
-        const { about, id, mayChange, pinned, title, versions } = found;
+        const { about, id, pinned, right, title, versions } = found;
+        const isEdited = search.form !== undefined && right !== "read";
         const version = Option.getOrUndefined(Array.findFirst(versions, (one) => one.id === search.version));
         const isLatest = version?.id === versions[0]?.id;
         return Page(h, {
@@ -235,36 +253,39 @@ export const Note = Html.component({
                 {
                   title: page.title(h.h1),
                   about: pinned ? own.isPinned : null,
-                  actions: mayChange
-                    ? [
-                        Opening(h, {
-                          key: "edit",
-                          props: { label: common.edit, href: at({ form: "edit" }), look: "main" },
-                        }),
-                        PinButton(h, {
-                          key: `${pinned}`,
-                          props: {
-                            subject: { id, pinned: !pinned },
-                            label: pinned ? own.unpin : own.pin,
-                            look: "side",
-                          },
-                        }),
-                        Entries(h, {
-                          props: {
-                            subject: id,
-                            entries: [
-                              {
-                                name: "remove",
-                                label: common.remove,
-                                icon: "delete",
-                                isBad: true,
-                                doubt: { question: own.question(title), consequence: own.consequence },
-                              },
-                            ],
-                          },
-                        }),
-                      ]
-                    : [],
+                  actions: [
+                    right !== "read" &&
+                      Opening(h, {
+                        key: "edit",
+                        props: { label: common.edit, href: at({ form: "edit" }), look: "main" },
+                      }),
+                    ...(right === "all"
+                      ? [
+                          PinButton(h, {
+                            key: `${pinned}`,
+                            props: {
+                              subject: { id, pinned: !pinned },
+                              label: pinned ? own.unpin : own.pin,
+                              look: "side",
+                            },
+                          }),
+                          Entries(h, {
+                            props: {
+                              subject: id,
+                              entries: [
+                                {
+                                  name: "remove",
+                                  label: common.remove,
+                                  icon: "delete",
+                                  isBad: true,
+                                  doubt: { question: own.question(title), consequence: own.consequence },
+                                },
+                              ],
+                            },
+                          }),
+                        ]
+                      : []),
+                  ],
                   figures: figures(found, all),
                   aside: [versionsOf(found)],
                 },
@@ -284,7 +305,7 @@ export const Note = Html.component({
                             .class("stack")
                             .children(
                               changesOf(one),
-                              mayChange &&
+                              right !== "read" &&
                                 !isLatest &&
                                 LinkButton(h, { label: own.restore, href: at({ form: "edit", from: one.id }) }),
                             ),
@@ -292,32 +313,36 @@ export const Note = Html.component({
                 },
               }),
               Front(h, {
-                props: { name: "form", title: search.form === undefined ? null : own.edit },
+                props: { name: "form", title: isEdited ? own.edit : null },
                 slots: {
-                  form:
-                    search.form === undefined
-                      ? null
-                      : Loaded(
-                          h,
-                          words,
-                          search.from === undefined
-                            ? AsyncResult.success(textIn(found))
-                            : AsyncResult.map(said, textIn),
-                          ({ text, title: called }) =>
-                            EditForm(h, {
-                              props: {
-                                subject: id,
-                                initial: filled({
-                                  ...found,
-                                  title: called,
-                                  text,
-                                  about: about === null ? null : relatedOf(about),
-                                }),
-                              },
-                              onEmit: { Sent: () => Message.Saved() },
-                              view: (form) => NoteForm(h, h.reads, form, { back: at({}), roles: all }),
-                            }),
-                        ),
+                  form: isEdited
+                    ? Loaded(
+                        h,
+                        words,
+                        search.from === undefined ? AsyncResult.success(textIn(found)) : AsyncResult.map(said, textIn),
+                        (written) =>
+                          right === "all"
+                            ? EditForm(h, {
+                                key: "all",
+                                props: {
+                                  subject: id,
+                                  initial: filled({
+                                    ...found,
+                                    ...written,
+                                    about: about === null ? null : relatedOf(about),
+                                  }),
+                                },
+                                onEmit: { Sent: () => Message.Saved() },
+                                view: (form) => NoteForm(h, h.reads, form, { back: at({}), roles: all }),
+                              })
+                            : TextForm(h, {
+                                key: "text",
+                                props: { subject: id, initial: written },
+                                onEmit: { Sent: () => Message.Saved() },
+                                view: (form) => NoteTextForm(h, h.reads, form, { back: at({}) }),
+                              }),
+                      )
+                    : null,
                 },
               }),
             ),
@@ -331,6 +356,7 @@ export const Note = Html.component({
       GetNoteVersion.layer,
       ListRoleNames.layer,
       EditStaffNote.layer,
+      WriteStaffNote.layer,
       PinNote.layer,
       TickBox.layer,
       RemoveStaffNotes.layer,
