@@ -87,6 +87,40 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are services to sign in with too, which nobody is offered before the staff say so", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/connections/new?kind=signIn");
+      yield* asked(() => page.getByRole("link", { name: "Set up: GitHub", exact: true }).click());
+      // The service asks for it before it gives a client ID.
+      yield* asked(() => page.getByText(/\/login\/with\/github$/u).waitFor());
+      yield* asked(() => page.getByLabel("Client ID").fill("Iv1.example"));
+      yield* asked(() => page.getByLabel("Client secret").fill("a secret"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { name: "GitHub", level: 1 }).waitFor());
+
+      const offers = Effect.gen(function* () {
+        yield* settled(page);
+        const response = yield* asked(() => page.request.get(at("/login")));
+        return yield* asked(() => response.text());
+      });
+      assert.notInclude(yield* offers, "GitHub");
+      yield* asked(() => page.getByRole("button", { name: "Offer", exact: true }).click());
+      yield* asked(() => page.getByRole("link", { name: "Stop offering", exact: true }).waitFor());
+      assert.include(yield* offers, "GitHub");
+
+      yield* asked(() => page.getByRole("link", { name: "Stop offering", exact: true }).click());
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByRole("button", { name: "Stop offering", exact: true }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("button", { name: "Offer", exact: true }).waitFor());
+      assert.notInclude(yield* offers, "GitHub");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("send what has not arrived again, and show a message before it is ever sent", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

@@ -100,6 +100,7 @@ export const Variable = Schema.Literals([
   "services",
   "share",
   "signature",
+  "signInService",
   "status",
   "subject",
   "suspendOn",
@@ -211,6 +212,7 @@ const ofMessages = {
   AccountCode: ["code", "device", "origin"],
   PhoneCode: ["code"],
   MailCodesOff: ["device", "origin"],
+  SignInServiceOff: ["signInService", "email", "link"],
   PasswordLocked: ["until", "device", "origin"],
   SecondStepLocked: ["until", "device", "origin", "link"],
   SecondStepsEnding: ["until", "link"],
@@ -391,6 +393,7 @@ type Leading = "ServiceEnded" | { readonly [Name in Purpose]: "link" extends Var
 /** What the reader does on the page to which each mail leads. The button that leads there says it. */
 const actions = {
   Welcome: "sign_in",
+  SignInServiceOff: "sign_in",
   VerifyEmail: "confirm_address",
   ResetPassword: "choose_password",
   Invitation: "choose_password",

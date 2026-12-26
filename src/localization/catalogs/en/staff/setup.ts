@@ -853,9 +853,6 @@ export const setup = {
     consequence: "Sign-in there ends; granted permissions are deleted",
   },
   identityProviders: {
-    add: "New service",
-    edit: "Edit service",
-    none: "No services",
     kind: "Type",
     name: "Name on the button",
     slug: "Name in the return address",
@@ -864,14 +861,28 @@ export const setup = {
     directoryHint: "Empty: any Microsoft account; otherwise https://login.microsoftonline.com/<ID>/v2.0",
     clientId: "Client ID",
     secret: "Client secret",
-    enabled: "Offered",
     returnUrl: "Return address",
     people: "People",
-    state: "State",
     on: "Offered",
-    off: "Not offered",
     question: (name: string) => `Delete ${name}`,
     consequence: "Sign-in with it ends for everybody",
+    turnOn: "Offer",
+    turnOff: "Stop offering",
+    /** The title of what asks for it once more. */
+    turningOff: (name: string) => `Stop offering ${name}`,
+    today: "Sign-ins today",
+    failedToday: "Failures today",
+    /** People who have set up nothing else, so that they need a code by mail without the service. */
+    alone: "Only by code",
+    others: "Other ways",
+    lastUsed: "Last sign-in",
+    nobody: "Nobody",
+    /** That those who have nothing else hear of it. */
+    tells: "Tell them by mail",
+    /** How many have connected an account there. */
+    signsIn: "Can no longer use it",
+    /** How many are told. */
+    mails: "Mails",
   },
   captcha: {
     kind: "Method",
@@ -990,6 +1001,7 @@ export const setup = {
       rule: "Rule",
       server: "Server",
       serviceFields: "Fields of the service",
+      signInService: "Service for signing in",
       services: "Services",
       share: "Share used up",
       signature: "Closing words",

@@ -397,6 +397,7 @@ export const hooks: StaffTexts["hooks"] = {
     ColleagueReturned: "管理員已啟用",
     LookedAsRole: "以角色檢視後台",
     EntryLinksAllowed: "已允許或禁止進入帳戶的連結",
+    SignInServiceSwitched: "已啟用或停用登入服務",
     MailsSwitched: "已停止或恢復寄送郵件",
     NumberAdvanced: "下一個單據編號已變更",
     TextReworded: "自訂文字已儲存",

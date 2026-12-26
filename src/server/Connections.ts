@@ -1,5 +1,5 @@
 /** All connections as one list, and the tests of them. */
-import { and, avg, desc, eq, gte, max, ne, type SQL, sql } from "drizzle-orm";
+import { and, avg, desc, eq, gte, isNotNull, max, ne, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Option, Order, pipe, Result, Schema, Struct } from "effect";
 
@@ -14,10 +14,11 @@ import {
   type ConnectionView,
   daysShown,
   type HookConnection,
+  type SignInConnection,
   keyOf,
   needsSomebody,
 } from "#domain/Connections";
-import type { ApplicationId, HookId } from "#domain/Ids";
+import type { ApplicationId, HookId, IdentityProviderId } from "#domain/Ids";
 import type { AccountKind, ModuleInput, ModuleName, ModuleView } from "#domain/Modules";
 
 import * as Applications from "./Applications.ts";
@@ -33,8 +34,9 @@ import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, Office, operation } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
+import * as SignInServices from "./SignInServices.ts";
 
-const { applicationDays, connectionTests, hookDeliveries, identities, moduleLogs } = tables;
+const { applicationDays, connectionTests, hookDeliveries, identities, identityProviderDays, moduleLogs } = tables;
 
 /** A connection as it is now. What its days were like is counted only for the list. */
 type Standing = Omit<ConnectionView, "days">;
@@ -219,11 +221,28 @@ const signIns = Effect.fnUntraced(function* (tested: Tested) {
     .select({ of: identities.providerId, at: max(identities.lastUsedAt) })
     .from(identities)
     .groupBy(identities.providerId);
+  const { failedAt, providerId, trouble: said, workedAt } = identityProviderDays;
+  const worked = yield* read
+    .select({ of: providerId, at: max(workedAt) })
+    .from(identityProviderDays)
+    .groupBy(providerId);
+  const failures = yield* read
+    .selectDistinctOn([providerId], { of: providerId, at: failedAt, trouble: said })
+    .from(identityProviderDays)
+    .where(isNotNull(failedAt))
+    .orderBy(providerId, desc(failedAt));
   return Array.map(yield* Identities.providers, ({ enabled, id, kind, name }): Standing => {
     const connection = { _tag: "SignIn", id } as const;
     const { passedAt, test } = tested(connection);
-    const usedAt = momentOf(used, id);
-    const { answered, trouble } = toldBy([test, usedAt === null ? null : { at: usedAt, trouble: null, took: null }]);
+    // People who are new have no account yet that could say when it was used.
+    const usedAt = latest([momentOf(used, id), momentOf(worked, id)]);
+    const { answered, trouble } = toldBy([
+      test,
+      usedAt === null ? null : { at: usedAt, trouble: null, took: null },
+      ...Array.flatMap(failures, ({ at, of, trouble: words }) =>
+        of === id && at !== null ? [{ at, trouble: words, took: null }] : [],
+      ),
+    ]);
     return {
       what: { ...connection, name, kind },
       state: enabled ? (trouble === null ? "good" : "failing") : "off",
@@ -364,9 +383,19 @@ const counted = Effect.fnUntraced(function* (count: number) {
     .from(applicationDays)
     .where(gte(applicationDays.day, CalendarDate.addDays(today, 1 - count)))
     .groupBy(applicationDays.applicationId, applicationDays.day);
+  const answered = yield* read
+    .select({
+      of: identityProviderDays.providerId,
+      when: identityProviderDays.day,
+      worked: identityProviderDays.worked,
+      failed: identityProviderDays.failed,
+    })
+    .from(identityProviderDays)
+    .where(gte(identityProviderDays.day, CalendarDate.addDays(today, 1 - count)));
   return (what: Connection): ReadonlyArray<ConnectionDay> => {
     const own = [
       ...of(what),
+      ...(what._tag === "SignIn" ? Array.filter(answered, ({ of: id }) => id === what.id) : []),
       ...(what._tag === "Application" ? Array.filter(signedIn, ({ of: id }) => id === what.id) : []),
     ];
     return Array.map(days, (day) => {
@@ -478,6 +507,35 @@ export const application = Effect.fn("Connections.application")(function* (id: A
     },
     signIns: yield* Applications.signIns(id, daysShown.onPage),
   } satisfies ApplicationConnection;
+});
+
+/** A service with which people sign in here. */
+export const signIn = Effect.fn("Connections.signIn")(function* (id: IdentityProviderId) {
+  // The days that are shown go on by themselves.
+  yield* beyond;
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const connection = { _tag: "SignIn", id } as const;
+  const tested = yield* tests;
+  const daysOf = yield* counted(daysShown.onPage);
+  const { test } = tested(connection);
+  const { state, succeededAt, trouble } = yield* standingAt(connection, signIns(tested));
+  const answers = yield* read.query.identityProviderDays.findFirst({
+    where: { providerId: id, day: today },
+    columns: { worked: true, failed: true },
+  });
+  return {
+    provider: yield* Identities.providerOf(id),
+    standing: {
+      state,
+      trouble,
+      succeededAt,
+      days: daysOf(connection),
+      test: test === null ? null : Struct.pick(test, ["at", "trouble", "took"]),
+    },
+    today: answers ?? { worked: 0, failed: 0 },
+    alone: yield* SignInServices.alone(id),
+  } satisfies SignInConnection;
 });
 
 const saves = {

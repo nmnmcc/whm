@@ -60,6 +60,14 @@ export const mail: Messages["mail"] = {
         "如果不是您本人的操作，則無需處理。沒有人登入成功。",
       ),
     },
+    SignInServiceOff: {
+      subject: "{{company}}：不再支援使用 {{signInService}} 登入",
+      body: letter(
+        "您無法再使用 {{signInService}} 帳戶登入 {{company}}。您在 {{company}} 的帳戶保持不變。",
+        "登入時請輸入電子郵件地址 {{email}}，我們會透過郵件向您傳送驗證碼：\n{{link}}",
+        "登入後，您也可以在「安全」中設定密碼或通行金鑰。",
+      ),
+    },
     PasswordLocked: {
       subject: "{{company}}：錯誤密碼次數過多",
       body: letter(

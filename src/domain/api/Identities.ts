@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { RegistrationElsewhere } from "../Accounts.ts";
+import { SignInConnection } from "../Connections.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
   Departure,
@@ -10,13 +11,17 @@ import {
   IdentityView,
   Newcomer,
   ProviderEdit,
+  ProviderEnding,
   ProviderInput,
+  ProviderPeopleFilter,
+  ProviderPerson,
   ProviderView,
   Return,
   ReturnAnswer,
 } from "../Identities.ts";
 import { IdentityProviderId } from "../Ids.ts";
 import { FirstOrder, Placed } from "../Orders.ts";
+import { Page } from "../Page.ts";
 import { Slug } from "../Text.ts";
 import {
   AreaOfStaff,
@@ -113,8 +118,15 @@ export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
   .add(
     /** The services with which people can sign in. */
     HttpApiEndpoint.get("list", "/identity-providers", { success: Schema.Array(ProviderView), error }),
-    /** One of them, with the address that it has to be told and how many people use it. */
-    HttpApiEndpoint.get("get", "/identity-providers/:id", { params, success: ProviderView, error }),
+    /** One of them, with the address that it has to be told, how it does, and how many depend on it. */
+    HttpApiEndpoint.get("get", "/identity-providers/:id", { params, success: SignInConnection, error }),
+    /** The people who have connected an account there, and with what else they get in. The newest come first. */
+    HttpApiEndpoint.get("people", "/identity-providers/:id/people", {
+      params,
+      query: ProviderPeopleFilter,
+      success: Page(ProviderPerson),
+      error,
+    }).annotate(NeedsOfStaff, "customers"),
     /** Makes sure first that the service is where it is said to be. */
     HttpApiEndpoint.post("add", "/identity-providers", {
       payload: ProviderInput,
@@ -127,6 +139,16 @@ export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
     HttpApiEndpoint.put("edit", "/identity-providers/:id", { params, payload: ProviderEdit, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /** Offers it to people again, with the accounts that they had connected. */
+    HttpApiEndpoint.post("offer", "/identity-providers/:id/offer", { params, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    /** Does not offer it any more. What people have connected stays, for the case that it is offered again. */
+    HttpApiEndpoint.post("withdraw", "/identity-providers/:id/withdraw", {
+      params,
+      payload: ProviderEnding,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** Whoever signed in with it signs in otherwise from then on. */
     HttpApiEndpoint.delete("remove", "/identity-providers/:id", { params, error }).annotate(
       NeedsOfStaff,
