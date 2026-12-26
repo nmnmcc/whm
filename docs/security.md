@@ -164,9 +164,9 @@ a [code from a mail](#signing-in), and can choose a password in **Sign-in and se
 Only where you **require a confirmed e-mail address** does the account come before the order. If the address has an account
 already, the page asks them to sign in, and the order goes on with what they had filled in.
 
-In **Settings → Blocked mail domains** you turn away addresses of providers that only give out throwaway mailboxes,
-with everything below those domains. It counts how often somebody has tried. It holds for new accounts, for somebody new who
-follows an invitation, and for another address to sign in with. Staff are not bound by it.
+In the [block list](#block-list) you turn away addresses of providers that only give out throwaway mailboxes, with
+everything below those domains. It holds for new accounts, for somebody new who follows an invitation, and for another address
+to sign in with. Staff are not bound by it.
 
 ### Whose an address is
 
@@ -315,7 +315,7 @@ somebody then knows the password or reads their mails: one of each in a day at m
 Whoever comes in takes back their own wrong tries, and not those of others. So it does not help to sign in as oneself in between.
 
 Staff are counted in the same way, wherever they show who they are, also while they act for a customer. Besides, wsctl [closes
-the network](#blocked-networks) from which the wrong ones come.
+the network](#block-list) from which the wrong ones come.
 
 ### Two steps
 
@@ -708,7 +708,7 @@ says how many there can be at once. The database has the counts, so
 [several processes](installation.md#several-processes) count together, and a restart forgives nothing. It has a digest of who
 tried what, and forgets it in the night after it has stopped to count. The address is right only if [`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) is.
 
-### Blocked networks
+### Block list
 
 After **three failed attempts** to sign in as staff within 15 minutes, nobody can sign in as staff with a password from there
 for 15 minutes. A passkey still works. Wrong passwords count for whatever address, so that nobody learns whose is one of
@@ -716,11 +716,24 @@ staff, and so do wrong second steps. Whoever comes in takes back only their own 
 the administrators who may do everything and want mails about **Many failed staff sign-ins**, once in an hour at
 most. Both numbers, and whether there is such a pause at all, are in **Settings → Sign-in and security**.
 
-In **Settings → Blocked networks** you keep an address or a whole network away from everything, with a reason for your
-colleagues and an end if you like. Nobody there gets a page or an answer of the API. You cannot block yourself.
+In **Settings → Block list** you add rules of your own, with a reason for your colleagues and an end if you like. A rule is about
+an address, a network, or a mail domain. For a network you choose what is closed to it:
 
-**Networks that are never blocked** are in the same settings. Put the one of your office there, so that a colleague who has
-forgotten their password does not keep the others out.
+| Applies to                  | What nobody can do from there                                                     |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| **Registration and orders** | Make an account, or order something as a customer. Staff can still order for them |
+| **Customer sign-in**        | Sign in as a customer in any way. Whoever is signed in already stays so           |
+| **Staff sign-in**           | Sign in as staff in any way, not even with a passkey                              |
+| **All pages and API**       | Anything at all: there is neither a page nor an answer of the API                 |
+
+You cannot block yourself. Before you save a rule, the form shows which customers have signed in from there in the last 30 days.
+The list counts for every rule how often it has turned somebody away in the last 30 days, a few seconds after it happened.
+
+**Test** says for an address, a network or a mail address what is closed to it, by which rule and until when. It also tells
+when somebody is outside the networks from which staff get in.
+
+Whatever is on the **allow list** is never blocked, by you or by wsctl. Put the network of your office there, so that a colleague
+who has forgotten their password does not keep the others out.
 
 If every visitor seems to come from the address of your web server, so does every failed attempt. Set
 [`WSCTL_TRUSTED_PROXIES`](configuration.md#where-it-listens) first.
@@ -739,7 +752,7 @@ In **Settings → Protection against bots** you choose:
 
 - **Method**: the puzzle of wsctl, [hCaptcha](https://www.hcaptcha.com), [Cloudflare
   Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), or none.
-- **Forms**: placing an order, searching for domains, making an account, writing without an account or asking for a link to that, opening a ticket,
+- The forms: placing an order, searching for domains, making an account, writing without an account or asking for a link to that, opening a ticket,
   and signing in together with asking for a code. An order with which an account is made counts as both.
 - **Applies to**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never
   asked.
@@ -747,9 +760,12 @@ In **Settings → Protection against bots** you choose:
 For hCaptcha or Turnstile, enter the site key and the secret key that the service gives you for your address. Then the
 pages load the script of the service, and the [content security policy](#what-the-pages-allow) allows its addresses, and
 only those of the service that you chose. The service usually decides without a question; otherwise a window shows its
-puzzle. wsctl asks the service whether the answer is good. If the service cannot be reached, nobody gets through, so
-choose the puzzle of wsctl again while it is down. The service learns the addresses and browsers of the people who are
-asked; say so in your privacy policy.
+puzzle. wsctl asks the service whether the answer is good. While wsctl cannot reach the service, or the service fails, visitors
+get the puzzle of wsctl in its place. The service learns the addresses and browsers of the people who are asked; say so in your
+privacy policy.
+
+The page also shows for each form how often somebody was asked in the last seven days, and how often they passed. Whoever did
+not has failed, or has gone.
 
 ## Secrets
 

@@ -247,6 +247,8 @@ layer(World.layer)("The database", (test) => {
       // No answer that shows what these say is kept.
       assert.deepStrictEqual(unnoted, [
         { name: "attempts" },
+        { name: "block_days" },
+        { name: "captcha_days" },
         { name: "changes" },
         { name: "digest_entries" },
         { name: "jobs" },

@@ -225,7 +225,7 @@ Bodies with a `title` are problem details after RFC 9457, with the type `applica
 | `permission`  | You do not have a permission. `needs` names it as [the roles](security.md#roles) do, such as `catalog.change` |
 | `network`     | The key works in other networks only                                                                          |
 | `read_only`   | The key may only see, and the call changes something. It takes a key with one permission that goes further    |
-| `blocked`     | [Nobody](security.md#blocked-networks) in your network gets an answer                                         |
+| `blocked`     | [Nobody](security.md#block-list) in your network gets an answer                                               |
 | `in_person`   | Only a person can do this for themselves, never a program                                                     |
 | `owner`       | Only the owner of the account can do this                                                                     |
 | `second_step` | The person has to set up a second step for signing in first                                                   |

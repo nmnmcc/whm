@@ -147,6 +147,8 @@ const start = Effect.fnUntraced(function* (
   ways: ReadonlyArray<SignInWay>,
   endsAt: DateTime.Utc | null = null,
 ) {
+  // Whatever way led here. Staff on an errand have signed in where they may already.
+  if (endsAt === null) yield* Blocks.admit(realmOf(seat) === "customer" ? "customers" : "staff");
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
   const isByLink = Array.contains(ways, "link");

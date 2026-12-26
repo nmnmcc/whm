@@ -2,14 +2,22 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { BlockInput, BlockView } from "../Blocks.ts";
-import { CaptchaInput, CaptchaView } from "../Captcha.ts";
+import {
+  BlockInput,
+  BlockTrial,
+  BlockView,
+  SignedInFrom,
+  TriedAddress,
+  TrustedNetworkInput,
+  TrustedNetworkView,
+} from "../Blocks.ts";
+import { CaptchaFigures, CaptchaInput, CaptchaView } from "../Captcha.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { BlockId, MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
+import { BlockId, MailAccountId, ServerId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailSending } from "../MailAccounts.ts";
-import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
 import { GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
+import { Network } from "../Network.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
 import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
@@ -42,7 +50,7 @@ import {
 import { SetupState } from "../SetupState.ts";
 import { ServerState } from "../Systems.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
-import { CurrencyCode, HostName } from "../Text.ts";
+import { CurrencyCode } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
 import { orderOf } from "./Catalog.ts";
@@ -354,39 +362,57 @@ export class SetupApi extends HttpApiGroup.make("setup")
       "settings.delete",
     ),
 
-    /** The networks from which nothing is answered, and those from which nobody signs in as staff for a while. */
+    /** The networks to which something is closed, and the domains of e-mail addresses with which nobody makes an account. */
     HttpApiEndpoint.get("blocks", "/blocks", { success: Schema.Array(BlockView), error }),
-    /** Blocks an address or a network. */
+    /** Closes something to an address or a network, or keeps the addresses of a mail domain from making accounts. */
     HttpApiEndpoint.post("addBlock", "/blocks", { payload: BlockInput, success: BlockId, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
-    /** Changes what is blocked, why or until when. */
+    /** Changes who is kept out, from what, why or until when. */
     HttpApiEndpoint.put("editBlock", "/blocks/:id", { params: block, payload: BlockInput, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
-    /** Lets an address or a network in again. */
+    /** Lets them in again. */
     HttpApiEndpoint.delete("removeBlock", "/blocks/:id", { params: block, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
     ),
 
-    /** The domains of e-mail addresses with which nobody can make an account. */
-    HttpApiEndpoint.get("mailDomains", "/mail-domains", { success: Schema.Array(MailDomainView), error }),
-    /** Lets nobody make an account with an e-mail address of a domain. */
-    HttpApiEndpoint.post("addMailDomain", "/mail-domains", { payload: MailDomainInput, error }).annotate(
-      NeedsOfStaff,
-      "settings.change",
-    ),
-    /** Lets people make accounts with an e-mail address of the domain again. */
-    HttpApiEndpoint.delete("removeMailDomain", "/mail-domains/:domain", {
-      params: { domain: HostName },
+    /** What is closed to an address or a network, or to a mail address, and by which block. */
+    HttpApiEndpoint.get("tryAddress", "/blocks/trial", {
+      query: Schema.Struct({ address: TriedAddress }),
+      success: BlockTrial,
+      error,
+    }),
+    /** The customers who signed in from a network in the last 30 days, the latest first, and no more than ten. */
+    HttpApiEndpoint.get("signedInFrom", "/blocks/sign-ins", {
+      query: Schema.Struct({ network: Network }),
+      success: Schema.Array(SignedInFrom),
+      error,
+    }).annotate(NeedsOfStaff, "customers"),
+    /** The networks that are never blocked, whatever happens there. */
+    HttpApiEndpoint.get("trustedNetworks", "/trusted-networks", {
+      success: Schema.Array(TrustedNetworkView),
+      error,
+    }),
+    /** Never blocks a network from now on, not even after failed attempts to sign in. */
+    HttpApiEndpoint.post("addTrustedNetwork", "/trusted-networks", {
+      payload: TrustedNetworkInput,
+      success: TrustedNetworkId,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /** Has the blocks hold for a network again. */
+    HttpApiEndpoint.delete("removeTrustedNetwork", "/trusted-networks/:id", {
+      params: { id: TrustedNetworkId },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
 
     /** How wsctl tells people from programs, and where. */
     HttpApiEndpoint.get("captcha", "/captcha", { success: CaptchaView, error }),
+    /** How often people were asked in the last seven days to show that they are there, and how often they did. */
+    HttpApiEndpoint.get("captchaFigures", "/captcha/figures", { success: CaptchaFigures, error }),
     /** Makes sure that a service has its keys. */
     HttpApiEndpoint.put("saveCaptcha", "/captcha", { payload: CaptchaInput, error })
       .annotate(NeedsOfStaff, "settings.change")

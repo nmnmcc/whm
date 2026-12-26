@@ -8,6 +8,7 @@ import * as Blocks from "../Blocks.ts";
 import { Changes } from "../database/Changes.ts";
 import type { Database } from "../database/Database.ts";
 import { office } from "../Operation.ts";
+import type { Tallies } from "../Tallies.ts";
 import { wordingFor } from "../Wording.ts";
 import { readingOf } from "./Reader.ts";
 
@@ -28,17 +29,19 @@ export const refusal = Effect.fnUntraced(function* (request: HttpServerRequest.H
 export const layer = HttpRouter.middleware(
   Effect.gen(function* () {
     const changes = yield* Changes;
-    const services = yield* Effect.context<Database>();
+    const services = yield* Effect.context<Database | Tallies>();
     return (httpEffect) =>
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest;
         const ip = Option.getOrElse(request.remoteAddress, () => "");
         // Seen as part of an answer, the list is read only after it has changed.
-        const [isKeptOut] = yield* changes.witnessed(
+        const [block] = yield* changes.witnessed(
           yield* changes.now,
           Effect.provideContext(Blocks.isKeptOut(ip), services),
         );
-        return yield* isKeptOut ? Effect.provideContext(refusal(request), services) : httpEffect;
+        if (Option.isNone(block)) return yield* httpEffect;
+        yield* Effect.provideContext(Blocks.turnAway(block.value), services);
+        return yield* Effect.provideContext(refusal(request), services);
       });
   }),
 ).layer;

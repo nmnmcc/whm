@@ -17,13 +17,13 @@ import * as Proration from "#domain/Proration";
 import * as Tax from "#domain/Tax";
 import type { DomainExtra } from "#domain/Vocabulary";
 
+import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import * as Limits from "./Limits.ts";
 import { Account, accountMoney, accountWording, auditAccount, known, Office } from "./Operation.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
@@ -125,7 +125,7 @@ const catchUp = Effect.fnUntraced(function* (
 export const order = Effect.fn("DomainExtras.order")(function* (id: DomainId, extra: DomainExtra) {
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  yield* Limits.allowOrder(customer.id);
+  yield* Blocks.admitOrder(customer.id);
   const domain = yield* Domains.domainOf(id);
   const offer = Array.findFirst(yield* offered(domain), (one) => one.extra === extra);
   if (Option.isNone(offer)) return yield* refuse("domain_extra_not_offered");

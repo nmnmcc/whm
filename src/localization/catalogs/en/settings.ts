@@ -147,7 +147,6 @@ export const settings: Messages["settings"] = {
     staffReset: { label: "Password reset by mail for staff" },
     blockStaffAfter: { label: "Failed sign-ins of staff before a pause" },
     blockStaffFor: { label: "Length of the pause (minutes)" },
-    trustedNetworks: { label: "Networks that are never blocked", help: "One per line, such as 198.51.100.0/24" },
     staffNetworks: { label: "Networks from which staff get in", help: "One per line; empty for anywhere" },
     staffIdleMinutes: { label: "Staff signed out after inactivity (minutes)" },
     staffSessionHours: { label: "Staff signed out in any case (hours)" },

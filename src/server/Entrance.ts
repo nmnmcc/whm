@@ -60,9 +60,10 @@ const { sessions } = tables;
 /** Many people may share the address of an office or a mobile network. */
 const visits: Limits.Limit = { limit: 100, window: "15 minutes" };
 
-/** Refuses staff who are not where they may sign in. Answers where somebody is. */
+/** Refuses whoever is not where they may sign in, before anything that they show is looked at. Answers where they are. */
 const placeOf = Effect.fnUntraced(function* (realm: Realm) {
   const { ip } = columns(yield* Actor);
+  yield* Blocks.admit(realm === "customer" ? "customers" : "staff");
   return realm === "customer" || (yield* Blocks.isStaffPlace(ip)) ? ip : yield* refuse("sign_in_elsewhere");
 });
 

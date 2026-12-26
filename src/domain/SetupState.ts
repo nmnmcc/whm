@@ -38,7 +38,6 @@ export const SetupState = Schema.Struct({
   projectStatuses: Schema.Int,
   taskLists: Schema.Int,
   blocks: Schema.Int,
-  mailDomains: Schema.Int,
   captcha: CaptchaKind,
   applications: Schema.Int,
   /** How many plugins are on, and how many there are. */
