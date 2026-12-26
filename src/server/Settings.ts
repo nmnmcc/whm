@@ -3,7 +3,7 @@
  * there is a new version of all. What is not to hold yet waits in a draft, which all administrators share.
  */
 import { desc, eq, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Equal, Option, Record, Schema, Struct } from "effect";
+import { Array, Effect, Equal, flow, Option, Record, Schema, Struct } from "effect";
 
 import type { AdminId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
@@ -100,19 +100,17 @@ const drop = Effect.fnUntraced(function* (some: ReadonlyArray<RuleName>) {
  * another currency. As that is no choice of an administrator, it makes no version. What waits and what was once said
  * the same means what it did.
  */
-export const change = Effect.fn("Settings.change")(function* (modify: (settings: KeptSettings) => KeptSettings) {
+export const restate = Effect.fn("Settings.restate")(function* (
+  modify: (settings: KeptSettings) => Effect.Effect<KeptSettings>,
+) {
   const writer = yield* Writer;
   const before = yield* locked;
-  const next = modify(before);
+  const next = yield* modify(before);
   const written = yield* store(next);
   const was = yield* Effect.orDie(encode(before));
   if (Array.isReadonlyArrayEmpty(differing(was, written))) return before;
   /** The same in the other way, of rules that were kept elsewhere. */
-  const said = (value: unknown) =>
-    decode(value).pipe(
-      Effect.flatMap((rules) => encode(modify(rules))),
-      Effect.orDie,
-    );
+  const said = (value: unknown) => decode(value).pipe(Effect.flatMap(modify), Effect.flatMap(encode), Effect.orDie);
   const drafts = yield* waiting;
   const wanted = yield* said({ ...was, ...together(drafts) });
   yield* Effect.forEach(
@@ -136,6 +134,9 @@ export const change = Effect.fn("Settings.change")(function* (modify: (settings:
   );
   return before;
 });
+
+/** The same where nothing can go wrong. */
+export const change = (modify: (settings: KeptSettings) => KeptSettings) => restate(flow(modify, Effect.succeed));
 
 /** Refuses rules that newly name a department which is gone, as some that wait, or held once, may do. */
 const staffed = Effect.fnUntraced(function* (before: KeptSettings, next: KeptSettings) {

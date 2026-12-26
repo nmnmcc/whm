@@ -2,11 +2,11 @@
 import { Result, Schema, Struct } from "effect";
 import { NetAddress } from "effect/net";
 
-import { Price } from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { CustomerId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { PanelName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { OwnAmount } from "./OwnAmount.ts";
 import { expects } from "./Problem.ts";
 import { HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -40,8 +40,8 @@ const server = {
   groupName: OptionalLine,
   /** The data centre where it stands, for staff. */
   location: OptionalLine,
-  /** What it costs a month, in the currency of the operator, to be set against what its services bring. */
-  monthlyCost: Schema.NullOr(Price),
+  /** What it costs a month, in the default currency, to be set against what its services bring. */
+  monthlyCost: Schema.NullOr(OwnAmount),
   /** By which customers know it on the page with the state of the network. Without one it is not there. */
   publicName: OptionalLine,
   /** What is asked every minute whether it answers. */

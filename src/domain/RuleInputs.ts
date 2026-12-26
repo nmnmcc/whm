@@ -1,7 +1,7 @@
 /** How a rule of the operator is changed where it stands alone, as its schema has it. */
 import { Array, Option, Predicate, Schema, SchemaAST } from "effect";
 
-import { markOf } from "./Modules.ts";
+import { markOf } from "./Marks.ts";
 import { counts, RuleUnit } from "./Settings.ts";
 import { type RuleName, RulesChange } from "./SettingsVersions.ts";
 

@@ -2,7 +2,7 @@
  * The currencies on offer, and amounts that the operator sets once for
  * everyone, such as a fee, in the currency of a customer.
  */
-import { and, type Column, eq, isNotNull, or, sql } from "drizzle-orm";
+import { and, type Column, eq, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Number, Option, Predicate, Struct } from "effect";
 
@@ -13,27 +13,17 @@ import type { CurrencyEdit, CurrencyInput } from "#domain/Currencies";
 import { Refused } from "#domain/Errors";
 import { UnitPrice } from "#domain/Metering";
 import { convert, type Quoted } from "#domain/Money";
-import { chargeIn, inAnother, limitIn, markupIn } from "#domain/PricedRules";
+import { converting, inAnother, type OwnAmount, worth } from "#domain/OwnAmount";
 import * as Rate from "#domain/Rate";
 import type { CurrencyCode } from "#domain/Text";
 
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
-import {
-  affiliates,
-  currencies,
-  prices,
-  products,
-  servers,
-  tldFees,
-  tldPrices,
-  tlds,
-  usagePrices,
-  ways,
-} from "./database/schema/index.ts";
+import { currencies, prices, tldFees, tldPrices, usagePrices } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { bank, ExchangeRates } from "./modules/ExchangeRates.ts";
-import { asked, audit, first, inquiry, known, Office, office, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, KeptSettings, known, Office, office, operation } from "./Operation.ts";
+import * as OwnAmounts from "./OwnAmounts.ts";
 import * as Settings from "./Settings.ts";
 
 /** The currency in which the operator thinks. */
@@ -41,9 +31,9 @@ export const standard = Database.use(({ read }) =>
   known(read.query.currencies.findFirst({ where: { isDefault: true } })),
 );
 
-/** An amount of the operator's currency in another one. */
-export const local = (amount: Amount.Amount, currency: Quoted) =>
-  Effect.map(standard, (own) => convert(amount, own, currency));
+/** What an amount in the default currency is in another one. */
+export const local = (amount: OwnAmount, currency: Quoted) =>
+  Effect.map(standard, (own) => worth(amount, own, currency));
 
 /** What a fee or commission on an amount is. A fixed one is set in the operator's currency. */
 export const charge = (self: Charge, amount: Amount.Amount, currency: Quoted) =>
@@ -151,75 +141,10 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
       )
       .onConflictDoNothing();
   }
-  yield* Settings.change((settings) => ({ ...settings, ...inAnother(settings, converted) }));
-  yield* writer
-    .update(servers)
-    .set({ monthlyCost: following(servers.monthlyCost, before, next) })
-    .where(isNotNull(servers.monthlyCost));
-  const limit = limitIn(converted);
-  const chargeOf = chargeIn(converted);
-  const markupOf = markupIn(converted);
-  const limited = yield* writer
-    .select({ gateway: ways.gateway, minimum: ways.minimum, maximum: ways.maximum })
-    .from(ways)
-    .where(or(isNotNull(ways.minimum), isNotNull(ways.maximum)))
-    .for("update");
-  yield* Effect.forEach(
-    limited,
-    ({ gateway, maximum, minimum }) =>
-      writer
-        .update(ways)
-        .set({ minimum: limit(minimum), maximum: limit(maximum) })
-        .where(eq(ways.gateway, gateway)),
-    { discard: true },
+  yield* Settings.restate((settings) =>
+    Effect.orDie(Effect.fromOption(inAnother(KeptSettings)(settings, converting(before, next)))),
   );
-  const agreed = yield* writer
-    .select({ id: affiliates.id, commission: affiliates.commission })
-    .from(affiliates)
-    .where(isNotNull(affiliates.commission))
-    .for("update");
-  yield* Effect.forEach(
-    agreed,
-    ({ id, commission }) =>
-      writer
-        .update(affiliates)
-        .set({ commission: commission === null ? null : chargeOf(commission) })
-        .where(eq(affiliates.id, id)),
-    { discard: true },
-  );
-  const ofProducts = yield* writer
-    .select({ id: products.id, own: products.commission })
-    .from(products)
-    .where(isNotNull(products.commission))
-    .for("update");
-  yield* Effect.forEach(
-    ofProducts,
-    ({ id, own }) =>
-      own?._tag === "Own"
-        ? writer
-            .update(products)
-            .set({ commission: { ...own, commission: chargeOf(own.commission) } })
-            .where(eq(products.id, id))
-        : Effect.void,
-    { discard: true },
-  );
-  const extensions = yield* writer
-    .select({ tld: tlds.tld, cost: tlds.cost, rule: tlds.rule })
-    .from(tlds)
-    .where(or(isNotNull(tlds.cost), isNotNull(tlds.rule)))
-    .for("update");
-  yield* Effect.forEach(
-    extensions,
-    ({ cost, rule, tld }) =>
-      writer
-        .update(tlds)
-        .set({
-          cost: cost === null ? null : converted(cost),
-          rule: rule === null ? null : { ...rule, markup: markupOf(rule.markup) },
-        })
-        .where(eq(tlds.tld, tld)),
-    { discard: true },
-  );
+  yield* OwnAmounts.convertAll(before, next);
   yield* audit({ _tag: "RecordSaved", record: "currency", name: code });
 });
 

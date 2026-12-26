@@ -21,13 +21,11 @@ import { isOnErrand } from "#domain/Access";
 import {
   AffiliateChoice,
   type AffiliateProgram,
-  type AffiliateTerms,
+  type OwnTerms,
   type AffiliateView,
   type CommissionState,
   stateOf,
 } from "#domain/Affiliates";
-import { Charge } from "#domain/Charge";
-import type { Currency } from "#domain/Money";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -79,7 +77,7 @@ const moods: Readonly<Record<CommissionState, Mood>> = { maturing: "warn", payab
 
 /** Whether some product earns something else than the others, which has to be said. */
 const isVaried = ({ commission, products: promoted, recurring }: AffiliateProgram) => {
-  const usual: AffiliateTerms = { commission, recurring };
+  const usual: OwnTerms = { commission, recurring };
   return Array.some(promoted, ({ terms }) => !Equal.equals(terms, usual));
 };
 
@@ -122,22 +120,19 @@ export const Affiliate = Html.component({
       const { search } = route;
 
       /** What is earned with a payment: a share of it, or always the same. */
-      const chargeText = (charge: Charge, currency: Currency) =>
-        Charge.match(charge, {
-          Share: ({ rate }) => format.rate(rate),
-          Fixed: ({ amount }) => format.money({ amount, currency }),
-        });
+      const commissionText = ({ commission }: Pick<OwnTerms, "commission">) =>
+        commission._tag === "Share" ? format.rate(commission.rate) : format.money(commission.amount);
 
       /** The conditions that count most, in one line. */
       const conditions = ({ commission, maturesAfter, minimum, remembersFor }: AffiliateProgram) =>
         Figures(h, [
-          [own.rate, chargeText(commission, minimum.currency)],
+          [own.rate, commissionText({ commission })],
           [own.remembersFor, format.days(remembersFor)],
           [own.maturesAfter, format.days(maturesAfter)],
           [own.minimum, format.money(minimum)],
         ]);
 
-      const products = ({ minimum, products: promoted }: AffiliateProgram) =>
+      const products = ({ products: promoted }: AffiliateProgram) =>
         Part(
           h,
           { title: own.commissions },
@@ -161,7 +156,7 @@ export const Affiliate = Html.component({
               {
                 name: own.rate,
                 isNumber: true,
-                cell: ({ terms }) => (terms === null ? null : chargeText(terms.commission, minimum.currency)),
+                cell: ({ terms }) => (terms === null ? null : commissionText(terms)),
               },
               { name: own.commission, isNumber: true, cell: ({ commission }) => format.money(commission) },
             ],

@@ -75,7 +75,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { KnownArea, KnownCountry } from "../../Places.ts";
-import { address, bytes, day, id, instant, json } from "../columns.ts";
+import { address, bytes, day, id, instant, json, ownAmount } from "../columns.ts";
 import { panels, registrars } from "./drivers.ts";
 import { admins, mailTemplates } from "./system.ts";
 
@@ -157,8 +157,7 @@ export const servers = snakeCase.table(
     disabled: boolean().notNull().default(false),
     groupName: text().notNull().default(""),
     location: text().notNull().default(""),
-    /** In the currency of the operator. */
-    monthlyCost: bigint({ mode: "number" }).$type<Amount>(),
+    monthlyCost: ownAmount(),
     /** Customers do not see the server among the others without one. */
     publicName: text().notNull().default(""),
     statusUrl: address(),
@@ -717,8 +716,8 @@ export const tlds = snakeCase.table(
     /** Where wsctl asks about names itself. Without it, IANA's list of RDAP servers says where. */
     lookup: json(Lookup),
     label: extensionLabel(),
-    /** What a year costs the operator in the default currency, as long as no registrar says so. */
-    cost: bigint({ mode: "number" }).$type<Amount>(),
+    /** What a year costs the operator, as long as no registrar says so. */
+    cost: ownAmount(),
     /** How its prices are made from what it costs. Without a rule they are set by hand. */
     rule: json(PriceRule),
     position: integer().notNull().default(0),

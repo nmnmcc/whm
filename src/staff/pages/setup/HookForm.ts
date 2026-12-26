@@ -29,6 +29,7 @@ import {
 import { HookId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { countedDays } from "#domain/Notifications";
+import { inDefault } from "#domain/OwnAmount";
 import type { Permission } from "#domain/Permission";
 import { DomainStatus, InvoiceStatus, OrderStatus, Priority, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -188,7 +189,7 @@ export const conditionsOf = (
     ...(about.invoice ? Array.map(conditions.invoiceStatuses, (one) => vocabulary.invoiceStatus[one]) : []),
     ...(about.service ? Array.map(conditions.serviceStatuses, (one) => vocabulary.serviceStatus[one]) : []),
     ...(about.domain ? Array.map(conditions.domainStatuses, (one) => vocabulary.domainStatus[one]) : []),
-    ...(about.amount && atLeast !== null ? [`≥ ${format.money({ amount: atLeast, currency })}`] : []),
+    ...(about.amount && atLeast !== null ? [`≥ ${format.money({ amount: inDefault(atLeast), currency })}`] : []),
   ];
 };
 

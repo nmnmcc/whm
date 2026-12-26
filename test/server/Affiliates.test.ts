@@ -7,6 +7,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { AffiliateId, CustomerId, InvoiceId, ProductId } from "#domain/Ids";
+import { OwnAmount } from "#domain/OwnAmount";
 import { PayoutAccount } from "#domain/Payouts";
 import * as Rate from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
@@ -300,7 +301,7 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
   test.effect("are found by staff, who agree with each on the commission", () =>
     Effect.gen(function* () {
       const { affiliateId, code } = yield* earned;
-      yield* agree(affiliateId, { commission: { _tag: "Fixed", amount: Amount.Amount.make(500) }, recurring: true });
+      yield* agree(affiliateId, { commission: { _tag: "Fixed", amount: OwnAmount.make(500) }, recurring: true });
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), {
         commission: { _tag: "Fixed", amount: 500 },
         recurring: true,
@@ -402,7 +403,7 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
   test.effect("that is fixed stays whole until nothing is left of the price", () =>
     Effect.gen(function* () {
       const { affiliateId, buyer, code } = yield* earned;
-      yield* agree(affiliateId, { commission: { _tag: "Fixed", amount: Amount.Amount.make(500) }, recurring: false });
+      yield* agree(affiliateId, { commission: { _tag: "Fixed", amount: OwnAmount.make(500) }, recurring: false });
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(buyer, { products: [World.cartProduct(plan)] }, code);
       yield* World.pay(invoice, "second");

@@ -45,6 +45,7 @@ import { restOf } from "#domain/Corrections";
 import { isIban } from "#domain/Electronic";
 import type { AffiliateId, CommissionId, CustomerId, ServiceId } from "#domain/Ids";
 import { convert, type Money } from "#domain/Money";
+import { inDefault } from "#domain/OwnAmount";
 import { pageOf, size } from "#domain/Page";
 import { endingOf } from "#domain/Payouts";
 import type { Settings } from "#domain/Settings";
@@ -418,7 +419,7 @@ export const figures = Effect.gen(function* () {
   return {
     isOn: settings.affiliates,
     commission: settings.commission,
-    minimum: { amount: settings.minimumPayout, currency: { code, decimals } },
+    minimum: { amount: inDefault(settings.minimumPayout), currency: { code, decimals } },
     counts: { all, reached, below: all - reached },
     money: Array.flatMap(currencies, (currency) => {
       const theirs = Array.findFirst(earned, (sum) => sum.code === currency.code);

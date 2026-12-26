@@ -5,6 +5,7 @@ import { Array, DateTime, Effect, Stream, String, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
+import { OwnAmount } from "#domain/OwnAmount";
 import * as Rate from "#domain/Rate";
 import { ReportName, reports } from "#domain/Reports";
 import { TicketNumber } from "#domain/Support";
@@ -499,7 +500,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       assert.deepStrictEqual(yield* tableOf("servers"), ["One | cPanel & WHM | 1 | 0 | 0 |  | $10.00 |  |  |  |  | "]);
       yield* operation(
         Effect.flatMap(Writer, (writer) =>
-          writer.update(tables.servers).set({ monthlyCost: Amount.Amount.make(2500), maxAccounts: 40 }),
+          writer.update(tables.servers).set({ monthlyCost: OwnAmount.make(2500), maxAccounts: 40 }),
         ),
       );
       assert.deepStrictEqual(yield* tableOf("servers"), [

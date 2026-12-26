@@ -6,6 +6,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { OptionGroupId, ProductGroupId } from "#domain/Ids";
 import { ProductId } from "#domain/Ids";
 import type { OptionGroupInput, OptionInput } from "#domain/Options";
+import { OwnAmount } from "#domain/OwnAmount";
 import type { PaidCycle } from "#domain/Prices";
 import { type ProductGroupInput, ProductGroupView } from "#domain/ProductGroups";
 import { type ProductInput, type ProductStart, ProductView } from "#domain/Products";
@@ -748,7 +749,9 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
         projectRate: 4000,
         creditSteps: [1, 1000, 1001],
       });
-      yield* operation(Writer.use((writer) => writer.update(tables.servers).set({ monthlyCost: Amount.make(3000) })));
+      yield* operation(
+        Writer.use((writer) => writer.update(tables.servers).set({ monthlyCost: OwnAmount.make(3000) })),
+      );
       yield* operation(Currencies.makeStandard(jpy));
       assert.deepStrictEqual(
         Array.map(yield* inquiry(Currencies.list), ({ code, isDefault }) => [code, isDefault]),
@@ -764,13 +767,12 @@ layer(World.layer, { buildPerTest: true })("Currencies", (test) => {
         lateFee: { after: 5, fee: { _tag: "Fixed", amount: 300 }, minimum: 30 },
         commission: { _tag: "Share", rate: 10_000 },
         projectRate: 6000,
-
         creditSteps: [2, 1500, 1502],
       });
       const { read } = yield* Database;
       assert.deepStrictEqual(
         Array.map(yield* read.query.servers.findMany(), ({ monthlyCost }) => monthlyCost),
-        [cents(4500)],
+        [OwnAmount.make(4500)],
       );
       const euro = yield* known(read.query.currencies.findFirst({ where: { code: eur } }));
       assert.strictEqual(yield* Currencies.local(settings.minimumPayout, euro), 3750);

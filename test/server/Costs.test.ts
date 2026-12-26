@@ -6,6 +6,7 @@ import { Amount } from "#domain/Amount";
 import { Markup, type PriceRule } from "#domain/Costs";
 import type { CostChangeFilter, ExtensionPricing } from "#domain/ExtensionPrices";
 import type { ExtensionStart } from "#domain/Extensions";
+import { OwnAmount } from "#domain/OwnAmount";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode, Extension } from "#domain/Text";
 import * as Currencies from "#server/Currencies";
@@ -257,7 +258,7 @@ layer(World.layer, { buildPerTest: true })("A rule for prices", (test) => {
       const low = {
         redemption: false,
         ending: null,
-        markup: Markup.cases.Fixed.make({ amount: Amount.make(100) }),
+        markup: Markup.cases.Fixed.make({ amount: OwnAmount.make(100) }),
         years: 1,
       };
       yield* setPrices(pricing({ ...low, onlyRaises: true }, [com]));
@@ -270,7 +271,7 @@ layer(World.layer, { buildPerTest: true })("A rule for prices", (test) => {
   test.effect("makes them from what staff have entered, as long as no registrar says it", () =>
     Effect.gen(function* () {
       const nl = Extension.make(".nl");
-      yield* operation(Extensions.add({ extension: nl, ...World.anExtension({ cost: Amount.make(500) }) }));
+      yield* operation(Extensions.add({ extension: nl, ...World.anExtension({ cost: OwnAmount.make(500) }) }));
       yield* setPrices(pricing({}, [nl]));
       World.isWith(yield* entryOf(nl), {
         registrar: null,
@@ -288,7 +289,7 @@ layer(World.layer, { buildPerTest: true })("A rule for prices", (test) => {
       assert.strictEqual(yield* ruleOf(setPrices(unknown)), "NotFound");
       assert.strictEqual(yield* ruleOf(setPrices({ ...pricing(), registrar: null })), "NotFound");
 
-      yield* setPrices(pricing({ markup: Markup.cases.Fixed.make({ amount: Amount.make(200) }) }, [com]));
+      yield* setPrices(pricing({ markup: Markup.cases.Fixed.make({ amount: OwnAmount.make(200) }) }, [com]));
       yield* operation(Currencies.makeStandard(jpy));
       const kept = yield* entryOf(com);
       World.isWith(kept?.rule ?? undefined, { markup: { _tag: "Fixed", amount: 300 } });
@@ -333,7 +334,7 @@ layer(World.layer, { buildPerTest: true })("A further extension", (test) => {
       const year = { register: Amount.make(900), transfer: null, renew: Amount.make(1100) };
       yield* start(
         { extension: dev, categories: [category] },
-        { extension: example, registrar: null, cost: Amount.make(700), prices: year },
+        { extension: example, registrar: null, cost: OwnAmount.make(700), prices: year },
       );
 
       World.isWith(yield* inquiry(Extensions.view(dev)), {

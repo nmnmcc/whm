@@ -3,9 +3,9 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Cause, Context, Effect, Exit, Layer, Option, Redacted, Ref, Schema, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { Price } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
+import { OwnAmount } from "#domain/OwnAmount";
 import { HostName } from "#domain/Text";
 import * as AccessPoint from "#plugin/AccessPoint";
 import * as Failure from "#plugin/Failure";
@@ -158,7 +158,7 @@ const addServer = operation(
     disabled: false,
     groupName: "",
     location: "",
-    monthlyCost: Price.make(0),
+    monthlyCost: OwnAmount.make(0),
     publicName: "",
     checks: [],
     statusUrl: null,

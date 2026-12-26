@@ -4,6 +4,7 @@ import { Array, BigDecimal } from "effect";
 import { Amount } from "#domain/Amount";
 import { endingWith, inCurrency, marginOf, Markup, mostUsed, type PriceRule, stepsOf } from "#domain/Costs";
 import { overYears } from "#domain/Extensions";
+import { OwnAmount } from "#domain/OwnAmount";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
 
@@ -40,7 +41,7 @@ describe("What a registrar asks for", () => {
       stepsOf(Amount.make(amount), { markup, ending }, { own: euro, to, contained: null }).price;
     assert.strictEqual(priceIn(euro, 1000, null, share(25_000)), 1250);
     assert.strictEqual(priceIn(euro, 1000, 95, share(250_000)), 3595);
-    const fixed = Markup.cases.Fixed.make({ amount: Amount.make(200) });
+    const fixed = Markup.cases.Fixed.make({ amount: OwnAmount.make(200) });
     assert.strictEqual(priceIn(dollar, 1000, 99, fixed), 1299);
     assert.strictEqual(priceIn(yen, 1600, 95, fixed), 1920);
     assert.strictEqual(priceIn(dinar, 1000, 95, share(0)), 1950);

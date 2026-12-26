@@ -5,8 +5,10 @@ import { Array, DateTime, Effect, Option, pipe, Predicate, Struct } from "effect
 import type { CustomerSession } from "#domain/Access";
 import {
   type AffiliateProgram,
+  type AffiliateTerms,
   type AffiliateView,
   CommissionColumn,
+  type OwnTerms,
   type PromotedProduct,
   rememberedDays,
   shownMonths,
@@ -87,6 +89,18 @@ export const view = Effect.gen(function* () {
   } satisfies AffiliateView;
 }).pipe(Effect.withSpan("OwnAffiliate.view"));
 
+/** What is earned, as the affiliate reads it. */
+const told = Effect.fnUntraced(function* ({ commission, recurring }: AffiliateTerms) {
+  const { currency } = yield* Account;
+  return {
+    recurring,
+    commission:
+      commission._tag === "Share"
+        ? commission
+        : { ...commission, amount: yield* accountMoney(yield* Currencies.local(commission.amount, currency)) },
+  } satisfies OwnTerms;
+});
+
 /** What strangers can buy in the store, with what the account earns when they do. */
 const promoted = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -122,7 +136,7 @@ const promoted = Effect.gen(function* () {
         name,
         cycle,
         price: yield* accountMoney(price),
-        terms,
+        terms: terms === null ? null : yield* told(terms),
         commission: yield* accountMoney(commission),
       } satisfies PromotedProduct;
     }),
@@ -133,7 +147,7 @@ const promoted = Effect.gen(function* () {
 export const program = Effect.gen(function* () {
   const { settings } = yield* Office;
   return {
-    ...(yield* Affiliates.termsNow).usual,
+    ...(yield* told((yield* Affiliates.termsNow).usual)),
     remembersFor: rememberedDays,
     maturesAfter: settings.commissionMaturesAfter,
     minimum: yield* accountMoney(yield* Affiliates.minimumNow),

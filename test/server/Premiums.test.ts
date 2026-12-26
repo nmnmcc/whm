@@ -1,8 +1,8 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Ref, Schema, Struct } from "effect";
 
-import { Amount } from "#domain/Amount";
 import type { Markup, PremiumPricing } from "#domain/Costs";
+import { OwnAmount } from "#domain/OwnAmount";
 import { Rate } from "#domain/Rate";
 import { FoundDomains } from "#domain/Store";
 import { CurrencyCode, Extension, HostName } from "#domain/Text";
@@ -24,8 +24,8 @@ const share = (rate: number): Markup => ({ _tag: "Share", rate: Rate.make(rate) 
 /** Half as much again for the cheapest, twenty dollars for others, and a tenth for the dearest. */
 const pricing: PremiumPricing = {
   ranges: [
-    { below: Amount.make(20_000), markup: { _tag: "Fixed", amount: Amount.make(2000) } },
-    { below: Amount.make(10_000), markup: share(50_000) },
+    { below: OwnAmount.make(20_000), markup: { _tag: "Fixed", amount: OwnAmount.make(2000) } },
+    { below: OwnAmount.make(10_000), markup: share(50_000) },
   ],
   beyond: share(10_000),
 };
