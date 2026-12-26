@@ -35,6 +35,7 @@ export const registry: RegistryWords = {
       billing: "另設帳單聯絡人",
     },
     others: "其他聯絡人",
+    also: "同時用於",
     changes: { title: "變更", field: "欄位", before: "原值", after: "新值" },
     effects: { consent: "確認（如有要求）", lock: "移轉鎖定", lockedFor: "最長 60 天" },
     saved: "聯絡人已儲存",

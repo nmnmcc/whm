@@ -4,11 +4,11 @@ import { Array, pipe, Record, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import type { CorrectionView } from "#domain/Corrections";
 import type { Printed } from "#domain/CustomFields";
-import type { InvoiceView } from "#domain/Invoices";
+import type { InvoiceView, JointPaymentView } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
 import type { PaymentView } from "#domain/Payments";
 import type { QuoteView } from "#domain/Quotes";
-import type { Charged } from "#domain/Tax";
+import type { Shares } from "#domain/Tax";
 
 import { counted } from "./Counted.ts";
 import type { Messages } from "./Messages.ts";
@@ -60,11 +60,8 @@ export interface Sum {
   readonly isTotal: boolean;
 }
 
-export interface Summed {
+export interface Summed extends Shares {
   readonly currency: Currency;
-  readonly subtotal: Amount.Amount;
-  readonly taxes: ReadonlyArray<Charged>;
-  readonly taxInclusive: boolean;
   readonly total: Amount.Amount;
 }
 
@@ -93,6 +90,21 @@ export const sumsOf = (summed: Summed, wording: Wording): ReadonlyArray<Sum> => 
     ? [{ label: document.gross, ...sum }, ...charged]
     : [{ label: document.net, value: money(subtotal), isTotal: false }, ...charged, { label: document.gross, ...sum }];
 };
+
+/** What is left to pay of several invoices, with its taxes if they are known. */
+export const owedOf = (
+  { balance: { amount: total, currency }, shares }: Pick<JointPaymentView, "balance" | "shares">,
+  wording: Wording,
+): ReadonlyArray<Sum> =>
+  shares === null
+    ? [
+        {
+          label: wording.messages.document.balance,
+          value: wording.format.money({ amount: total, currency }),
+          isTotal: true,
+        },
+      ]
+    : sumsOf({ ...shares, currency, total }, wording);
 
 /** Which part of a quote is due at once, and which one later. */
 export const depositOf = (

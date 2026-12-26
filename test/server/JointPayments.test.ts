@@ -53,6 +53,7 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       const { customerId, id, ids } = yield* joint;
       const before = yield* viewOf(customerId, id);
       World.isWith(before, { balance: World.dollars(6000) });
+      assert.strictEqual(before.shares?.subtotal, 6000);
       assert.deepStrictEqual(before.ways?.gateways[0]?.gateway, "stripe");
       yield* Payments.checkout({ customerId, id }, "stripe", computer);
       assert.include(yield* Ref.get(calls), "checkout INV-1, INV-2, INV-3");
@@ -84,6 +85,16 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
         yield* answerOf(Payments.checkout({ customerId, id }, "stripe", computer)),
         "invoice_not_unpaid",
       );
+    }),
+  );
+
+  test.effect("have no net amount and no taxes of their own once a part of one is paid", () =>
+    Effect.gen(function* () {
+      const { customerId, id, ids } = yield* joint;
+      const [one] = ids;
+      assert(one !== undefined);
+      yield* World.pay(yield* World.invoiceNow(one), "payment-0", 400);
+      World.isWith(yield* viewOf(customerId, id), { balance: World.dollars(5600), shares: null });
     }),
   );
 

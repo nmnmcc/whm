@@ -767,7 +767,8 @@ the provider otherwise.
 Customers with more than one unpaid invoice pay all of them with one click, on their first page or above their invoices, or
 tick in the list which. They pay the sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed:
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
-another way meanwhile, only the rest is asked for, and what arrives too much becomes credit.
+another way meanwhile, only the rest is asked for, and what arrives too much becomes credit. The page shows the net sum and
+each tax of all of them, as long as nothing of any was paid or corrected.
 
 Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
 that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under

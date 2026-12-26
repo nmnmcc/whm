@@ -811,7 +811,8 @@ previous registrar, and choose **Try again** there.
 
 A registry keeps four contacts of a domain: the registrant, and those who look after its administration, its technology and its
 bills. The registrant is whoever has the account, unless somebody else is entered at the checkout. Customers change all
-four at the domain later. What they see there is what the registry has at that moment.
+four at the domain later. What they see there is what the registry has at that moment. Under **Also for** they tick other
+domains of theirs that get the same contacts. The page then says for each whether it was changed.
 
 If you would rather look after the domains yourself, enter **Settings → Domains → Contact for all domains**. Then you
 are the other three contacts of every domain that is registered or transferred from then on, and customers only see and

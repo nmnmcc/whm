@@ -32,7 +32,7 @@ import { Pursuit } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Renewing } from "./Renewals.ts";
 import { TicketNumber } from "./Support.ts";
-import { Charged } from "./Tax.ts";
+import { Charged, Shares } from "./Tax.ts";
 import { CurrencyCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { InvoiceItemKind, InvoiceStatus, Standing } from "./Vocabulary.ts";
 
@@ -202,6 +202,8 @@ export const JointPaymentView = Schema.Struct({
   invoices: Schema.Array(InvoiceEntry),
   /** What is left to pay for all of them. */
   balance: Money,
+  /** What of that is net and what is tax. Null if some of it was paid already, or an invoice was corrected. */
+  shares: Schema.NullOr(Shares),
   /** Nothing is left to pay without it. */
   ways: Schema.NullOr(WaysToPay),
 });

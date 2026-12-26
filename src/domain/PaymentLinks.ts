@@ -9,6 +9,7 @@ import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { InvoiceGathering, OfferedWay } from "./Payments.ts";
 import { Purchases } from "./Purchases.ts";
+import { Shares } from "./Tax.ts";
 import { Email, Notes } from "./Text.ts";
 
 /** For how many days a link can be good. */
@@ -81,6 +82,8 @@ export const SharedPayment = Schema.TaggedUnion({
     invoices: Schema.Array(SharedInvoice),
     /** What is left to pay for all of them. */
     balance: Money,
+    /** What of that is net and what is tax. Null if some of it was paid already, or an invoice was corrected. */
+    shares: Schema.NullOr(Shares),
     /** The ways to pay. Nothing while a payment is under way. */
     ways: Schema.NullOr(Schema.Array(OfferedWay)),
     /** The way by which somebody says that the money is on its way. What they were told of it can be looked up there. */

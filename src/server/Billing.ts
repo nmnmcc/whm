@@ -253,6 +253,29 @@ export const view = Effect.fn("Billing.view")(function* (id: InvoiceId) {
   return yield* viewOf(yield* find(id, customer.id));
 });
 
+type Shared = Parameters<typeof Corrections.policyOf>[0] &
+  Pick<Ledger.Invoice, "credit" | "language" | "paid" | "payable" | keyof Tax.Totals> & {
+    readonly items: ReadonlyArray<Tax.Line>;
+  };
+
+/** What is net and what is tax of several invoices, as long as all that they come to is still to be paid. */
+export const sharesOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<Shared>) {
+  const { settings } = yield* Office;
+  const isWhole = Array.every(invoices, (invoice) => Ledger.balanceOf(invoice) === invoice.total);
+  if (!isWhole || !Array.isReadonlyArrayNonEmpty(invoices)) return null;
+  return Tax.together(
+    Array.map(invoices, (invoice) => ({
+      ...Struct.pick(invoice, ["subtotal", "taxInclusive"]),
+      taxes: Tax.charges(
+        Corrections.policyOf(invoice),
+        invoice.items,
+        (name) => resolve(name, [invoice.language, settings.language]),
+        invoice,
+      ),
+    })),
+  );
+});
+
 /** Several invoices of the account that are paid at once. */
 export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaymentId) {
   const { customer } = yield* Account;
@@ -271,6 +294,7 @@ export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaym
     id,
     invoices: Array.map(found, (invoice) => Struct.omit(entryOf(invoice), ["customer"])),
     balance,
+    shares: yield* sharesOf(open),
     ways: Array.isReadonlyArrayEmpty(open) ? null : yield* waysFor(customer, id, open, balance),
   } satisfies JointPaymentView;
 });

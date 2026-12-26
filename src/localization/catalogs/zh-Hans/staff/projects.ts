@@ -40,7 +40,6 @@ export const projects: StaffTexts["projects"] = {
     views: { Project: "概览", ProjectTime: "工时", ProjectLog: "历史记录" },
     costs: "费用",
     unseen: "客户看不到项目",
-    nextInvoice: "下一张账单",
     unreadable: "无法识别",
     billables: (count) => `${count.text} 个待计费项目`,
     forms: {

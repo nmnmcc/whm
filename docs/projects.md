@@ -163,8 +163,8 @@ whoever is named watch it by themselves.
 
 Under **Settings → Projects**, **Projects visible to customers** lets each customer see their own projects under **Projects** in
 their account, as soon as they have one: the status, who is responsible, the service and the draft, the due day, the progress, the
-tickets that it came from, and the fee. That is the price of all of it, or the rate and the limit, and what was billed so
-far.
+tickets that it came from, and the fee. That is the price of all of it, or the rate and the limit, what was billed so
+far, and the day of the next invoice with any of it.
 
 You choose what else they see: the tasks, the time worked, the files, and the messages to them. **Visible to customer** on the
 page of a project says it for this one alone, whatever the settings say later. Tasks cannot be hidden as long as one waits
