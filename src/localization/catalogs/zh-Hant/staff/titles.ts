@@ -24,6 +24,7 @@ export const titles: StaffTexts["titles"] = {
   CustomerStatement: "對帳單",
   CustomerData: "資料",
   MergeCustomers: "合併客戶",
+  EndCustomer: "關閉帳戶",
   CustomerTaxId: "增值稅號",
   CustomerMails: "郵件",
   CustomerNotes: "備註",

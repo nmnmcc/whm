@@ -1634,8 +1634,10 @@ too, unless their account receives PDF only.
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
-What it says of you is in **Settings → E-invoices** too: the number in the trade register, a contact with telephone, the
-bank account to transfer to, and what e-invoices call the lines that your tax rules do not tax, with the reason. How to
+What it says of you is in **Settings → Company**: the number in the trade register, a contact with telephone, and the bank
+account to transfer to, with its holder if that is not your company. **Settings → E-invoices** has what e-invoices call
+the lines that your tax rules do not tax, with the reason. The list **Formats** there says for each format whether
+anything is missing, with a link to where it is set, and how many customers receive it. How to
 pay follows the [way to pay](#how-customers-see-the-ways-to-pay) of the invoice: through the provider, or by a transfer
 to your bank account. A credit note names no way, as its money goes to the account of the customer or back the way it
 came.
@@ -2044,6 +2046,8 @@ stays, and its customer gets a mail.
 - It takes the permission to give domains away, a [confirmed address](security.md#whose-an-address-is), and that somebody
   [shows once more who they are](security.md#before-what-weighs-much). Staff who
   [act for a customer](security.md#staff-in-the-account-of-a-customer) neither offer nor take over a domain there.
+- The offer ends sooner if whoever made it leaves the account or may give no domains away any more, and once they
+  [choose a new password or sign out everywhere else](security.md#how-long-and-where).
 - Within a day an address gets ten such mails at most, and an account can send 20 an hour.
 
 ### What staff move
@@ -2130,17 +2134,36 @@ by themselves or becomes its owner, invoices are written to the account again, a
 
 ## Closing an account
 
-**Close account** on the page of a customer is for whoever leaves. All who are in it are signed out and cannot get in
-any more. Its unpaid invoices are cancelled, and its services, domains and pending orders end in wsctl. **Nothing is
-ended on servers or at registrars**, so end there first what shall not go on. Credit, invoices, tickets and mails stay.
-**Reopen account** lets them in again, but what has ended stays ended.
+**Close account** in the menu of a customer is for whoever leaves. The page lists what is still open: services and domains
+with the day on which each ends, orders, invoices and disputes, with a way to each, and what the customer wrote when they
+cancelled something. Beside it you choose the **Closing day**, the reason, and whether the customer gets a mail.
+
+The account can close once the last service and the last domain in it are over, so the first day that you can choose is
+the last one for which something is paid. If you want it sooner, end that first. If nothing runs, it closes at once when
+you choose today. Otherwise
+
+- each service that would go on ends when the time that is paid for ends, on its server too, and no domain is renewed any
+  more. Whoever does that needs the permission to change services as well,
+- the customer is told the day, so that they can save what they need,
+- the page of the customer says when it closes, and **Keep open** takes that back. What was to end by then still ends,
+  unless you take that back at the service or the domain,
+- the [daily work](operating.md#the-daily-work) closes it on the day. If something still runs, such as a service that the
+  server did not delete yet or one that was ordered since, it waits until that is over.
+
+When it closes, all who are in it are signed out and cannot get in any more, and its unpaid invoices and pending orders
+are cancelled. Credit, invoices, tickets and mails stay. The page of the customer then says when it closed and what comes
+next, and **Reopen account** lets them in again, but what has ended stays ended.
+
+**Erase data on** has the customer [erased](security.md#erasing-a-customer) on a later day by itself, 30 days after the
+closing day unless you say otherwise. It is there for whoever may delete customers. Leave it empty to do that by hand, or
+never. Once the account has closed, **Day of erasing** in the menu changes it.
 
 Owners close their account themselves in **Profile**, once nothing is left in it: no service or domain that runs, no order
 or invoice that waits, no credit, no payout on its way and no open dispute about a payment. Until then the page lists what
 is still there, with the day on which it ends if that is set, and leads to each. They confirm that it is them, and get a
 mail that it is closed. Nothing of theirs is cancelled for them by that, and only staff reopen the account.
 
-To forget a customer for good, [erase](security.md#erasing-a-customer) the account.
+To forget a customer for good, [erase](security.md#erasing-a-customer) them once the account has closed.
 
 ## Two accounts of one customer
 

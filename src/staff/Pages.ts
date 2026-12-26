@@ -44,6 +44,9 @@ export const pages = {
   MergeCustomers: Component.lazy("MergeCustomers", () =>
     import("./pages/customers/MergeCustomers.ts").then((file) => file.MergeCustomers),
   ),
+  EndCustomer: Component.lazy("EndCustomer", () =>
+    import("./pages/customers/EndCustomer.ts").then((file) => file.EndCustomer),
+  ),
   CustomerTaxId: Component.lazy("CustomerTaxId", () =>
     import("./pages/customers/CustomerTaxId.ts").then((file) => file.CustomerTaxId),
   ),
@@ -441,6 +444,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CustomerStatement: (route) => pages.CustomerStatement(h, of(route)),
     CustomerData: (route) => pages.CustomerData(h, of(route)),
     MergeCustomers: (route) => pages.MergeCustomers(h, of(route)),
+    EndCustomer: (route) => pages.EndCustomer(h, of(route)),
     CustomerTaxId: (route) => pages.CustomerTaxId(h, of(route)),
     CustomerMails: (route) => pages.CustomerMails(h, of(route)),
     CustomerMail: (route) => pages.CustomerMail(h, of(route)),

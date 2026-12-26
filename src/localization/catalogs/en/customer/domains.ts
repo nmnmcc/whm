@@ -55,7 +55,6 @@ export const domains = {
     title: "Settings",
     protection: "Protection",
     lock: "Transfer lock",
-    unknown: "No answer from the registrar",
     locked: (domain: string) => `${domain} is locked`,
     unlocked: (domain: string) => `${domain} is unlocked`,
     isProtected: (domain: string) => `Registrant of ${domain} hidden`,

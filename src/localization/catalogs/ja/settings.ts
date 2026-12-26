@@ -64,7 +64,7 @@ export const settings: Messages["settings"] = {
     documentLogoWidth: { label: "ロゴの幅", help: "10–120 mm" },
     documentHeader: { label: "上部のテキスト" },
     documentFooter: { label: "下部のテキスト", help: "8 行まで" },
-    payTo: { label: "お支払い先", help: "8 行まで" },
+    documentsNameAccount: { label: "書類への銀行口座の記載" },
     documentFileName: { label: "ファイル名", help: "{{number}} は必須、{{title}}、{{date}}、{{company}} は任意" },
     mailsCarryDocuments: { label: "メールへの PDF の添付" },
 
@@ -224,6 +224,7 @@ export const settings: Messages["settings"] = {
     invoicePhone: { label: "請求書の電話番号" },
     bankAccount: { label: "銀行口座", help: "IBAN または口座番号" },
     bankCode: { label: "BIC" },
+    bankAccountHolder: { label: "口座名義", help: "空欄の場合は会社名" },
     untaxedCategory: { label: "税のない明細の区分" },
     untaxedReason: { label: "課税されない理由" },
     peppolId: { label: "Peppol ID" },

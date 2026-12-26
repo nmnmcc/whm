@@ -43,6 +43,7 @@ import type { Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
+import type { Closure } from "#domain/Closing";
 import { allRights, type Rights } from "#domain/ContactRights";
 import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
@@ -1147,6 +1148,13 @@ const printer = Layer.succeed(
   Printer.of({
     print: (printable) =>
       Effect.map(Effect.orDie(Schema.encodeEffect(Printed)(printable)), (json) => new TextEncoder().encode(json)),
+    draw: (printable) =>
+      Effect.map(Effect.orDie(Schema.encodeEffect(Printed)(printable)), (outlines) => ({
+        width: 0,
+        height: 0,
+        logo: null,
+        marks: [{ color: "", stroke: null, outlines }],
+      })),
   }),
 );
 
@@ -1238,6 +1246,9 @@ export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPerm
 });
 
 /** Adds an account as it is kept, with the area of its address known. */
+/** How an account has closed on the first day. */
+export const closed: Closure = { cause: "wish", closesOn: begin, erasesOn: null, isMailed: false };
+
 export const addCustomer = (
   name = "Ada Lovelace",
   {
@@ -1263,7 +1274,16 @@ export const addCustomer = (
         first(
           writer
             .insert(tables.customers)
-            .values({ name, currency: usd, ...values, address: kept, email, language, ownerId })
+            .values({
+              name,
+              currency: usd,
+              ...(values.status === "closed" ? { closing: closed } : {}),
+              ...values,
+              address: kept,
+              email,
+              language,
+              ownerId,
+            })
             .returning(),
         ),
       );
@@ -1391,6 +1411,7 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
   records: [],
   forwards: [],
   hosts: [],
+  keys: [],
   ...values,
 });
 

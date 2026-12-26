@@ -331,14 +331,20 @@ export const standingAt = (
   rights: rights === null ? null : { ...rights, permissions: permissionsAt({ grants, rights }, now) },
 });
 
+/** Whether a member is still let in and may do something now, for a while or for good. */
+export const mayStill = (
+  member: Allowed,
+  permission: ContactPermission,
+  now: DateTime.Utc,
+  today: CalendarDate,
+): boolean => !isOver(member.rights, today) && Array.contains(permissionsAt(member, now), permission);
+
 /**
  * Whether a member could invite somebody now: they are still let in, may change who gets into the account, and the
  * other one is to have no more than they have.
  */
 export const couldInvite = (member: Allowed, invited: Standing, now: DateTime.Utc, today: CalendarDate): boolean =>
-  !isOver(member.rights, today) &&
-  Array.contains(permissionsAt(member, now), "contacts") &&
-  Option.isNone(beyond(member, invited));
+  mayStill(member, "contacts", now, today) && Option.isNone(beyond(member, invited));
 
 /** The same as a form asks for it. */
 export const RightsForm = Schema.Struct({ permissions: PermissionChoice, ...limits }).check(fits);

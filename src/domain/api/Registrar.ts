@@ -6,6 +6,7 @@ import { Delegation, DomainOutcome, DomainsChange, Information, ManyDomains, Ver
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { ContactsInput, DomainContacts } from "../Registrant.ts";
+import { Signing, SigningInput } from "../Signing.ts";
 import {
   Compared,
   Forwarding,
@@ -51,6 +52,8 @@ export const registrarViews = [
   HttpApiEndpoint.get("forwards", "/domains/:id/forwards", { params, success: Forwarding, error }),
   /** The name servers below the domain, whose addresses the registry tells. */
   HttpApiEndpoint.get("hosts", "/domains/:id/hosts", { params, success: OwnHosts, error }),
+  /** The keys with which it is signed (DNSSEC), as its registry and its name servers have them at this moment. */
+  HttpApiEndpoint.get("signing", "/domains/:id/signing", { params, success: Signing, error }),
 ] as const;
 
 /** Does the same with each of these domains, as with each alone, and tells how it went with each. */
@@ -103,6 +106,13 @@ export const registrarWork = [
     params: { ...params, label: HostLabel },
     error,
   }).middleware(Confirmed),
+  /**
+   * Has the registry know these keys and no others, so that answers for the domain are checked. It is refused unless the
+   * name servers of the domain sign with each of them.
+   */
+  HttpApiEndpoint.put("sign", "/domains/:id/signing", { params, payload: SigningInput, error }),
+  /** Has the registry forget every key. Its name servers can be changed once nobody remembers them, which takes a day. */
+  HttpApiEndpoint.delete("unsign", "/domains/:id/signing", { params, error }),
 ] as const;
 
 /** Changes who holds it. Where the operator looks after all domains, customers only change the registrant. */

@@ -96,14 +96,14 @@ layer(World.layer, { buildPerTest: true })("An account that is closed", (test) =
       const { id, owed, service } = yield* lived;
       const running = yield* World.serviceNow(service.id);
       assert.strictEqual(running.status, "active");
-      yield* World.onAccount(id, Erasure.close());
+      yield* World.onAccount(id, Erasure.close(Erasure.wished));
       assert.strictEqual(yield* statusOf(id), "closed");
       assert.strictEqual((yield* World.invoiceNow(owed.id)).status, "cancelled");
       assert.strictEqual((yield* World.serviceNow(service.id)).status, "cancelled");
       assert.strictEqual((yield* World.onlyDomain).status, "cancelled");
       const jobs = yield* waiting;
       assert.isFalse(Array.some(jobs, ({ _tag }) => _tag === "Provision" || _tag === "Registrar"));
-      assert.strictEqual(yield* Desk.answerOf(World.onAccount(id, Erasure.close())), "account_closed");
+      assert.strictEqual(yield* Desk.answerOf(World.onAccount(id, Erasure.close(Erasure.wished))), "account_closed");
     }),
   );
 });
@@ -196,7 +196,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
       assert.deepStrictEqual(yield* readers, [1, 1]);
       yield* World.onAccount(id, Erasure.erase(false));
       assert.deepStrictEqual(yield* readers, [0, 0]);
-      assert.strictEqual(yield* Desk.answerOf(World.onAccount(id, Erasure.close())), "NotFound");
+      assert.strictEqual(yield* Desk.answerOf(World.onAccount(id, Erasure.close(Erasure.wished))), "NotFound");
       assert.strictEqual(yield* Desk.answerOf(World.onAccount(id, Erasure.erase(false))), "NotFound");
     }),
   );
@@ -301,7 +301,7 @@ layer(World.layer, { buildPerTest: true })("An account that nobody pays in", (te
     const { id: paying } = yield* World.addCustomer("Paid once");
     const { invoice } = yield* World.order(paying, { products: [World.cartProduct(plan)] });
     yield* World.pay({ customerId: paying, id: invoice.id }, "once");
-    yield* World.onAccount(paying, Erasure.close());
+    yield* World.onAccount(paying, Erasure.close(Erasure.wished));
     const { id: never } = yield* World.addCustomer("Never paid", { status: "inactive" });
     const { id: active } = yield* World.addCustomer("Active");
     const { id: running } = yield* World.addCustomer("Running", { status: "active" });
@@ -490,7 +490,8 @@ layer(World.layer, { buildPerTest: true })("Two accounts that become one", (test
         Writer.use((writer) => writer.insert(tables.currencies).values({ code: euro, decimals: 2, rate: 1 })),
       );
       const { id: elsewhere } = yield* World.addCustomer("Grace Hopper", { currency: euro });
-      const { id: closed } = yield* World.addCustomer("Gone", { status: "closed" });
+      const { id: closed } = yield* World.addCustomer("Gone");
+      yield* World.onAccount(closed, Erasure.close(Erasure.wished));
       assert.strictEqual(yield* mergeOf(id, id), "accounts_same");
       assert.strictEqual(yield* mergeOf(id, elsewhere), "accounts_currency_differs");
       // Nothing is in the other account, and its currency still differs.

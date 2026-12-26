@@ -65,6 +65,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   country: ["FI"],
   customers: [1, 1200],
   choice: NewsChoice.literals,
+  closesOn: ["2026-03-01"],
   day: ["2026-03-01"],
   description: ["Moving the mailboxes"],
   device: [
@@ -79,6 +80,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   email: ["ada@example.org"],
   endsAt: ["2026-03-31T18:00:00.000Z", null],
   endsOn: ["2026-03-01"],
+  erasesOn: ["2026-04-01", null],
   entries: [1, 1200],
   every: [null, ...StatementRhythm.literals],
   extensions: [1, 340],

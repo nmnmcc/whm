@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 
+import { Signing } from "#components/domain/Signing";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
@@ -27,6 +28,9 @@ export const Protection = Html.component({
     const { texts, visit, words } = h.reads;
     const { domain } = h.props;
     const { pageOf, parts } = texts.domains;
+    const rights = rightsOf(visit, domain);
+    const settings = Settings(h, { props: { domain, isWhole: false } });
+    const history = History(h, { props: { about: domain.id } });
     return Page(h, {
       props: {
         title: parts.security,
@@ -38,13 +42,15 @@ export const Protection = Html.component({
           .class("stack stack-l")
           .children(
             Head(h, { title: page.title(h.h1) }),
-            Tabs(h, words, texts, rightsOf(visit, domain), domain, "security"),
-            h.div
-              .class("columns columns-l")
-              .children(
-                Settings(h, { props: { domain, isWhole: false } }),
-                History(h, { props: { about: domain.id } }),
-              ),
+            Tabs(h, words, texts, rights, domain, "security"),
+            rights.can("sign")
+              ? h.div
+                  .class("columns columns-l")
+                  .children(
+                    h.div.class("stack stack-l").children(settings, history),
+                    Signing(h, { props: { id: domain.id } }),
+                  )
+              : h.div.class("columns columns-l").children(settings, history),
           ),
     });
   },

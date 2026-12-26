@@ -52,7 +52,6 @@ export const domains: CustomerTexts["domains"] = {
     title: "设置",
     protection: "保护",
     lock: "转移锁",
-    unknown: "注册商无响应",
     locked: (domain) => `${domain} 已锁定`,
     unlocked: (domain) => `${domain} 已解锁`,
     isProtected: (domain) => `${domain} 的注册人已隐藏`,

@@ -5,7 +5,7 @@
  * nobody goes on with what somebody else has begun: a code from a mail is worth
  * nothing without the token, and neither is what a copy of the database holds.
  */
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { DateTime, Duration, Effect, Predicate, Redacted } from "effect";
 
 import { codeTries } from "#domain/Credentials";
@@ -21,7 +21,7 @@ import { first, Office } from "./Operation.ts";
 import { isSame } from "./security/Sameness.ts";
 import * as Tokens from "./security/Tokens.ts";
 
-const { signIns } = tables;
+const { signIns, tokens } = tables;
 
 export type SignIn = typeof signIns.$inferSelect;
 
@@ -186,3 +186,17 @@ export const end = Effect.fn("SignIns.end")(function* (token: Redacted.Redacted)
 /** Ends all that somebody has begun, or that others have begun as them. */
 export const endAll = (person: Person) =>
   Writer.use((writer) => writer.delete(signIns).where(Logins.isOf(signIns, person)));
+
+/**
+ * Voids the links that were made for someone, and what they or others have begun to sign in as them. One into an account
+ * that was used says with what somebody came in, and lets nobody in any more.
+ */
+export const voidLinks = Effect.fnUntraced(function* (person: Person) {
+  const writer = yield* Writer;
+  const letsIn = or(
+    inArray(tokens.purpose, ["phone", "reset", "verify"]),
+    and(eq(tokens.purpose, "enter"), isNull(tokens.usedAt)),
+  );
+  yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), letsIn));
+  yield* endAll(person);
+});

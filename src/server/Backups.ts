@@ -362,6 +362,16 @@ const copiesIn = (place: Place) =>
     ),
   );
 
+/** For how many days a copy is kept, or nothing if none are made. */
+export const keptDays = Effect.map(stored, (plan) =>
+  Option.getOrNull(
+    Option.map(
+      Option.filter(plan, (one) => targetOf(one) !== null),
+      Struct.get("keepDays"),
+    ),
+  ),
+);
+
 /** Removes the copies that are older than the plan keeps them, and what is known of them. The newest stays in any case. */
 export const prune = Effect.gen(function* () {
   const plan = Option.filter(yield* stored, (one) => targetOf(one) !== null);

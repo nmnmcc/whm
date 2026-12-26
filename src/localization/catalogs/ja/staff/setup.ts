@@ -124,7 +124,8 @@ export const setup: StaffTexts["setup"] = {
     network: "サービス",
     groups: {
       identity: "会社",
-      place: "所在地",
+      registration: "登記と税",
+      bank: "銀行口座",
       issue: "新しい請求書",
       collect: "支払い期限まで",
       credit: "残高のチャージ",
@@ -162,8 +163,6 @@ export const setup: StaffTexts["setup"] = {
       registrars: "レジストラとの連携",
       names: "販売する名前",
       receiving: "顧客に送る書類",
-      seller: "電子請求書に記載する会社情報",
-      paying: "振込による支払い",
       untaxed: "課税されない売上",
     },
     accountNames: { domain: "ドメインから作り、ランダムな 4 文字を付ける", random: "ランダムな 8 文字" },
@@ -346,7 +345,23 @@ export const setup: StaffTexts["setup"] = {
       A4: "A4",
       Letter: "レター",
     },
-    sample: "見本",
+  },
+  einvoices: {
+    title: "形式",
+    format: "形式",
+    data: "ファイル",
+    holds: {
+      pdf: "PDF",
+      facturx: "XML を埋め込んだ PDF",
+      xrechnung: "XML と PDF",
+      peppol: "Peppol 経由の XML、PDF",
+    },
+    complete: "設定済み",
+    incomplete: "不足あり",
+    /** Above the rules that a format still needs. */
+    lacking: "不足している項目",
+    customers: "顧客",
+    accessPoint: "アクセスポイント",
   },
   numbers: {
     document: "文書",

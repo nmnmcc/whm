@@ -190,6 +190,8 @@ export const isInState = (
     forwards: isOpen,
     idProtection: isOpen,
     hosts: isOpen,
+    sign: isOpen,
+    unsign: isOpen,
     release: isOpen && String.endsWith(".uk")(name),
     removal: isOpen,
   }[action];
@@ -207,6 +209,8 @@ export const forCustomers = ({ customersRelease, customersRemove }: Settings): R
     "records",
     "forwards",
     "hosts",
+    "sign",
+    "unsign",
   ]).literals,
   ...(customersRelease ? ["release" as const] : []),
   ...(customersRemove ? ["removal" as const] : []),
@@ -219,15 +223,17 @@ const recorded: ReadonlyArray<DomainAction> = ["nameservers", "contacts"];
 export const isPaidFor = (action: DomainAction, domain: Parameters<typeof has>[0]): boolean =>
   !(action === "records" || action === "forwards") || has(domain, action);
 
-const offeredAt = (at: RegistrarName | null) =>
-  Effect.map(
-    abilitiesOf(at),
-    (abilities) =>
-      (action: DomainAction): boolean =>
-        abilities === null
-          ? Array.contains(recorded, action)
-          : !Schema.is(Ability)(action) || Array.contains(abilities, action),
-  );
+/** What a registrar has to be able to do for an action. Nothing if all of them do it. */
+const abilityFor = (action: DomainAction): Ability | null =>
+  action === "sign" || action === "unsign" ? "signing" : Schema.is(Ability)(action) ? action : null;
+
+/** Whether the registrar with a name does something at all. */
+export const offeredAt = (at: RegistrarName | null) =>
+  Effect.map(abilitiesOf(at), (abilities) => (action: DomainAction): boolean => {
+    if (abilities === null) return Array.contains(recorded, action);
+    const needed = abilityFor(action);
+    return needed === null || Array.contains(abilities, needed);
+  });
 
 /**
  * The days of a domain whose registrar says when it expires. That day counts

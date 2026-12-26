@@ -377,7 +377,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     Effect.gen(function* () {
       const token = yield* register();
       const { id } = yield* customer;
-      yield* World.onAccount(id, Erasure.close());
+      yield* World.onAccount(id, Erasure.close(Erasure.wished));
       assert.isFalse(yield* isSignedIn(token));
       // They are still someone who can sign in, but get into no account.
       assert.isFalse(yield* isSignedIn(yield* signIn()));
@@ -405,7 +405,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.deepStrictEqual(yield* offered("navy"), ["Grace Hopper"]);
       assert.deepStrictEqual(yield* offered("example.com"), ["Grace Hopper", "Ada Lovelace"]);
       World.isWith(yield* inquiry(ofAccount(lovelace.id)(Accounts.card)), { name: "Ada Lovelace", company: "" });
-      yield* World.onAccount(hopper.id, Erasure.close());
+      yield* World.onAccount(hopper.id, Erasure.close(Erasure.wished));
       assert.deepStrictEqual(yield* offered(""), ["Ada Lovelace"]);
     }),
   );
@@ -666,7 +666,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       );
       assert.isFalse(yield* isSignedIn(again));
 
-      yield* World.onAccount(customerId, Erasure.close());
+      yield* World.onAccount(customerId, Erasure.close(Erasure.wished));
       assert.strictEqual(yield* answer(begin(yield* agent.signIn)), "account_closed");
     }),
   );

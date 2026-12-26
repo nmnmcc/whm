@@ -13,7 +13,7 @@ import { PremiumPricing } from "./Costs.ts";
 import { monthsOf, type Recurring } from "./Cycle.ts";
 import { LimitedTask } from "./DailyWork.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
-import { BankAccount, Bic, Format, Untaxed } from "./Electronic.ts";
+import { BankAccount, type BankDetails, Bic, Format, Untaxed } from "./Electronic.ts";
 import { FrameParts, Menu, OwnLink, SocialAccount, StartPanel, StartParts } from "./Front.ts";
 import { DepartmentId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -337,8 +337,8 @@ const usual = {
   /** Stand at the top of the first page and at the foot of each. */
   documentHeader: setting(TranslatedNotes, {}),
   documentFooter: setting(TranslatedNotes, {}),
-  /** Where the money goes, on documents that wait for some. */
-  payTo: setting(TranslatedNotes, {}),
+  /** Whether documents that wait for money say to which bank account it goes. */
+  documentsNameAccount: setting(Schema.Boolean, true),
   documentFileName: setting(FileNamePattern, "{{title}}-{{number}}"),
   mailsCarryDocuments: setting(Schema.Boolean, true),
 
@@ -577,9 +577,10 @@ const usual = {
   /** BT-41 and BT-42: whom buyers can ask about a document. The e-mail address is that of the company. */
   invoiceContact: setting(OptionalLine, ""),
   invoicePhone: setting(Schema.NullOr(Phone), null),
-  /** BT-84 and BT-86: where those transfer the money who pay so. */
+  /** BT-84, BT-86 and BT-85: where those transfer the money who pay so. Without a holder it is the company. */
   bankAccount: setting(BankAccount, ""),
   bankCode: setting(Bic, ""),
+  bankAccountHolder: setting(OptionalLine, ""),
   /** BT-151 and BT-120: how and why the standard calls what the tax rules do not tax. */
   untaxedCategory: setting(Schema.NullOr(Untaxed), null),
   untaxedReason: setting(MaybeLine, {}),
@@ -604,6 +605,17 @@ export type Settings = typeof Settings.Type;
 /** The country of the company, whose addresses are written without its name. */
 export const companyCountry = ({ companyAddress }: Pick<Settings, "companyAddress">): CountryCode | null =>
   companyAddress?.country ?? null;
+
+/** The bank account of the company and whose it is, as the bank asks for the name with a transfer. */
+export const companyAccount = ({
+  bankAccount,
+  bankAccountHolder,
+  bankCode,
+  companyName,
+}: Pick<Settings, "bankAccount" | "bankAccountHolder" | "bankCode" | "companyName">): BankDetails | null =>
+  bankAccount === ""
+    ? null
+    : { id: bankAccount, bic: bankCode, name: bankAccountHolder === "" ? companyName : bankAccountHolder };
 
 interface WithoutDefault extends Struct.Lambda {
   <S>(setting: { readonly to: S }): S;
@@ -713,7 +725,7 @@ export const sectionOf: Readonly<
   documentLogoWidth: "documents",
   documentHeader: "documents",
   documentFooter: "documents",
-  payTo: "documents",
+  documentsNameAccount: "documents",
   documentFileName: "documents",
   mailsCarryDocuments: "documents",
   invoiceNumbers: "numbers",
@@ -855,11 +867,12 @@ export const sectionOf: Readonly<
   bookAccounts: "books",
   datev: "books",
   invoiceFormat: "einvoicing",
-  companyRegistration: "einvoicing",
-  invoiceContact: "einvoicing",
-  invoicePhone: "einvoicing",
-  bankAccount: "einvoicing",
-  bankCode: "einvoicing",
+  companyRegistration: "company",
+  invoiceContact: "company",
+  invoicePhone: "company",
+  bankAccount: "company",
+  bankCode: "company",
+  bankAccountHolder: "company",
   untaxedCategory: "einvoicing",
   untaxedReason: "einvoicing",
   peppolId: "einvoicing",

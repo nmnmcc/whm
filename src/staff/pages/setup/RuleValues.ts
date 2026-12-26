@@ -110,7 +110,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     documentLogoWidth: (width) => line(`${format.number(width)} mm`),
     documentHeader: translated,
     documentFooter: translated,
-    payTo: translated,
+    documentsNameAccount: onOff,
     documentFileName: text,
     mailsCarryDocuments: onOff,
 
@@ -325,6 +325,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     invoicePhone: perhaps(format.phone),
     bankAccount: text,
     bankCode: text,
+    bankAccountHolder: text,
     untaxedCategory: named(own.untaxed),
     untaxedReason: translated,
     peppolId: perhaps(({ scheme, value }) => `${scheme}:${value}`),

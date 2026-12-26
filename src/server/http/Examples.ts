@@ -38,6 +38,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   decimals: [2],
   department: [{ en: "Support" }],
   description: ["Web hosting"],
+  digest: ["3A7F91C40E5BD28644AF17E9B0C358D16E02B7D9F4138CA5570B2E61C98D4AF3"],
   district: [""],
   domain: ["example.com"],
   draft: [letter],

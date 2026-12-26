@@ -30,6 +30,7 @@ import * as SecondSteps from "#server/SecondSteps";
 import { Passwords } from "#server/security/Passwords";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
+import * as SignIns from "#server/SignIns";
 
 import * as Desk from "../support/desk.ts";
 import * as Device from "../support/device.ts";
@@ -300,7 +301,7 @@ layer(World.layer, { buildPerTest: true })("Whoever comes in while somebody chan
       const { url } = yield* World.onAccount(customer.id, EntryLinks.make({}));
       const token = Redacted.make(String.replace(/^.*\//, "")(new URL(Redacted.value(url)).pathname));
       const withLink = outcome(operation(EntryLinks.follow(token)).pipe(at(afar)));
-      assert.strictEqual(yield* overtaken(person, Credentials.voidLinks(person), withLink), "link_expired");
+      assert.strictEqual(yield* overtaken(person, SignIns.voidLinks(person), withLink), "link_expired");
     }),
   );
 });

@@ -7,8 +7,9 @@ import { NotFound, Refused } from "../Errors.ts";
 import { StartContents } from "../Front.ts";
 import { LookFile, LookFileKind } from "../Look.ts";
 import { OwnTextInput, TextSearch, UsualText } from "../OwnWords.ts";
+import { DocumentPreview, DocumentTrial } from "../Preview.ts";
 import { expects } from "../Problem.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, WhileLooking } from "./Access.ts";
 
 const error = [Refused, NotFound];
 
@@ -35,6 +36,17 @@ export class LookApi extends HttpApiGroup.make("look")
      * anything is not on the page, whatever the rules say.
      */
     HttpApiEndpoint.get("startContents", "/look/start", { success: StartContents, error }),
+    /**
+     * Shows how a document would be printed with some rules that are tried. Nothing is kept. Staff who may not see the
+     * documents of customers get one that is made up, as does everyone before there is any.
+     */
+    HttpApiEndpoint.post("tryDocument", "/look/document", {
+      payload: DocumentTrial,
+      success: DocumentPreview,
+      error,
+    })
+      .annotate(NeedsOfStaff, "settings")
+      .annotate(WhileLooking, true),
     /** The texts of wsctl in one language, with what is said instead. */
     HttpApiEndpoint.get("texts", "/look/texts", {
       query: TextSearch,

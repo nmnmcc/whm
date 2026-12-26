@@ -10,6 +10,7 @@ import type { CustomerId, DomainId, UserId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode, Email, HostName } from "#domain/Text";
 import { Actor } from "#server/Actor";
+import * as Contacts from "#server/Contacts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as DomainOffers from "#server/DomainOffers";
@@ -17,6 +18,7 @@ import * as Domains from "#server/Domains";
 import * as Erasure from "#server/Erasure";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 
+import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
@@ -36,7 +38,7 @@ const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
 type Holder = { readonly id: CustomerId; readonly ownerId: UserId };
 
 const offer = ({ id, ownerId }: Holder, domainId: DomainId, email = bobs) =>
-  outcome(World.onAccount(id, DomainOffers.offer(domainId, { email })).pipe(asUser(ownerId)));
+  outcome(World.onAccount(id, DomainOffers.offer(ownerId, domainId, { email })).pipe(asUser(ownerId)));
 const withdraw = ({ id, ownerId }: Holder, domainId: DomainId) =>
   outcome(World.onAccount(id, DomainOffers.withdraw(domainId)).pipe(asUser(ownerId)));
 const offeredTo = ({ id, ownerId }: Holder) => inquiry(ofAccount(id)(DomainOffers.list(ownerId))).pipe(asUser(ownerId));
@@ -186,6 +188,33 @@ layer(Post.layer, { buildPerTest: true })("A domain that is offered to another c
       assert.isNull(yield* openOffer(ada, domain.id));
       yield* World.dailyWork;
       assert.lengthOf(yield* Database.use(({ read: { query } }) => query.domainOffers.findMany()), 0);
+    }),
+  );
+
+  test.effect("is offered no more once whoever offered it could do so no longer", () =>
+    Effect.gen(function* () {
+      const { ada, bob, domain } = yield* both;
+      const kim = yield* Desk.addMember(ada.id, { rights: World.rightsTo("domains.transfer") });
+      const offering = offer({ id: ada.id, ownerId: kim.userId }, domain.id);
+      assert.strictEqual(yield* offering, "done");
+      const terms = yield* termsFor(bob);
+
+      // The address may be their own.
+      yield* World.onAccount(ada.id, Contacts.editRights(kim.id, World.rightsTo("domains")));
+      assert.deepStrictEqual(yield* offeredTo(bob), []);
+      assert.isNull(yield* openOffer(ada, domain.id));
+      assert.strictEqual(yield* accept(bob, domain.id, terms), "NotFound");
+      yield* World.onAccount(ada.id, Contacts.editRights(kim.id, World.rightsTo("domains.transfer")));
+      assert.lengthOf(yield* offeredTo(bob), 1);
+      yield* World.onAccount(ada.id, Contacts.remove(kim.id));
+      assert.strictEqual(yield* accept(bob, domain.id, terms), "NotFound");
+
+      // One who only gets to another website has no say about this one.
+      const rights = { ...World.rightsTo("domains.transfer"), website: HostName.make("elsewhere.example") };
+      const lee = yield* Desk.addMember(ada.id, { email: Email.make("lee@example.org"), rights });
+      yield* offer({ id: ada.id, ownerId: lee.userId }, domain.id);
+      assert.strictEqual(yield* accept(bob, domain.id, terms), "NotFound");
+      assert.isTrue(yield* isOf(domain.id, ada));
     }),
   );
 

@@ -362,6 +362,9 @@ describe("The contract", () => {
       // Without its code no other registrar gets an unlocked domain.
       "domains.setLock",
       "domains.resendVerification",
+      // Its registry only gets keys with which its name servers sign already.
+      "domains.sign",
+      "domains.unsign",
       "domains.withdrawOffer",
       "domains.setAutoRenew",
       "domains.beginTransfer",

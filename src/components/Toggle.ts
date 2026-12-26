@@ -4,6 +4,8 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import type { Need } from "#domain/Permission";
+
 import { BareCheck, BareSwitch, Check, Switch } from "./Control.ts";
 import { explain, Failure } from "./Failure.ts";
 import { GoingOn } from "./GoingOn.ts";
@@ -21,6 +23,8 @@ export const make = <Subject, SubjectCode, R>(
   subject: Schema.Codec<Subject, SubjectCode>,
   /** What the server is asked for when it is switched. */
   turn: (subject: Subject, isOn: boolean) => Command.Unmatched<unknown, Failure, R, "Effect">,
+  /** What one has to be allowed to do for it, if that is not what is usual on the page. */
+  needs?: Need,
 ) => {
   const Message = UiSchema.TaggedEnum({
     Switched: { isOn: Schema.Boolean },
@@ -90,7 +94,14 @@ export const make = <Subject, SubjectCode, R>(
     subscriptions: ({ props }) => [undone(props.id, () => Message.TookBack())],
     view: (h, wish) => {
       const { going, rights } = h.reads;
-      const { about, isBare = false, isBox = false, isOff = !rights.may() || rights.looksOnly, isOn, label } = h.props;
+      const {
+        about,
+        isBare = false,
+        isBox = false,
+        isOff = !rights.may(needs) || rights.looksOnly,
+        isOn,
+        label,
+      } = h.props;
       return (isBox ? (isBare ? BareCheck : Check) : isBare ? BareSwitch : Switch)(h, {
         label,
         about,

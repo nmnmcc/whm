@@ -64,7 +64,7 @@ export const settings: Messages["settings"] = {
     documentLogoWidth: { label: "標誌寬度", help: "10–120 mm" },
     documentHeader: { label: "頁首文字" },
     documentFooter: { label: "頁尾文字", help: "最多 8 行" },
-    payTo: { label: "收款資訊", help: "最多 8 行" },
+    documentsNameAccount: { label: "單據上註明銀行帳戶" },
     documentFileName: { label: "檔案名稱", help: "必須含 {{number}}；可含 {{title}}、{{date}} 和 {{company}}" },
     mailsCarryDocuments: { label: "郵件附上 PDF" },
 
@@ -224,6 +224,7 @@ export const settings: Messages["settings"] = {
     invoicePhone: { label: "帳單聯絡電話" },
     bankAccount: { label: "銀行帳戶", help: "IBAN 或帳號" },
     bankCode: { label: "BIC" },
+    bankAccountHolder: { label: "帳戶持有人", help: "留空則為公司名稱" },
     untaxedCategory: { label: "無稅明細的類別" },
     untaxedReason: { label: "不課稅的原因" },
     peppolId: { label: "Peppol 識別碼" },

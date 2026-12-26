@@ -7,6 +7,7 @@ import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
 import * as Connections from "../Connections.ts";
 import * as Currencies from "../Currencies.ts";
+import * as EinvoiceFormats from "../EinvoiceFormats.ts";
 import * as Failures from "../Failures.ts";
 import { keeperOf } from "../mail/Keeper.ts";
 import * as MailAccounts from "../MailAccounts.ts";
@@ -35,6 +36,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     siteClosings: () => inquiry(SiteClosings.view),
     saveSiteClosing: ({ payload }) => operation(SiteClosings.save(payload)),
     openSite: () => operation(SiteClosings.end()),
+    einvoiceFormats: () => inquiry(EinvoiceFormats.list),
     saveSettings: ({ payload }) => operation(Settings.save(payload)),
     saveSafeguards: ({ payload }) => operation(Settings.save(payload)),
     settingsDraft: () => inquiry(Settings.drafted),

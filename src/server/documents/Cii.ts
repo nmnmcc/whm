@@ -52,8 +52,10 @@ const registrationOf = (number: string, scheme: "FC" | "VA") =>
   number === "" ? null : ram("SpecifiedTaxRegistration", text("ID", number, { schemeID: scheme }));
 
 /** A transfer goes to an IBAN where the account has one. */
-const accountOf = ({ id }: { readonly id: string }) =>
-  Electronic.isIban(id) ? text("IBANID", id) : text("ProprietaryID", id);
+const accountOf = ({ id, name }: Electronic.BankDetails) =>
+  Electronic.isIban(id)
+    ? [text("IBANID", id), text("AccountName", name)]
+    : [text("AccountName", name), text("ProprietaryID", id)];
 
 const rsm = (name: string, ...children: ReadonlyArray<Child>) => element(`rsm:${name}`, {}, ...children);
 
@@ -155,7 +157,9 @@ export const cii = (description: Electronic.Description): string => {
             : ram(
                 "SpecifiedTradeSettlementPaymentMeans",
                 text("TypeCode", payment.means),
-                payment.account === null ? null : ram("PayeePartyCreditorFinancialAccount", accountOf(payment.account)),
+                payment.account === null
+                  ? null
+                  : ram("PayeePartyCreditorFinancialAccount", ...accountOf(payment.account)),
                 payment.account === null
                   ? null
                   : ram("PayeeSpecifiedCreditorFinancialInstitution", text("BICID", payment.account.bic)),

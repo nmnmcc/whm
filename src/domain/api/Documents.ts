@@ -6,7 +6,6 @@ import { InvoicesInFile, OwnInvoicesInFile } from "../Documents.ts";
 import { Syntax } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CorrectionId, InvoiceId, QuoteId, TransactionId } from "../Ids.ts";
-import { Language } from "../Language.ts";
 import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -76,8 +75,6 @@ export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
       success: Schema.Int,
       error,
     }),
-    /** A made-up invoice, which shows how documents look. */
-    HttpApiEndpoint.get("sample", "/documents/sample", { query: { language: Language }, success, error }),
   )
   .annotate(AreaOfStaff, "billing")
   .middleware(StaffAccess)
