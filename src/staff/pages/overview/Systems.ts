@@ -96,8 +96,10 @@ export const Systems = Html.component({
               },
               {
                 name: texts.setup.state,
-                cell: ({ state, trouble }) =>
-                  state === null ? Status(h, "quiet", own.unasked) : State(h, texts, { state, trouble }),
+                cell: ({ secretEndsOn, state, trouble }) =>
+                  state === null
+                    ? Status(h, "quiet", own.unasked)
+                    : State(h, words, texts, { state, trouble, secretEndsOn }),
               },
               { name: own.day, cell: ({ slots }) => Slots(h, words, texts, slots) },
               {

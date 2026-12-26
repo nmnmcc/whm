@@ -835,7 +835,11 @@ export const StaffRoute = Route.union({
     },
   }),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
-  MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
+  MailAccount: Route.make("/admin/mail-accounts/:id", {
+    params: { id: MailAccountId },
+    /** The form in front of it: how it is set up, or another password. */
+    search: { do: Schema.optionalKey(Schema.Literals(["edit", "secret"])) },
+  }),
   Connections: Route.make("/admin/connections", {
     search: {
       /** Only those that need somebody, or that are off. */
@@ -887,8 +891,8 @@ export const StaffRoute = Route.union({
     params: { id: IdentityProviderId },
     search: {
       ...ProviderPeopleFilter.fields,
-      /** The form in front of it: how it is set up, or that it is not offered any more. */
-      do: Schema.optionalKey(Schema.Literals(["edit", "off"])),
+      /** The form in front of it: how it is set up, another secret, or that it is not offered any more. */
+      do: Schema.optionalKey(Schema.Literals(["edit", "secret", "off"])),
     },
   }),
   NewApplication: Route.make("/admin/applications/new"),

@@ -20,6 +20,7 @@ export const health: StaffTexts["health"] = {
       FilesUnavailable: "下载文件",
       HookFailing: "通知",
       KeyEnding: "API 密钥",
+      SecretEnding: "连接的凭据",
       TestMode: "支付平台和注册商",
       BackupLate: "备份",
       DiskFull: "磁盘空间",
@@ -52,6 +53,10 @@ export const health: StaffTexts["health"] = {
     KeyEnding: {
       soon: (name: string, owner: string, moment: string) => `${owner} 的 API 密钥“${name}”将于 ${moment} 过期`,
       over: (name: string, owner: string, moment: string) => `${owner} 的 API 密钥“${name}”已于 ${moment} 过期`,
+    },
+    SecretEnding: {
+      soon: (name: string, day: string) => `${name} 的凭据将于 ${day} 到期`,
+      over: (name: string, day: string) => `${name} 的凭据已于 ${day} 到期`,
     },
     TestMode: (name: string) => `${name} 处于测试模式`,
     BackupLate: {

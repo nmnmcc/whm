@@ -5,6 +5,7 @@
  */
 import { Schema, SchemaIssue } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { IdentityProviderId, UserId } from "./Ids.ts";
 import { Secret } from "./Modules.ts";
 import { expects } from "./Problem.ts";
@@ -23,6 +24,8 @@ const provider = {
   /** Of any other service, and of a Microsoft directory that lets in only its own people. */
   issuer: Schema.NullOr(Issuer),
   clientId: Line,
+  /** The last day on which the service takes the secret, if it ends some day. wsctl says so two weeks before. */
+  secretEndsOn: Schema.NullOr(CalendarDate),
 };
 
 /** Any other service has to say where it is. */

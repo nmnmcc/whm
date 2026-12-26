@@ -47,19 +47,23 @@ export const placeOf = (what: What): string =>
     Application: ({ id }) => StaffRoute.Application.href({ params: { id } }),
   });
 
-const moods = { good: "good", failing: "bad", waits: "warn", off: "quiet" } as const satisfies Readonly<
+const moods = { good: "good", failing: "bad", ending: "warn", waits: "warn", off: "quiet" } as const satisfies Readonly<
   Record<ConnectionState, Mood>
 >;
 
-/** Its state, and what the other system says if it does not work. */
+/** Its state, and what the other system says if it does not work, or until when it will. */
 export const State = <M>(
   h: Html.H<M>,
+  { format }: Wording,
   { connections: own }: StaffTexts,
-  { state, trouble }: Pick<ConnectionView, "state" | "trouble">,
+  { secretEndsOn, state, trouble }: Pick<ConnectionView, "secretEndsOn" | "state" | "trouble">,
 ) =>
   h.div.children(
     Status(h, moods[state], own.states[state]),
     state === "failing" && trouble !== null && h.div.class("faint small").children(trouble),
+    state === "ending" &&
+      secretEndsOn !== null &&
+      h.div.class("faint small").children(own.validUntil(format.day(secretEndsOn))),
   );
 
 /** What the last test has shown, and how long it took. */

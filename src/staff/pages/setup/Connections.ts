@@ -140,7 +140,7 @@ export const Connections = Html.component({
                       name: own.succeededAt,
                       cell: ({ succeededAt }) => (succeededAt === null ? "–" : At(h, words, succeededAt)),
                     },
-                    { name: texts.setup.state, cell: (one) => State(h, texts, one) },
+                    { name: texts.setup.state, cell: (one) => State(h, words, texts, one) },
                     {
                       name: null,
                       isShort: true,

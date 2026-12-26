@@ -20,6 +20,8 @@ import {
   Struct,
 } from "effect";
 
+import type { CalendarDate } from "#domain/CalendarDate";
+import type { Connection } from "#domain/Connections";
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -45,7 +47,7 @@ import * as Problem from "#domain/Problem";
 import { HostName } from "#domain/Text";
 import { moduleName } from "#localization/Cells";
 
-import { actingAdmin } from "./Actor.ts";
+import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -190,7 +192,7 @@ const tried = (trial: Effect.Effect<void, ModuleError> | undefined): Effect.Effe
 
 const nothingMore = () => Effect.void;
 
-const { formerSettings, moduleSecrets } = tables;
+const { formerSettings } = tables;
 
 const spans = { now: null, hour: Duration.hours(1), day: Duration.days(1) } as const;
 
@@ -203,17 +205,20 @@ interface Saving<Opened, Next, NextNeeds, Fits, FitsNeeds> {
   readonly fits: (opened: Opened) => Effect.Effect<void, Fits, FitsNeeds>;
   /** For how long what was signed with a secret still counts once there is another. */
   readonly formerFor: Duration.Duration | null;
+  /** The last day on which the system takes a secret that is entered, if whoever enters it says so. */
+  readonly endsOn: CalendarDate | null;
+}
+
+interface Noting extends Pick<Saving<unknown, unknown, unknown, unknown, unknown>, "endsOn" | "formerFor"> {
+  readonly before: Before;
+  readonly after: Account;
 }
 
 /** Notes who has entered which secrets anew. Those that they replace end, or in a while. */
 const noteSecrets = Effect.fnUntraced(function* (
-  account: Key,
+  connection: Extract<Connection, { readonly _tag: "Module" }>,
   { secrets }: Pick<AccountModule<unknown, unknown>, "secrets">,
-  {
-    after,
-    before,
-    formerFor,
-  }: { readonly before: Before; readonly after: Account; readonly formerFor: Duration.Duration | null },
+  { after, before, endsOn, formerFor }: Noting,
 ) {
   const former = Option.match(before, {
     onNone: Record.empty<string, Schema.Json>,
@@ -224,16 +229,13 @@ const noteSecrets = Effect.fnUntraced(function* (
     (setting) => after.settings[setting] !== undefined && after.settings[setting] !== former[setting],
   );
   if (!Array.isReadonlyArrayNonEmpty(changed)) return;
+  yield* ConnectionSecrets.entered(connection, changed, endsOn);
   const writer = yield* Writer;
-  const { now: changedAt } = yield* Office;
-  const adminId = yield* actingAdmin;
-  yield* writer
-    .insert(moduleSecrets)
-    .values(Array.map(changed, (setting) => ({ account, setting, changedAt, adminId })))
-    .onConflictDoUpdate({ target: [moduleSecrets.account, moduleSecrets.setting], set: { changedAt, adminId } });
+  const { now } = yield* Office;
+  const account: Key = `${connection.kind}:${connection.name}`;
   yield* writer.delete(formerSettings).where(eq(formerSettings.account, account));
   if (formerFor === null) return;
-  const until = DateTime.addDuration(changedAt, formerFor);
+  const until = DateTime.addDuration(now, formerFor);
   yield* writer.insert(formerSettings).values({ account, sealed: yield* sealedOf(former), until });
 });
 
@@ -245,11 +247,12 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
   kind: AccountKind,
   modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
   name: ModuleName,
-  { fits, formerFor, next, trialOf }: Saving<Opened, Next, NextNeeds, Fits, FitsNeeds>,
+  { endsOn, fits, formerFor, next, trialOf }: Saving<Opened, Next, NextNeeds, Fits, FitsNeeds>,
   noted: (module: Module) => Effect.Effect<void, Noted, NotedNeeds>,
 ) {
   const module = yield* moduleIn(modules, name);
   const key: Key = `${kind}:${name}`;
+  const connection = { _tag: "Module", kind, name } as const;
   const wanted = yield* next(module, yield* settingsOf(key));
   const [took, isTested] = yield* Effect.timed(
     wanted.enabled
@@ -267,9 +270,9 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
         .insert(tables.settings)
         .values({ key, value })
         .onConflictDoUpdate({ target: tables.settings.key, set: { value } });
-      yield* noteSecrets(key, module, { before, after, formerFor });
+      yield* noteSecrets(connection, module, { before, after, formerFor, endsOn });
       yield* noted(module);
-      if (isTested) yield* ConnectionTests.keep({ _tag: "Module", kind, name }, null, took);
+      if (isTested) yield* ConnectionTests.keep(connection, null, took);
     }),
   );
 });
@@ -293,6 +296,7 @@ const saveForm = Effect.fnUntraced(function* <Nature, Opened, Fits, FitsNeeds>(
       trialOf,
       fits,
       formerFor: null,
+      endsOn: null,
     },
     Effect.fnUntraced(function* ({ label }) {
       const { language } = yield* officeWording;
@@ -334,7 +338,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
   kind: AccountKind,
   name: ModuleName,
   setting: string,
-  { former, value }: SecretInput,
+  { endsOn, former, value }: SecretInput,
 ) {
   const registry = yield* Registry;
   const given = yield* jsonOf({ [setting]: value });
@@ -363,6 +367,7 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
         trialOf,
         fits: nothingMore,
         formerFor: spans[former],
+        endsOn,
       },
       Effect.fnUntraced(function* ({ fields, label }) {
         const { language } = yield* officeWording;
@@ -380,16 +385,6 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
     accessPoint: () => change(registry.accessPoint, trials.accessPoint),
   };
   yield* changes[kind]();
-});
-
-/** When each secret that is stored of an account was entered, and by whom, as far as that is known. */
-export const secretsOf = Effect.fn("Modules.secretsOf")(function* (kind: AccountKind, name: ModuleName) {
-  const { read } = yield* Database;
-  return yield* read.query.moduleSecrets.findMany({
-    where: { account: `${kind}:${name}` },
-    columns: { setting: true, changedAt: true },
-    with: { admin: { columns: { name: true } } },
-  });
 });
 
 /** Until when what was signed with a secret counts that was replaced, if it still does. */

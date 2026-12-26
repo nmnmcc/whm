@@ -185,6 +185,7 @@ const configure = (kind: ProviderKind = "oidc", values: Partial<ProviderInput> =
       issuer: kind === "oidc" ? new URL(issuer) : null,
       clientId,
       secret: Redacted.make("client secret"),
+      secretEndsOn: null,
       ...values,
     }),
     (id) => operation(SignInServices.offer(id)),
@@ -605,7 +606,14 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const id = yield* configure();
         yield* enroll(yield* arrive(yield* visit({ sub: "7" })));
         const { id: userId } = yield* userOf(ada);
-        const same = { kind: "oidc", name: "Renamed", slug, issuer: new URL(issuer), clientId } as const;
+        const same = {
+          kind: "oidc",
+          name: "Renamed",
+          slug,
+          issuer: new URL(issuer),
+          clientId,
+          secretEndsOn: null,
+        } as const;
         yield* Identities.editProvider(id, same);
         assert.lengthOf(yield* inquiry(Identities.own(userId)), 1);
         // She wants no codes by mail, as she has her account there.
@@ -728,6 +736,7 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
           slug,
           issuer: new URL(issuer),
           clientId,
+          secretEndsOn: null,
         } as const;
         const other = { ...edit, kind: "github", issuer: null } as const;
         assert.strictEqual(yield* refusal(Identities.editProvider(id, other)), "module_settings_incomplete");

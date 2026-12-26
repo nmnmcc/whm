@@ -358,7 +358,7 @@ more: a server does not [answer](content.md#how-the-servers-are), the daily work
 is set up, mails did not leave or [came back](mail.md#mails-that-come-back), work was given up, a panel, registrar or
 payment provider does not answer, nobody has told for two days [what a service
 uses](integrations.md#what-services-use) that is paid for by that, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has
-ended, something is in test mode, a task of the daily work has more to do than its
+ended, a [key or password](integrations.md#a-key-that-ends) at another service ends within two weeks or has ended, something is in test mode, a task of the daily work has more to do than its
 [limit](#limits), wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours although you
 have set where they go, or somebody who may do everything signs in with a password alone. It also looks at what wsctl
 stands on:

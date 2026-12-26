@@ -1222,6 +1222,7 @@ const outdated = Effect.gen(function* () {
     [moduleLogs, lt(moduleLogs.createdAt, old)],
     [hookDeliveries, lt(hookDeliveries.createdAt, old)],
     [tables.connectionTests, lt(tables.connectionTests.createdAt, old)],
+    [tables.mailAccountDays, lt(tables.mailAccountDays.day, CalendarDate.addDays(today, -settings.keepModuleLogs))],
     // Money that has moved and is not booked waits for a decision, however long that takes.
     [failures, sql`${lt(failures.createdAt, old)} and ${isNull(failures.moved)}`],
     // What waits in a ticket stays until someone has decided about it.

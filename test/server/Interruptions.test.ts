@@ -66,6 +66,7 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
         },
         departmentId: yield* addDepartment("Desk"),
         sends: false,
+        secretEndsOn: null,
         secret: Redacted.make("password"),
       });
       const bytes = new TextEncoder().encode("From: bo@example.net\r\nSubject: Help\r\n\r\nNothing arrives.");
@@ -83,7 +84,7 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
       ]);
       assert.lengthOf((yield* World.Outside.use(({ mailbox }) => Ref.get(mailbox))).mails, 2);
       assert.strictEqual(yield* tickets, 0);
-      World.isWith(yield* inquiry(MailAccounts.view(id)), { trouble: null });
+      World.isWith((yield* inquiry(MailAccounts.view(id))).account, { trouble: null });
       yield* World.work;
       assert.strictEqual(yield* tickets, 2, "each has a job of its own that goes on with it");
     }),

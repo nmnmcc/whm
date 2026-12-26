@@ -37,6 +37,8 @@ export const SystemView = Schema.Struct({
   state: Schema.NullOr(ConnectionState),
   /** Why it does not work, in the words of the other system, if that is known. */
   trouble: ConnectionView.fields.trouble,
+  /** Until when it takes the secret of wsctl, as far as staff have said so. */
+  secretEndsOn: ConnectionView.fields.secretEndsOn,
   /** The last 24 hours in halves of an hour, the oldest first. */
   slots: Schema.Array(Slot),
   /** How often it was asked in that time, and how often it did not answer. */

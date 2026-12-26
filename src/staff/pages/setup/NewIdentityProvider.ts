@@ -37,6 +37,7 @@ const blank = (kind: ProviderKind, name: string): Values => ({
   slug: kind === "oidc" ? "" : kind,
   issuer: null,
   clientId: "",
+  secretEndsOn: null,
 });
 
 const Message = UiSchema.TaggedEnum({ Added: { id: IdentityProviderId } });

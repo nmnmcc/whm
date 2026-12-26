@@ -16,7 +16,8 @@ import { Figures, Head } from "#components/Record";
 import { Facts, Moment } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { ProviderEdit, ProviderEnding, type ProviderView } from "#domain/Identities";
+import { gathered } from "#domain/Completed";
+import { ProviderEdit, ProviderEnding, ProviderInput, type ProviderView } from "#domain/Identities";
 import { IdentityProviderId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
@@ -25,6 +26,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { LastDays, LastTest, State } from "./ConnectionParts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
+import { Credentials } from "./Credentials.ts";
 import { IdentityProviderInputs, type Values } from "./IdentityProviderForm.ts";
 import { SignInPeople } from "./SignInPeople.ts";
 
@@ -67,6 +69,13 @@ const EditForm = Form.about("EditForm", IdentityProviderId, {
 const encoded = Form.filled(ProviderEdit);
 const filled = (provider: ProviderView): Values =>
   encoded(Struct.omit(provider, ["id", "returnUrl", "people", "enabled"]));
+
+/** The same with another secret, and nothing else asked. */
+const SecretForm = Form.about("SecretForm", IdentityProviderId, {
+  input: gathered(ProviderEdit, ProviderInput),
+  command: EditProvider,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
 
 const WithdrawForm = Form.about("WithdrawForm", IdentityProviderId, {
   input: ProviderEnding,
@@ -113,7 +122,7 @@ export const IdentityProvider = Html.component({
       const { id } = params;
       const here = StaffRoute.IdentityProvider.href({ params });
 
-      return LoadedPage(h, words, h.queries.service, ({ alone, provider, standing, today }) => {
+      return LoadedPage(h, words, h.queries.service, ({ alone, provider, secrets, standing, today }) => {
         const { clientId, enabled, issuer, kind, name, people, returnUrl } = provider;
 
         const edit = () =>
@@ -122,6 +131,19 @@ export const IdentityProvider = Html.component({
             onEmit: { Sent: () => Message.Saved() },
             view: (form) =>
               IdentityProviderInputs(h, words, texts, form, { back: here, isStored: true, site: visit.site }),
+          });
+        const exchange = () =>
+          SecretForm(h, {
+            props: { subject: id, initial: { ...filled(provider), secretEndsOn: null } },
+            onEmit: { Sent: () => Message.Saved() },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.form(
+                fields.secret(fields.cell("secret"), { label: connections.newSecret, isStored: false }),
+                fields.optionalDay(fields.cell("secretEndsOn"), { label: connections.endsOn }),
+                fields.finish(connections.replace, here),
+              );
+            },
           });
         const withdraw = () =>
           WithdrawForm(h, {
@@ -153,6 +175,7 @@ export const IdentityProvider = Html.component({
         /** What is in front of the page, with what it is called. */
         const front = {
           edit: { title: name, form: edit },
+          secret: { title: connections.replacing(own.secret), form: exchange },
           off: { title: own.turningOff(name), form: withdraw },
         } as const;
         const shown = open === undefined || (open === "off" && !enabled) ? null : front[open];
@@ -166,7 +189,7 @@ export const IdentityProvider = Html.component({
               .children(
                 Head(h, {
                   title: page.title(h.h1),
-                  state: State(h, texts, standing),
+                  state: State(h, words, texts, standing),
                   ...(vocabulary.providerKind[kind] !== name && { about: vocabulary.providerKind[kind] }),
                   actions: [
                     !enabled &&
@@ -226,6 +249,11 @@ export const IdentityProvider = Html.component({
                     ]),
                   ),
                 ),
+                Credentials(h, words, texts, {
+                  secrets,
+                  labelOf: () => own.secret,
+                  replacing: () => StaffRoute.IdentityProvider.href({ params, search: { do: "secret" } }),
+                }),
                 visit.may("customers") &&
                   h.div.class("stack").children(
                     Views(h, own.people, [
