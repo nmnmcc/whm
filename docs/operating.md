@@ -347,7 +347,8 @@ those who may do everything find them by that colleague's name under **Author**.
   beside such a line makes a [to-do](#to-dos) of it.
 - **Pin** puts a note before all others.
 - Each time that the title or the text is saved, a version is kept, with its time and who saved it. **Compare** shows what it changed, and
-  **Restore** puts what it said into the form. To tick a box makes no version.
+  **Restore** puts what it said into the form. To tick a box makes no version. Whoever may change the note sees its versions, also those
+  from before it was shared. Whoever may only read it sees what it says now.
 
 ## Watching it
 
