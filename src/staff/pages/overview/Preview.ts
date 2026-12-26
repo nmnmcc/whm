@@ -37,6 +37,7 @@ const pages = {
   ),
   Quote: Component.lazy("Quote", () => import("../billing/Quote.ts").then((file) => file.Quote)),
   Todo: Component.lazy("Todo", () => import("../planning/Todo.ts").then((file) => file.Todo)),
+  Admin: Component.lazy("Admin", () => import("../setup/Admin.ts").then((file) => file.Admin)),
   Failure: Component.lazy("Failure", () => import("../logs/Failure.ts").then((file) => file.Failure)),
 };
 
@@ -50,6 +51,7 @@ const Previewed = StaffRoute.subset([
   "PayoutRequest",
   "Quote",
   "Todo",
+  "Admin",
   "Failure",
 ]);
 
@@ -132,6 +134,7 @@ export const Preview = Html.component({
               PayoutRequest: (one) => pages.PayoutRequest(h, of(one)),
               Quote: (one) => pages.Quote(h, of(one)),
               Todo: (one) => pages.Todo(h, of(one)),
+              Admin: (one) => pages.Admin(h, of(one)),
               Failure: (one) => pages.Failure(h, of(one)),
             }),
           ),

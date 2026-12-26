@@ -511,6 +511,8 @@ export const activity: Messages["activity"] = (format) => ({
   ColleagueLeaving: ({ at, name }) => `Planned to lock the account of ${name} on ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Called off locking the account of ${name}`,
   ColleagueReturned: ({ name }) => `Unlocked the account of ${name}`,
+  AccessRequested: () => "Requested further permissions",
+  AccessDeclined: ({ name }) => `Declined the permission request of ${name}`,
   LookedAsRole: ({ name }) => `Looked at everything as the role ${name}`,
   PhonePinCompared: ({ isRight }) => (isRight ? "Telephone PIN correct" : "Telephone PIN wrong"),
   PhoneCodeSent: () => "Code for a call sent",

@@ -397,6 +397,8 @@ export const hooks: StaffTexts["hooks"] = {
     ColleagueLeaving: "管理者をログイン不可にする予定の設定",
     ColleagueStays: "管理者をログイン不可にする予定の取り消し",
     ColleagueReturned: "管理者のログイン再開",
+    AccessRequested: "管理者からの権限の申請",
+    AccessDeclined: "管理者の権限の申請の却下",
     LookedAsRole: "役割としての管理画面の表示",
     EntryLinksAllowed: "アカウントへのログインリンクの許可・禁止",
     MailsSwitched: "メール送信の停止・再開",

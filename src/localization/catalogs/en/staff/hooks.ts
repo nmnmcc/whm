@@ -404,6 +404,8 @@ export const hooks = {
     ColleagueLeaving: "Locking of a colleague’s account planned",
     ColleagueStays: "Locking of a colleague’s account called off",
     ColleagueReturned: "Account of a colleague unlocked",
+    AccessRequested: "Permission requested by a colleague",
+    AccessDeclined: "Permission request of a colleague declined",
     LookedAsRole: "Pages viewed as a role",
     EntryLinksAllowed: "Links into accounts allowed or forbidden",
     MailsSwitched: "Sending of mails stopped or resumed",

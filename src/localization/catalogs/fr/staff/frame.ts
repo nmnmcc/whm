@@ -63,7 +63,11 @@ export const frame: StaffTexts["frame"] = {
   },
   forbidden: {
     needed: "Droit requis",
+    role: "Rôle",
+    granters: "Peut l’accorder",
     address: "Adresse",
+    ask: "Demander ce droit",
+    asked: "Droit demandé",
   },
   waiting: (count) => `En attente : ${count}`,
   closed: "Pages des clients fermées",

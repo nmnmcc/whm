@@ -522,6 +522,8 @@ export const activity: Messages["activity"] = (format) => ({
   ColleagueLeaving: ({ at, name }) => `计划于 ${format.instant(at)}禁用管理员 ${name}`,
   ColleagueStays: ({ name }) => `取消禁用管理员 ${name}的计划`,
   ColleagueReturned: ({ name }) => `启用管理员 ${name}`,
+  AccessRequested: () => "申请更多权限",
+  AccessDeclined: ({ name }) => `拒绝管理员 ${name}的权限申请`,
   LookedAsRole: ({ name }) => `以角色 ${name}查看后台`,
   PhonePinCompared: ({ isRight }) => (isRight ? "电话 PIN 码正确" : "电话 PIN 码错误"),
   PhoneCodeSent: () => "已发送通话验证码",

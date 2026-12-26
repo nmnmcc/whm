@@ -413,6 +413,8 @@ export const hooks: StaffTexts["hooks"] = {
     ColleagueLeaving: "Bloqueio de conta de administrador previsto",
     ColleagueStays: "Bloqueio previsto de conta de administrador cancelado",
     ColleagueReturned: "Conta de administrador desbloqueada",
+    AccessRequested: "Permissões pedidas por um administrador",
+    AccessDeclined: "Pedido de permissões de um administrador recusado",
     LookedAsRole: "Administração vista como uma função",
     EntryLinksAllowed: "Links de acesso às contas permitidos ou proibidos",
     MailsSwitched: "Envio de e-mails suspenso ou retomado",

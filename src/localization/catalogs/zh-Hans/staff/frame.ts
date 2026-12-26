@@ -63,7 +63,11 @@ export const frame: StaffTexts["frame"] = {
   },
   forbidden: {
     needed: "需要的权限",
+    role: "角色",
+    granters: "可授权",
     address: "地址",
+    ask: "申请权限",
+    asked: "已申请权限",
   },
   waiting: (count) => `待处理：${count}`,
   closed: "客户页面已关闭",

@@ -402,6 +402,8 @@ export const hooks: StaffTexts["hooks"] = {
     ColleagueLeaving: "Sperrung eines Administrationskontos geplant",
     ColleagueStays: "Geplante Sperrung eines Administrationskontos aufgehoben",
     ColleagueReturned: "Administrationskonto entsperrt",
+    AccessRequested: "Rechte von einem Administrationskonto angefragt",
+    AccessDeclined: "Anfrage von Rechten eines Administrationskontos abgelehnt",
     LookedAsRole: "Verwaltung als Rolle angesehen",
     EntryLinksAllowed: "Links in Konten erlaubt oder verboten",
     MailsSwitched: "E-Mail-Versand angehalten oder wieder aufgenommen",

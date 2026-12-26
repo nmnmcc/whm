@@ -164,5 +164,6 @@ const entries = Effect.fnUntraced(function* (reader: Pick<typeof admins.$inferSe
 const titleOf = Effect.fnUntraced(function* ({ record, what }: QueueEntry, { feed, vocabulary }: Messages) {
   if (Waiting.guards.Todo(what)) return what.title;
   const kind = vocabulary.queueKind[what._tag === "Invoices" ? "Invoice" : what._tag];
+  if (Waiting.guards.Permission(what)) return feed.due(kind, what.asker.name);
   return record === null ? kind : feed.due(kind, yield* Workbench.nameOf(record));
 });

@@ -63,7 +63,11 @@ export const frame: StaffTexts["frame"] = {
   },
   forbidden: {
     needed: "Nötige Berechtigung",
+    role: "Rolle",
+    granters: "Erteilen kann",
     address: "Adresse",
+    ask: "Berechtigung anfragen",
+    asked: "Berechtigung angefragt",
   },
   waiting: (count) => `Wartend: ${count}`,
   closed: "Seiten für die Kundschaft geschlossen",

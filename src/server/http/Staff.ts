@@ -5,6 +5,7 @@ import { CurrentPerson, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { AdminId } from "#domain/Ids";
 
+import * as AccessRequests from "../AccessRequests.ts";
 import { withFiles } from "../Attachments.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Departures from "../Departures.ts";
@@ -46,6 +47,8 @@ export const StaffSignInLive = HttpApiBuilder.group(Api, "staffSignIn", (handler
     calendarSharing: () => inquiry(OwnCalendar.isShared),
     shareCalendar: () => operation(OwnCalendar.share),
     unshareCalendar: () => operation(OwnCalendar.unshare),
+    access: ({ query }) => inquiry(AccessRequests.own(query.needs)),
+    requestAccess: ({ payload }) => operation(AccessRequests.ask(payload.needs)),
     keys: () => own((id) => inquiry(Staff.keyList(id))),
     addKey: ({ payload }) => own((id) => operation(Staff.addKey(id, payload))),
     replaceKey: ({ params, payload }) => own((id) => operation(Staff.replaceKey(id, params.id, payload))),
@@ -65,6 +68,7 @@ export const AdminsLive = HttpApiBuilder.group(Api, "admins", (handlers) =>
     return: ({ params }) => operation(Staff.comeBack(params.id)),
     edit: ({ params, payload }) => operation(Staff.edit(params.id, payload)),
     belong: ({ params, payload }) => operation(Staff.belong(params.id, params.department, payload.belongs)),
+    declineAccess: ({ params, query }) => operation(AccessRequests.decline(params.id, query)),
     sendReset: ({ params }) => operation(Staff.sendReset(params.id)),
     sessions: ({ params }) => Effect.flatMap(CurrentStaff, ({ token }) => inquiry(Staff.sessions(params.id, token))),
     endSessions: ({ params }) =>

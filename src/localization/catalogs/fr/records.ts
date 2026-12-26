@@ -608,6 +608,8 @@ export const activity: Messages["activity"] = (format) => ({
   ColleagueLeaving: ({ at, name }) => `Blocage du compte d’administration ${name} prévu le ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Annulation du blocage prévu du compte d’administration ${name}`,
   ColleagueReturned: ({ name }) => `Déblocage du compte d’administration ${name}`,
+  AccessRequested: () => "Droits supplémentaires demandés",
+  AccessDeclined: ({ name }) => `Demande de droits du compte d’administration ${name} refusée`,
   LookedAsRole: ({ name }) => `Affichage de l’administration selon le rôle ${name}`,
   PhonePinCompared: ({ isRight }) => (isRight ? "Code téléphonique exact" : "Code téléphonique erroné"),
   PhoneCodeSent: () => "Envoi d’un code pour un appel",

@@ -54,7 +54,7 @@ import { Permission } from "#domain/Permission";
 import type { PictureType } from "#domain/Pictures";
 import { ReportName } from "#domain/Reports";
 import type { RuleName } from "#domain/SettingsVersions";
-import { Departure } from "#domain/Staff";
+import { AccessRequest, Departure } from "#domain/Staff";
 import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import { Email, type HostName } from "#domain/Text";
@@ -233,6 +233,8 @@ export const admins = snakeCase.table(
     signature: text().notNull().default(""),
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
     queueLook: text().$type<QueueLook>().notNull().default("list"),
+    /** What they ask for that their role does not let them do. */
+    request: json(AccessRequest),
     /** Which address calendar programs have for the calendar of the administrator, if there is one. */
     calendarId: uuid(),
     disabled: boolean().notNull().default(false),

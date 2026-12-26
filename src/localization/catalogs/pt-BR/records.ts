@@ -593,6 +593,8 @@ export const activity: Messages["activity"] = (format) => ({
   ColleagueLeaving: ({ at, name }) => `Bloqueio da conta de administrador ${name} previsto para ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Bloqueio previsto da conta de administrador ${name} cancelado`,
   ColleagueReturned: ({ name }) => `Conta de administrador ${name} desbloqueada`,
+  AccessRequested: () => "Outras permissões pedidas",
+  AccessDeclined: ({ name }) => `Pedido de permissões da conta de administrador ${name} recusado`,
   LookedAsRole: ({ name }) => `Administração vista como a função ${name}`,
   PhonePinCompared: ({ isRight }) => (isRight ? "PIN de telefone correto" : "PIN de telefone incorreto"),
   PhoneCodeSent: () => "Código para uma ligação enviado",

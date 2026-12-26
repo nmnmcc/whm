@@ -38,6 +38,7 @@ import { Money } from "./Money.ts";
 import { FailureCause } from "./Payments.ts";
 import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
+import { Need } from "./Permission.ts";
 import { Rate } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
@@ -626,6 +627,10 @@ export const Activity = Schema.TaggedUnion({
   /** A colleague whose departure was planned stays after all. */
   ColleagueStays: { name: Text },
   ColleagueReturned: { name: Text },
+  /** An administrator asked for what their role does not let them do. */
+  AccessRequested: { needs: Schema.Array(Need) },
+  /** What a colleague asked for was declined. */
+  AccessDeclined: { name: Text },
   /** An administrator has begun to look at everything as a role does. */
   LookedAsRole: { name: Text },
   /** Something that waits for the staff was given to an administrator, or taken from one. */

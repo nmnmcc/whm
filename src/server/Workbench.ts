@@ -219,6 +219,17 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       said: sql`'wish', (select ${quoteMessages.wish} -> '_tag' from ${quoteMessages}
         where ${quoteMessages.quoteId} = ${quotes.id} order by ${quoteMessages.id} desc limit 1)`,
     },
+    Permission: {
+      id: admins.id,
+      from: sql`${admins}`,
+      where: isNotNull(admins.request),
+      about: nothing,
+      customerId: nothing,
+      text: folded(admins.name),
+      since: sql`(${admins.request} ->> 'askedAt')::timestamptz`,
+      said: sql`'asker', jsonb_build_object('id', ${admins.id}, 'name', ${admins.name}),
+        'needs', ${admins.request} -> 'needs'`,
+    },
     Todo: {
       id: todos.id,
       from: sql`${todos}`,
@@ -357,7 +368,7 @@ const entryOf = (besides: SQL) => sql`jsonb_build_object(
 const isRelated = Schema.is(Related);
 
 /** Something that waits although the record is gone that it is about, or is not for everybody who sees it. */
-const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout"]);
+const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout", "Permission"]);
 
 const rowsOf = Effect.fnUntraced(function* (wanted: Wanted, part: Pick<QueueFilter, "before" | "order"> = {}) {
   const { stream } = yield* Database;
@@ -498,7 +509,7 @@ export const matches = Effect.fn("Workbench.matches")(function* ({ kind, ...filt
   if (Array.isReadonlyArrayEmpty(kinds)) return [];
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* waiting({ ...filter, kinds })}
-      select id, about, coalesce(what ->> 'title', what ->> 'subject') as title from waiting
+      select id, about, coalesce(what ->> 'title', what ->> 'subject', what #>> '{asker,name}') as title from waiting
       order by id desc limit ${most}`),
   );
   return yield* Effect.orDie(decodeMatches(rows));
@@ -516,7 +527,9 @@ const standing = Effect.fnUntraced(function* ({ id, kind }: Entry) {
   const record = Array.head(Array.fromIterable(HashMap.values(yield* recordsOf([row]))));
   const subject = Waiting.guards.Failure(what)
     ? what.subject
-    : yield* Option.match(record, { onNone: () => Effect.succeed(""), onSome: nameOf });
+    : Waiting.guards.Permission(what)
+      ? what.asker.name
+      : yield* Option.match(record, { onNone: () => Effect.succeed(""), onSome: nameOf });
   return { assignee, work: { kind, about, subject } };
 });
 

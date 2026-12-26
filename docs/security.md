@@ -682,6 +682,14 @@ browser in which you do it.
 **Customers** decide the same [for the members of their account](#people-and-accounts). What belongs to other customers does not exist for a
 customer, and that is also what the API says.
 
+### Asking for a permission
+
+If your role does not include a page, for example one whose link a colleague has sent you, the page says which permission it needs,
+which role you have and who can grant it, and nothing else. **Request permission** adds that to
+[what waits](operating.md#what-waits) for everyone who may see administrators. The entry leads to your page in **Settings →
+Administrators**, where **Permission request** says what you ask for and since when. It is gone once your role has the
+permission. **Decline** leaves your role as it is, and you can ask again.
+
 ## Colleagues who leave
 
 **Settings → Administrators** leads to a page for each colleague, with their work, where they are signed in, their API keys and what

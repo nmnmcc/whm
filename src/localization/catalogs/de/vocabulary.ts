@@ -313,6 +313,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Dispute: "Streitfall",
     Payout: "Auszahlung zu überweisen",
     Quote: "Nachricht zu einem Angebot",
+    Permission: "Anfrage von Rechten",
     Todo: "Aufgabe",
     Failure: "Fehlgeschlagene Aufgabe",
   },

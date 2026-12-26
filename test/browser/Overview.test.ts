@@ -542,6 +542,49 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let a colleague ask for a page that is not for them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", "grace@example.com");
+      const theirs = yield* opened(context);
+      yield* asked(() => theirs.goto(at("/admin/disputes"), { waitUntil: "networkidle" }));
+      yield* asked(() => theirs.getByRole("heading", { level: 1, name: "No access" }).waitFor());
+      assert.deepStrictEqual(yield* asked(() => theirs.locator("main .crumbs li").allInnerTexts()), [
+        "Billing",
+        "Disputes",
+      ]);
+      yield* asked(() => theirs.locator("main .figures").getByText("Ada", { exact: false }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(theirs), []);
+      yield* asked(() => theirs.getByRole("button", { name: "Request permission" }).click());
+      yield* asked(() => theirs.getByText("Permission requested").waitFor());
+
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const request = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: "Permission request", exact: true }) })
+        .last();
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() =>
+        page
+          .locator("main .views")
+          .first()
+          .getByRole("link", { name: /^Permission requests/u })
+          .click(),
+      );
+      yield* asked(() => page.locator(".records tbody").getByRole("link", { name: "Grace Hopper" }).click());
+      yield* asked(() => request.getByText("Billing", { exact: false }).waitFor());
+      yield* asked(() => request.getByRole("button", { name: "Decline" }).click());
+      yield* asked(() => request.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+
+      yield* asked(() => theirs.reload({ waitUntil: "networkidle" }));
+      yield* asked(() => theirs.getByRole("button", { name: "Request permission" }).waitFor());
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("give a colleague what waits for their role, with nothing that is for others", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

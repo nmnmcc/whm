@@ -302,6 +302,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Dispute: "異議申し立て",
     Payout: "送金待ちの支払い",
     Quote: "見積書についてのメッセージ",
+    Permission: "権限の申請",
     Todo: "タスク",
     Failure: "失敗した処理",
   },

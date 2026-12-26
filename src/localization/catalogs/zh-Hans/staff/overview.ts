@@ -13,6 +13,7 @@ export const overview: StaffTexts["overview"] = {
     customers: (count) => `${count.text} 位客户`,
     byCustomer: "按客户查看逾期账单",
     byOrder: "逐个检查订单",
+    permissions: "权限申请",
     assign: "指派",
     plan: "更改期限",
     planHint: "不填：各项自身的期限",

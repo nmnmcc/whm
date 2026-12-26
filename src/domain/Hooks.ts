@@ -385,6 +385,8 @@ export const needsOfEvent = {
   ColleagueLeaving: "admins",
   ColleagueStays: "admins",
   ColleagueReturned: "admins",
+  AccessRequested: "admins",
+  AccessDeclined: "admins",
   LookedAsRole: "admins",
   SecretReplaced: "settings",
   SigningKeyReplaced: "settings",

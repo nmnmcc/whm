@@ -199,11 +199,11 @@ export const openOf = (request: KeptRequest | null, now: DateTime.Utc): OpenRequ
 };
 
 /**
- * The request that somebody answers. Whoever allows or declines says which one they have seen, as the member may have
- * asked for something else since.
+ * The request that somebody answers. Whoever allows or declines says which one they have seen, as whoever made it may
+ * have asked for something else since.
  */
 export const AnsweredRequest = Schema.Struct({
-  /** When the member asked, as the request itself tells it. */
+  /** When it was made, as the request itself tells it. */
   askedAt: Schema.DateTimeUtc,
 });
 export type AnsweredRequest = typeof AnsweredRequest.Type;

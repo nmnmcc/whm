@@ -63,7 +63,11 @@ export const frame: StaffTexts["frame"] = {
   },
   forbidden: {
     needed: "必要な権限",
+    role: "役割",
+    granters: "付与できる管理者",
     address: "アドレス",
+    ask: "権限を申請",
+    asked: "権限を申請済み",
   },
   waiting: (count) => `未対応：${count} 件`,
   closed: "顧客向けページは閉鎖中",

@@ -1060,6 +1060,10 @@ export const setup: StaffTexts["setup"] = {
     usualAddress: "邮件账户的地址",
   },
   admins: {
+    asked: "权限申请",
+    asks: "申请内容",
+    askedAt: "申请时间",
+    decline: "拒绝",
     add: "新建管理员",
     edit: "编辑管理员",
     email: "电子邮箱",

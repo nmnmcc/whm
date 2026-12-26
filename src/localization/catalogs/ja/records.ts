@@ -533,6 +533,8 @@ export const activity: Messages["activity"] = (format) => ({
   ColleagueLeaving: ({ at, name }) => `管理者 ${name} を ${format.instant(at)} にログイン不可にする予定を設定`,
   ColleagueStays: ({ name }) => `管理者 ${name} をログイン不可にする予定を取り消し`,
   ColleagueReturned: ({ name }) => `管理者 ${name} のログインを再開`,
+  AccessRequested: () => "権限の追加を申請",
+  AccessDeclined: ({ name }) => `管理者 ${name} の権限の申請を却下`,
   LookedAsRole: ({ name }) => `役割 ${name} として管理画面を表示`,
   PhonePinCompared: ({ isRight }) => (isRight ? "電話用 PIN が一致" : "電話用 PIN が不一致"),
   PhoneCodeSent: () => "お電話用のコードを送信",

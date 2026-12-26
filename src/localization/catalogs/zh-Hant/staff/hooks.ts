@@ -397,6 +397,8 @@ export const hooks: StaffTexts["hooks"] = {
     ColleagueLeaving: "已計劃停用管理員",
     ColleagueStays: "已取消停用管理員的計劃",
     ColleagueReturned: "管理員已啟用",
+    AccessRequested: "管理員已申請權限",
+    AccessDeclined: "已拒絕管理員的權限申請",
     LookedAsRole: "以角色檢視後台",
     EntryLinksAllowed: "已允許或禁止進入帳戶的連結",
     MailsSwitched: "已停止或恢復寄送郵件",
