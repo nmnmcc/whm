@@ -11,6 +11,12 @@ import { Installation, path } from "./installation.ts";
 import { asked, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
 import { at, affiliateOf, checkOut, fillCart, looks, send, services } from "./walk.ts";
 
+/** What a domain says and has to say that somebody has elsewhere. The installation has none, so it is played. */
+const elsewhere = [
+  { type: "NS", now: ["ns1.other.example", "ns2.other.example"], target: ["ns1.example.net", "ns2.example.net"] },
+  { type: "A", now: null, target: ["203.0.113.10"] },
+];
+
 /** What a registry says of a name that another registrar has. */
 const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
   _tag: "Registered",
@@ -162,6 +168,16 @@ layer(services, {
       yield* asked(() => page.getByText("flow.example").first().waitFor());
       // To pay by transfer was chosen, so the order says where the money goes, until something else is chosen.
       yield* asked(() => page.locator("main .payee").waitFor());
+      const order = page.url();
+      // So does the page of the website, beside what its domain needs where it is. The name servers have to be played.
+      yield* asked(() =>
+        page.route("**/api/store/products/*/directions*", (route) => route.fulfill({ json: elsewhere })),
+      );
+      yield* asked(() => page.goto(at("/sites/flow.example")));
+      yield* asked(() => page.locator("main .payee").waitFor());
+      yield* asked(() => page.getByRole("row", { name: /Domain auf 203\.0\.113\.10 .*Woandershin/u }).waitFor());
+      yield* looks(page, listenTo(page));
+      yield* asked(() => page.goto(order));
       yield* asked(() => page.getByRole("button", { name: "Zahlungsart ändern" }).click());
       yield* asked(() => page.getByRole("button", { name: /bezahlen$/u }).waitFor());
       yield* asked(() => page.locator("main .payee").waitFor({ state: "detached" }));
@@ -387,12 +403,9 @@ layer(services, {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
       const problems = listenTo(page);
-      // The installation has no domain that anybody has somewhere else, so what it has now is put into the answer.
-      const answer = [
-        { type: "NS", now: ["ns1.other.example", "ns2.other.example"], target: ["ns1.example.net", "ns2.example.net"] },
-        { type: "A", now: null, target: ["203.0.113.10"] },
-      ];
-      yield* asked(() => page.route("**/api/store/products/*/directions*", (route) => route.fulfill({ json: answer })));
+      yield* asked(() =>
+        page.route("**/api/store/products/*/directions*", (route) => route.fulfill({ json: elsewhere })),
+      );
       yield* asked(() => page.goto(at("/store/web-hosting/starter?domain=own")));
       yield* asked(() => page.locator('main form [name="domain.name"]').fill("flow.example"));
       const rows = page.locator("main form table", { hasText: "Target" }).locator("tbody tr");
