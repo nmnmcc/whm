@@ -34,6 +34,7 @@ import { Visit } from "../../Visit.ts";
 import { Block, countOn, DayPart, toldOn } from "./CalendarEntries.ts";
 import { CalendarWeek } from "./CalendarWeek.ts";
 import { EventForm } from "./EventForm.ts";
+import { Subscription } from "./Subscription.ts";
 
 class ListDays extends UiHttpApi.QueryService<ListDays>()("staff/ListDays", {
   ...queries,
@@ -156,6 +157,14 @@ export const Calendar = Html.component({
             ...Array.map(Array.take(told, room), (one) =>
               Block(h, reads, one, { hasTime: one.kind === "event" }).key(`${one.kind} ${one.key}`),
             ),
+            h.span
+              .class("calendar-marks")
+              .attr("aria-hidden", "true")
+              .children(
+                ...Array.map(Array.take(told, room), (one) =>
+                  h.span.key(`${one.kind} ${one.key}`).class("calendar-mark").attr("data-kind", one.kind),
+                ),
+              ),
             rest > 0 &&
               h.a
                 .class("calendar-more")
@@ -253,7 +262,11 @@ export const Calendar = Html.component({
             ),
             view === "week"
               ? CalendarWeek(h, { props: { route, from, kinds, all } })
-              : Beside(h, [DayPart(h, reads, all, day, formOf), choice], h.div.class("calendar").children(month())),
+              : Beside(
+                  h,
+                  [DayPart(h, reads, all, day, formOf), choice, Subscription(h, { props: {} })],
+                  h.div.class("calendar").children(month()),
+                ),
           ),
       });
     },

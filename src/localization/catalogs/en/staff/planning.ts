@@ -5,6 +5,14 @@ const plural = pluralOf("en");
 /** What the staff plan and note down among themselves. */
 export const planning = {
   calendar: {
+    /** The address for other calendar programs. */
+    subscription: "Subscribe",
+    address: "iCal address",
+    showAddress: "Show",
+    addressHint: "Readable without signing in",
+    endAddress: "Revoke address",
+    endQuestion: "Revoke the iCal address",
+    endConsequence: "Calendar programs that use it get no more events",
     edit: "Edit event",
     views: {
       month: "Month",

@@ -3,6 +3,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
+    subscription: "購読",
+    address: "iCal アドレス",
+    showAddress: "表示",
+    addressHint: "ログインなしで閲覧可能",
+    endAddress: "アドレスを無効にする",
+    endQuestion: "iCal アドレスを無効にする",
+    endConsequence: "このアドレスを使うカレンダーソフトには予定が届かなくなります",
     edit: "予定を編集",
     views: {
       month: "月",

@@ -262,3 +262,11 @@ export const DayEntries = Schema.Struct({
   entries: Schema.Array(CalendarEntry),
 });
 export type DayEntries = typeof DayEntries.Type;
+
+/** Whether the administrator has made an address at which calendar programs get their calendar. */
+export const CalendarSharing = Schema.Struct({ isShared: Schema.Boolean });
+export type CalendarSharing = typeof CalendarSharing.Type;
+
+/** Such an address. Whoever has it reads the calendar of the administrator without signing in. */
+export const CalendarAddress = Schema.Struct({ href: Schema.Redacted(Schema.String) });
+export type CalendarAddress = typeof CalendarAddress.Type;

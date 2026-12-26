@@ -3,6 +3,13 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
+    subscription: "訂閱",
+    address: "iCal 網址",
+    showAddress: "顯示",
+    addressHint: "無需登入即可讀取",
+    endAddress: "撤銷網址",
+    endQuestion: "撤銷 iCal 網址",
+    endConsequence: "使用此網址的行事曆程式不再收到行程",
     edit: "編輯行程",
     views: {
       month: "月",

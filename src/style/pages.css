@@ -345,6 +345,9 @@
     margin-block-start: 0.25rem;
   }
 }
+.calendar-marks {
+  display: none;
+}
 .calendar-beyond {
   background: var(--next);
 }
@@ -544,24 +547,23 @@
     & td {
       block-size: 2.625rem;
       padding: 0.25rem;
-      font-size: 0;
     }
     & .calendar-day {
       display: block;
       inline-size: max-content;
       font: 700 var(--size-14) var(--face);
     }
-    & .calendar-entry {
-      display: inline-block;
+    & :is(.calendar-entry, .calendar-more) {
+      display: none;
+    }
+    & .calendar-marks {
+      display: flex;
+      gap: 0.25rem;
+      padding: 0.25rem 0.125rem;
+    }
+    & .calendar-mark {
       inline-size: 0.375rem;
       block-size: 0.375rem;
-      margin: 0.125rem;
-      padding: 0;
-      background: var(--hue);
-      pointer-events: none;
-    }
-    & .calendar-more {
-      display: none;
     }
   }
 }

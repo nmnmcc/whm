@@ -371,6 +371,8 @@ export const needsOfEvent = {
   ExchangeRatesTaken: "settings",
   ApplicationSecretRenewed: "settings",
   ApiKeyReplaced: "admins",
+  CalendarShared: "admins",
+  CalendarUnshared: "admins",
   ColleagueLeft: "admins",
   ColleagueLeaving: "admins",
   ColleagueStays: "admins",

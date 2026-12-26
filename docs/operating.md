@@ -351,6 +351,10 @@ An event at a server can be **published under "Network status"**, if you may cha
 read of it, get a mail if you say so, and it is changed on its page under **Operations → Network issues**. In the calendar it stays where it
 was.
 
+Other calendar programs, on a phone say, get the calendar at your **iCal address**, which **Show** makes under **Subscribe**
+beside the month. It has the events, the planned work and what waits for you by a day, from a month ago to a year ahead. Whoever has the
+address reads that without signing in, so give it to nobody. **Revoke address** ends it, and the next one is another.
+
 ### Notes
 
 **New note** in **Workbench → Notes** takes a title and a text in Markdown, with lists and tables. Under **Readable by** you

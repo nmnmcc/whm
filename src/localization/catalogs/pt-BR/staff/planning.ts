@@ -5,6 +5,13 @@ const plural = pluralOf("pt-BR");
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
+    subscription: "Assinar",
+    address: "Endereço iCal",
+    showAddress: "Mostrar",
+    addressHint: "Legível sem login",
+    endAddress: "Revogar endereço",
+    endQuestion: "Revogar o endereço iCal",
+    endConsequence: "Os programas de calendário que o usam deixam de receber eventos",
     edit: "Editar evento",
     views: {
       month: "Mês",

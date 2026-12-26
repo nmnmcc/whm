@@ -18,6 +18,7 @@ export type Purpose =
   | "application"
   | "authCode"
   | "backup"
+  | "calendar"
   | "call"
   | "captcha"
   | "consent"

@@ -520,6 +520,8 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `API キー ${name} を交換、これまでのキーは ${format.day(until)}まで有効`,
   SecretReplaced: ({ name, secret }) => `${name} の「${secret}」を変更`,
   SigningKeyReplaced: () => "アプリケーション向けの署名鍵を交換",
+  CalendarShared: () => "カレンダーの iCal アドレスを作成",
+  CalendarUnshared: () => "カレンダーの iCal アドレスを無効化",
   ColleagueLeft: ({ name }) => `管理者 ${name} をログイン不可に変更`,
   ColleagueLeaving: ({ at, name }) => `管理者 ${name} を ${format.instant(at)} にログイン不可にする予定を設定`,
   ColleagueStays: ({ name }) => `管理者 ${name} をログイン不可にする予定を取り消し`,

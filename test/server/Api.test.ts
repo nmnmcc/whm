@@ -233,6 +233,7 @@ describe("The contract", () => {
       "elsewhere.newcomer",
       "elsewhere.register",
       "elsewhere.order",
+      "calendarPrograms.calendar",
     ]);
   });
 

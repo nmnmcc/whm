@@ -582,6 +582,8 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `API-Schlüssel ${name} ersetzt; der bisherige gilt bis ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `„${secret}“ von ${name} ersetzt`,
   SigningKeyReplaced: () => "Signaturschlüssel für Anwendungen ersetzt",
+  CalendarShared: () => "iCal-Adresse für den Kalender angelegt",
+  CalendarUnshared: () => "iCal-Adresse des Kalenders widerrufen",
   ColleagueLeft: ({ name }) => `Administrationskonto ${name} gesperrt`,
   ColleagueLeaving: ({ at, name }) => `Sperrung des Administrationskontos ${name} für ${format.instant(at)} geplant`,
   ColleagueStays: ({ name }) => `Geplante Sperrung des Administrationskontos ${name} aufgehoben`,

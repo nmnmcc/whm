@@ -10,11 +10,13 @@ import * as Calendar from "../Calendar.ts";
 import * as Colleagues from "../Colleagues.ts";
 import * as Notes from "../Notes.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as OwnCalendar from "../OwnCalendar.ts";
 import * as SavedViews from "../SavedViews.ts";
 import * as Several from "../Several.ts";
 import * as Todos from "../Todos.ts";
 import * as Workbench from "../Workbench.ts";
 import { permitted } from "./Access.ts";
+import { address } from "./Whence.ts";
 
 /** Makes sure that somebody may give away what they name, before any of it is. */
 const mayHand = ({ entries }: Pick<Assigning, "entries">) =>
@@ -79,5 +81,11 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
     pinNote: ({ params, payload }) => operation(Notes.pin(params.id, payload.pinned)),
     tickBox: ({ params, payload }) => operation(Notes.tick(params.id, payload)),
     removeNotes: ({ payload: { notes } }) => Several.each(notes, (id) => operation(Notes.remove(id))),
+  }),
+);
+
+export const CalendarProgramsLive = HttpApiBuilder.group(Api, "calendarPrograms", (handlers) =>
+  handlers.handleAll({
+    calendar: ({ params }) => Effect.flatMap(address, (ip) => inquiry(OwnCalendar.written(params.token, ip))),
   }),
 );

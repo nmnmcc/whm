@@ -580,6 +580,8 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `Chave de API ${name} substituída; a anterior vale até ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `“${secret}” de ${name} substituído`,
   SigningKeyReplaced: () => "Chave de assinatura para aplicativos substituída",
+  CalendarShared: () => "Endereço iCal do calendário criado",
+  CalendarUnshared: () => "Endereço iCal do calendário revogado",
   ColleagueLeft: ({ name }) => `Conta de administrador ${name} bloqueada`,
   ColleagueLeaving: ({ at, name }) => `Bloqueio da conta de administrador ${name} previsto para ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Bloqueio previsto da conta de administrador ${name} cancelado`,

@@ -511,6 +511,8 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `更换 API 密钥 ${name}，旧密钥有效期至 ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `更换 ${name} 的“${secret}”`,
   SigningKeyReplaced: () => "更换应用签名密钥",
+  CalendarShared: () => "创建日历的 iCal 地址",
+  CalendarUnshared: () => "撤销日历的 iCal 地址",
   ColleagueLeft: ({ name }) => `禁用管理员 ${name}`,
   ColleagueLeaving: ({ at, name }) => `计划于 ${format.instant(at)}禁用管理员 ${name}`,
   ColleagueStays: ({ name }) => `取消禁用管理员 ${name}的计划`,

@@ -9,6 +9,7 @@ import { withFiles } from "../Attachments.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Departures from "../Departures.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as OwnCalendar from "../OwnCalendar.ts";
 import * as Portraits from "../Portraits.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Staff from "../Staff.ts";
@@ -42,6 +43,9 @@ export const StaffSelfLive = HttpApiBuilder.group(Api, "staffSelf", (handlers) =
 export const StaffSignInLive = HttpApiBuilder.group(Api, "staffSignIn", (handlers) =>
   handlers.handleAll({
     ...signIn,
+    calendarSharing: () => inquiry(OwnCalendar.isShared),
+    shareCalendar: () => operation(OwnCalendar.share),
+    unshareCalendar: () => operation(OwnCalendar.unshare),
     keys: () => own((id) => inquiry(Staff.keyList(id))),
     addKey: ({ payload }) => own((id) => operation(Staff.addKey(id, payload))),
     replaceKey: ({ params, payload }) => own((id) => operation(Staff.replaceKey(id, params.id, payload))),

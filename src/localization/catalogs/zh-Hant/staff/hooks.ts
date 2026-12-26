@@ -369,6 +369,8 @@ export const hooks: StaffTexts["hooks"] = {
     ApiKeyReplaced: "API 金鑰已更換",
     SecretReplaced: "已更換連接的密鑰",
     SigningKeyReplaced: "已更換為應用程式簽章的密鑰",
+    CalendarShared: "已建立 iCal 網址",
+    CalendarUnshared: "已撤銷 iCal 網址",
     ColleagueLeft: "管理員已停用",
     ColleagueLeaving: "已計劃停用管理員",
     ColleagueStays: "已取消停用管理員的計劃",

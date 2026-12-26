@@ -1,6 +1,6 @@
-/** The calendar: how staff write an event down, move it with the mouse, take that back, and publish it. */
+/** The calendar: how staff write an event down, move it with the mouse, take that back, publish it, and subscribe. */
 import { assert, layer } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Schema, String } from "effect";
 
 import { asked, cutOff, listenTo, narrow, opened, settled, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
@@ -94,6 +94,44 @@ layer(services, {
       );
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Swap the disks" }).waitFor());
       yield* asked(() => page.getByText("The mail may be slow for some minutes.").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }),
+  );
+
+  it.effect("is read by other programs at an address, until that is revoked", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/calendar"), { waitUntil: "networkidle" }));
+      const revoke = page.getByRole("button", { name: "Revoke address" });
+      assert.strictEqual(yield* asked(() => revoke.count()), 0);
+      const [answer] = yield* Effect.all(
+        [
+          asked(() =>
+            page.waitForResponse((one) => String.endsWith("/calendar-address")(one.url()) && one.status() === 200),
+          ),
+          asked(() => page.getByRole("button", { name: "Show" }).click()),
+        ],
+        { concurrency: "unbounded" },
+      );
+      const { href } = yield* Schema.decodeUnknownEffect(Schema.Struct({ href: Schema.String }))(
+        yield* asked(() => answer.json()),
+      );
+      const statusOf = Effect.map(
+        asked(() => page.request.get(href)),
+        (calendar) => calendar.status(),
+      );
+      assert.strictEqual(yield* statusOf, 200);
+      yield* asked(() => page.getByText(href, { exact: true }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Copy" }).waitFor());
+      yield* asked(() => page.getByText("Readable without signing in").waitFor());
+
+      yield* asked(() => revoke.click());
+      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Revoke address" }).click());
+      yield* asked(() => revoke.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => page.getByText(href, { exact: true }).count()), 0);
+      yield* asked(() => page.getByRole("button", { name: "Show" }).waitFor());
+      assert.strictEqual(yield* statusOf, 404);
       assert.deepStrictEqual(problems, []);
     }),
   );

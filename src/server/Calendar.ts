@@ -35,7 +35,9 @@ import * as Workbench from "./Workbench.ts";
 
 const { calendarEvents, domains, services } = tables;
 
-interface Window extends Pick<CalendarWindow, "from" | "to"> {
+type Span = Pick<CalendarWindow, "from" | "to">;
+
+interface Window extends Span {
   readonly each: number;
 }
 
@@ -48,7 +50,7 @@ type Placed = Extract<CalendarEntry, { readonly _tag: "Event" | "Work" }>;
 const byTime = Order.mapInput(Order.String, ({ startsAt }: Placed) => startsAt ?? "");
 
 /** The events of each day, and the planned work. What comes again is written down once, and found for each day anew. */
-const events = Effect.fnUntraced(function* ({ from, to }: Window) {
+const events = Effect.fnUntraced(function* ({ from, to }: Span) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const own = yield* read.query.calendarEvents.findMany({
@@ -83,6 +85,15 @@ const events = Effect.fnUntraced(function* ({ from, to }: Window) {
     },
   );
 });
+
+/** All events of some days and the planned work, each time that they take place once. */
+export const occurrences = (days: Span) =>
+  Effect.map(events(days), (found) =>
+    Array.dedupeWith(
+      Array.flatMap(found, ({ entries }) => entries),
+      (one: Placed, other: Placed) => one.id === other.id && one.startsOn === other.startsOn,
+    ),
+  );
 
 const midnight = ClockTime.make("00:00");
 

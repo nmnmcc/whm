@@ -374,6 +374,8 @@ export const hooks: StaffTexts["hooks"] = {
     ApiKeyReplaced: "Chave de API substituída",
     SecretReplaced: "Segredo de uma conexão substituído",
     SigningKeyReplaced: "Chave que assina para os aplicativos substituída",
+    CalendarShared: "Endereço iCal criado",
+    CalendarUnshared: "Endereço iCal revogado",
     ColleagueLeft: "Conta de administrador bloqueada",
     ColleagueLeaving: "Bloqueio de conta de administrador previsto",
     ColleagueStays: "Bloqueio previsto de conta de administrador cancelado",

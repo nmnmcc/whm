@@ -498,6 +498,8 @@ export const activity: Messages["activity"] = (format) => ({
   ApiKeyReplaced: ({ name, until }) => `Replaced API key ${name}; the one before works until ${format.day(until)}`,
   SecretReplaced: ({ name, secret }) => `Replaced “${secret}” of ${name}`,
   SigningKeyReplaced: () => "Replaced the signing key for applications",
+  CalendarShared: () => "Made an iCal address for the calendar",
+  CalendarUnshared: () => "Revoked the iCal address of the calendar",
   ColleagueLeft: ({ name }) => `Locked the account of ${name}`,
   ColleagueLeaving: ({ at, name }) => `Planned to lock the account of ${name} on ${format.instant(at)}`,
   ColleagueStays: ({ name }) => `Called off locking the account of ${name}`,

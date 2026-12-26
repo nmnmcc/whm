@@ -369,6 +369,8 @@ export const hooks: StaffTexts["hooks"] = {
     ApiKeyReplaced: "API キーを交換",
     SecretReplaced: "接続のシークレットの変更",
     SigningKeyReplaced: "アプリケーション向けの署名鍵の交換",
+    CalendarShared: "iCal アドレスを作成",
+    CalendarUnshared: "iCal アドレスを無効化",
     ColleagueLeft: "管理者をログイン不可に変更",
     ColleagueLeaving: "管理者をログイン不可にする予定の設定",
     ColleagueStays: "管理者をログイン不可にする予定の取り消し",

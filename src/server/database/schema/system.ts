@@ -233,6 +233,8 @@ export const admins = snakeCase.table(
     signature: text().notNull().default(""),
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
     queueLook: text().$type<QueueLook>().notNull().default("list"),
+    /** Which address calendar programs have for the calendar of the administrator, if there is one. */
+    calendarId: uuid(),
     disabled: boolean().notNull().default(false),
     /** When they are to be shut out, and what becomes then of what they had, by the word of a colleague. */
     leavesAt: instant(),

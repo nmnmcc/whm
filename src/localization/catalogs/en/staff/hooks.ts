@@ -372,6 +372,8 @@ export const hooks = {
     ApiKeyReplaced: "API key replaced",
     SecretReplaced: "Secret of a connection replaced",
     SigningKeyReplaced: "Key that signs for applications replaced",
+    CalendarShared: "iCal address made",
+    CalendarUnshared: "iCal address revoked",
     ColleagueLeft: "Account of a colleague locked",
     ColleagueLeaving: "Locking of a colleague’s account planned",
     ColleagueStays: "Locking of a colleague’s account called off",

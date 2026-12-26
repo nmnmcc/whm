@@ -51,6 +51,7 @@ import {
   QueueRefusals,
 } from "../Workbench.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { Calendar } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const todo = { id: TodoId };
@@ -257,3 +258,13 @@ export class PlanningApi extends HttpApiGroup.make("planning")
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
   .prefix("/staff") {}
+
+/** The calendar of an administrator for calendar programs, which are signed in nowhere. */
+export class CalendarProgramsApi extends HttpApiGroup.make("calendarPrograms").add(
+  /** The calendar as iCalendar, with the last month and the next year. */
+  HttpApiEndpoint.get("calendar", "/calendars/staff/:token", {
+    params: { token: Schema.Redacted(Schema.String) },
+    success: Calendar,
+    error,
+  }),
+) {}

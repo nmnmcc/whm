@@ -30,3 +30,6 @@ export const OnlyFiles = Schema.Struct({ files: Multipart.FilesSchema }).pipe(Ht
 
 /** A file that a browser saves and does not show. */
 export const Download = HttpApiSchema.StreamUint8Array({ contentType: "application/octet-stream" });
+
+/** A calendar, as calendar programs read it. */
+export const Calendar = Schema.String.pipe(HttpApiSchema.asText({ contentType: "text/calendar; charset=utf-8" }));

@@ -589,6 +589,9 @@ export const Activity = Schema.TaggedUnion({
   ApiKeyReplaced: { name: Text, until: CalendarDate },
   /** Staff put a new key into the place of all with which wsctl signs for other programs. */
   SigningKeyReplaced: {},
+  /** An administrator has made an address at which calendar programs read their calendar, or ended it. */
+  CalendarShared: {},
+  CalendarUnshared: {},
   PhonePinMade: {},
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },
