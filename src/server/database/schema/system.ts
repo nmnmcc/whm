@@ -406,6 +406,22 @@ export const siteClosings = snakeCase.table(
 );
 
 /**
+ * How often the pages of an own website asked the store on a day. This is written every few seconds, so no answer that is
+ * kept shows it.
+ */
+export const websiteDays = snakeCase.table(
+  "website_days",
+  {
+    /** Its origin, such as `https://example.com`. */
+    website: text().notNull(),
+    day: day().notNull(),
+    hits: integer().notNull(),
+    lastAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.website, t.day] })],
+);
+
+/**
  * How often a block turned somebody away on a day. This is written every few seconds while programs try, so it stands
  * apart from the blocks, on which every answer depends.
  */

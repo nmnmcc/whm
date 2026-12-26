@@ -1,7 +1,7 @@
 /** The business rules of the operator, one section at a time. */
 import { Array, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, type View } from "effect/ui";
+import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { blankAddress, OptionalCountryField } from "#components/Address";
@@ -24,10 +24,11 @@ import { DocumentTrial, type PreviewPage } from "#domain/Preview";
 import { noNumber } from "#domain/Problem";
 import { AccountNames, isGuarded, RulesPage } from "#domain/Settings";
 import { ShareNetwork } from "#domain/Sharing";
-import { LockableField, OutdatedText, ProfileField, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
+import { OutdatedText, ProjectPart, RegistrationMode } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
+import { queries } from "../../Client.ts";
 import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -40,10 +41,12 @@ import { Letterhead } from "./Consequences.ts";
 import { documentFields } from "./DocumentFields.ts";
 import { DocumentPreview } from "./DocumentPreview.ts";
 import { EinvoiceFormats } from "./EinvoiceFormats.ts";
+import { ListFields } from "./FieldForm.ts";
 import { chosenIn, lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
 import { GetSettings, GetSettingsDraft } from "./Parts.ts";
+import { RetentionFigures, RetentionTable } from "./RetentionTable.ts";
 import {
   filled,
   identityFields,
@@ -55,8 +58,15 @@ import {
   type Values,
 } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
+import { SignUpTable } from "./SignUpTable.ts";
 import { SitePreview } from "./SitePreview.ts";
 import { webFields } from "./WebFields.ts";
+
+class GetRetention extends UiHttpApi.QueryService<GetRetention>()("staff/GetRetention", {
+  ...queries,
+  group: "setup",
+  endpoint: "retention",
+}) {}
 
 type Accounts = NonNullable<Values["bookAccounts"]>;
 
@@ -102,6 +112,7 @@ const written: ReadonlyArray<RulesPage> = ["company", "look", "web", "documents"
 /** What is shown of the pages for customers beside the rules about them. */
 const shownBeside: { readonly [Page in RulesPage]?: Array.NonEmptyReadonlyArray<PreviewPage> } = {
   look: ["home", "store", "signIn", "mail"],
+  accounts: ["signUp"],
 };
 
 /** How documents look by what a form says, if it can be read. */
@@ -127,6 +138,11 @@ export const Settings = Html.component({
   queries: {
     settings: { query: GetSettings, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
+    custom: {
+      query: ListFields,
+      args: ({ props }) => (props.section === "accounts" ? { query: {} } : undefined),
+    },
+    retention: { query: GetRetention, args: ({ props }) => (props.section === "retention" ? {} : undefined) },
     departments: { query: ListDepartments, args: () => ({}) },
   },
 })
@@ -141,6 +157,11 @@ export const Settings = Html.component({
       const { section } = h.props;
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
+      const kept = AsyncResult.value(h.queries.retention);
+      const custom = Array.filter(
+        Option.getOrElse(AsyncResult.value(h.queries.custom), () => []),
+        ({ enabled, owner }) => enabled && owner._tag === "Customers",
+      );
       const departmentChoices = Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) }));
       const changes = Option.match(AsyncResult.value(h.queries.draft), {
         onNone: () => [],
@@ -183,11 +204,6 @@ export const Settings = Html.component({
           name:
             | "cancelOrdersAfter"
             | "closeTicketsAfter"
-            | "deleteActivitiesAfter"
-            | "deleteAttachmentsAfter"
-            | "deleteMailsAfter"
-            | "deleteTicketsAfter"
-            | "eraseAccountsAfter"
             | "postponeDays"
             | "remindLastDay"
             | "remindQuotes"
@@ -479,28 +495,28 @@ export const Settings = Html.component({
                 options: Array.map(RegistrationMode.literals, (value) => ({ value, label: setup.registration[value] })),
               }),
               fields.checkbox(cell("verifyEmail"), said("verifyEmail")),
-              fields.checks(cell("requiredFields"), {
-                ...said("requiredFields"),
-                options: Array.map(ProfileField.literals, (value) => ({
-                  value,
-                  label: vocabulary.profileField[value],
-                })),
-              }),
+              fields.optionalInteger(cell("restAfter"), { ...said("restAfter"), none: setup.never }),
+              fields.checkbox(cell("chooseMails"), said("chooseMails")),
+            ),
+            h.section
+              .class("card stack")
+              .key("details")
+              .children(
+                h.div
+                  .class("row-apart")
+                  .children(
+                    h.h2(setup.signUp.title),
+                    h.a
+                      .attr("href", StaffRoute.CustomFields.href({ search: { of: "Customers", edit: "new" } }))
+                      .children(setup.signUp.add),
+                  ),
+                SignUpTable(h, words, texts, fields, custom),
+              ),
+            group(
+              "news",
               fields.checkbox(cell("askForConsent"), said("askForConsent")),
               fields.translated(cell("consentText"), said("consentText")),
             ),
-            group(
-              "profile",
-              fields.checks(cell("lockedFields"), {
-                ...said("lockedFields"),
-                options: Array.map(LockableField.literals, (value) => ({
-                  value,
-                  label: vocabulary.profileField[value],
-                })),
-              }),
-              fields.checkbox(cell("chooseMails"), said("chooseMails")),
-            ),
-            group("inactive", fields.optionalInteger(cell("restAfter"), { ...said("restAfter"), none: setup.never })),
           ],
           affiliates: () => [
             fields.checkbox(cell("affiliates"), said("affiliates")),
@@ -625,11 +641,6 @@ export const Settings = Html.component({
             ),
 
             group(
-              "logs",
-              counted(cell("keepModuleLogs"), "days", said("keepModuleLogs")),
-              counted(cell("keepIncomingMails"), "days", said("keepIncomingMails")),
-            ),
-            group(
               "outside",
               fields.checkbox(cell("watchServers"), said("watchServers")),
               fields.checkbox(cell("lookAtDomains"), said("lookAtDomains")),
@@ -637,15 +648,18 @@ export const Settings = Html.component({
             ),
           ],
           retention: () => [
-            group(
-              "deleting",
-              possibly("deleteActivitiesAfter", 365, "days"),
-              possibly("deleteMailsAfter", 365, "days"),
-              possibly("deleteAttachmentsAfter", 365, "days"),
-              possibly("deleteTicketsAfter", 365, "days"),
-              possibly("eraseAccountsAfter", 120, "months", "afterPaid"),
-              fields.checkbox(cell("eraseLoneUsers"), said("eraseLoneUsers")),
-            ),
+            Option.match(kept, {
+              onNone: () => null,
+              onSome: (retention) =>
+                h.section
+                  .class("card stack")
+                  .key("kept")
+                  .children(
+                    h.p.class("small faint").children(setup.retention.hint),
+                    RetentionTable(h, words, texts, fields, retention),
+                  ),
+            }),
+            group("deleting", fields.checkbox(cell("eraseLoneUsers"), said("eraseLoneUsers"))),
           ],
           books: () => {
             const ownBooks = own.books;
@@ -747,6 +761,10 @@ export const Settings = Html.component({
               return h.div.class("stack stack-l").children(
                 section === "mails" && MailSending(h, {}),
                 section === "einvoicing" && EinvoiceFormats(h, {}),
+                Option.match(kept, {
+                  onNone: () => null,
+                  onSome: (retention) => RetentionFigures(h, words, texts, retention),
+                }),
                 // The first one is the default one, in which the operator thinks.
                 Option.match(Array.head(visit.site.currencies), {
                   onNone: () => null,
@@ -776,8 +794,8 @@ export const Settings = Html.component({
                               ),
                           h.div
                             .class(
-                              aside === null ? "" : isWritten ? "beside" : "stack",
-                              (pages !== undefined || section === "documents") && "preview-beside",
+                              aside === null ? "" : isWritten || section === "accounts" ? "beside" : "stack",
+                              (section === "look" || section === "documents") && "preview-beside",
                             )
                             .children(
                               section === "look"
@@ -801,6 +819,8 @@ export const Settings = Html.component({
     Component.provide([
       GetSettings.layer,
       GetSettingsDraft.layer,
+      GetRetention.layer,
+      ListFields.layer,
       DraftSettings.layer,
       DraftSafeguards.layer,
       ListDepartments.layer,

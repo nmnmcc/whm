@@ -12,6 +12,7 @@ import { addressIn } from "#domain/Site";
 
 import { office } from "../Operation.ts";
 import { Site } from "../Site.ts";
+import { Tallies } from "../Tallies.ts";
 
 /** The answers of the store that are the same for everyone, and only read. */
 const isStore = (url: string): boolean => /\/api\/store(\/|\?|$)/.test(url) && !String.includes("/quotes")(url);
@@ -25,15 +26,17 @@ export const shared = HttpRouter.middleware(
       const origin = headers["origin"];
       if (origin === undefined || method !== "GET" || !isStore(url)) return response;
       const { settings } = yield* office;
-      return Array.some(settings.websites, (website) => website.origin === origin)
-        ? HttpServerResponse.setHeaders(response, { "access-control-allow-origin": origin, vary: "origin" })
-        : response;
+      if (!Array.some(settings.websites, (website) => website.origin === origin)) return response;
+      yield* Tallies.use(({ ask }) => ask(origin));
+      return HttpServerResponse.setHeaders(response, { "access-control-allow-origin": origin, vary: "origin" });
     }),
   { global: true },
 );
 
 const Wanted = Schema.Struct({ store: Schema.String, languages: Schema.Array(Language), language: Language });
 const encode = Schema.encodeEffect(Schema.fromJsonString(Wanted));
+
+const scriptPath = "/embed.js";
 
 /** Fills elements of a page with text, never with markup, in the language of the page as far as wsctl has it. */
 const filling = `
@@ -128,4 +131,4 @@ const script = Effect.gen(function* () {
   });
 });
 
-export const layer = HttpRouter.add("GET", "/embed.js", script);
+export const layer = HttpRouter.add("GET", scriptPath, script);

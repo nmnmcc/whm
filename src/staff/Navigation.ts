@@ -143,7 +143,7 @@ const setup: ReadonlyArray<SetupGroup> = [
       place("OwnWords", StaffRoute.OwnWords, "book"),
       rules("documents", "file"),
       rules("web", "report"),
-      place("Website", StaffRoute.Website, "plug"),
+      withRules("website", place("Website", StaffRoute.Website, "plug")),
     ],
   },
   {
