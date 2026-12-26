@@ -143,6 +143,11 @@ export const TicketMenu = Html.component({
               icon: "check",
               href: StaffRoute.Todos.href({ search: { edit: "new", of: "Ticket", about: id } }),
             },
+            {
+              label: texts.titles.NewNote,
+              icon: "note",
+              href: StaffRoute.Notes.href({ search: { edit: "new", of: "Ticket", about: id } }),
+            },
             // It is the next thing to do with a ticket that is closed, and then stands beside this menu.
             status.id !== "closed" && {
               label: texts.billing.pdf,

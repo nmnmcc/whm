@@ -202,19 +202,11 @@ const handOver = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId |
   if (assigneeId !== null && doneAt === null) yield* tell(id, assigneeId);
 });
 
-/** What a to-do is about once somebody says so. */
-const aboutOf = Effect.fnUntraced(function* (now: Found, about: TodoInput["about"]) {
-  if (now.work !== null || now.about?.id === about?.id) return now.about;
-  if (about !== null) return yield* Effect.as(Search.see(about), about);
-  const isSeen = now.about !== null && !HashMap.isEmpty(yield* Search.shownAll([now.about]));
-  return isSeen ? null : now.about;
-});
-
 export const change = Effect.fn("Todos.change")(function* (id: TodoId, input: TodoInput) {
   const { about: wanted, assigneeId, steps, ...rest } = input;
   const writer = yield* Writer;
   const before = yield* seen(id);
-  const about = yield* aboutOf(before, wanted);
+  const about = before.work === null ? yield* Search.aboutOf(before.about, wanted) : before.about;
   yield* writer
     .update(todos)
     .set({ ...rest, about })

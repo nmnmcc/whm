@@ -1126,6 +1126,7 @@ const abouts = {
     return { facts: (wording) => ({ holdings: names(wording), link }) };
   }),
   DomainRegistered: aboutDomain,
+  TransferCodeMissing: aboutDomain,
   DomainTransferBegun: aboutDomain,
   DomainTransferred: aboutDomain,
   DomainTransferFailed: ({ domainId, reason }) =>

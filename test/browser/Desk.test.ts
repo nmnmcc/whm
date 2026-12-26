@@ -610,7 +610,7 @@ layer(services, {
       // Of two keys that belong together the page hears none.
       yield* press("n");
       yield* press("b");
-      yield* asked(() => page.waitForURL("**/admin/board**"));
+      yield* asked(() => page.waitForURL("**/admin/notes**"));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -1074,19 +1074,19 @@ layer(services, {
   it.effect("are called as in the menu, and have those that share their place below that", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
-      yield* asked(() => page.goto(at("/admin/board"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/downloads"), { waitUntil: "networkidle" }));
       const heading = page.getByRole("heading", { level: 1 });
       const beside = page.locator("main .views").first();
       const current = beside.locator("[aria-current]");
-      assert.strictEqual(yield* asked(() => heading.innerText()), "Notes");
-      assert.strictEqual(yield* asked(() => current.innerText()), "Board");
+      assert.strictEqual(yield* asked(() => heading.innerText()), "Files");
+      assert.strictEqual(yield* asked(() => current.innerText()), "Files to download");
       const [title, tabs] = yield* Effect.all([boxOf(heading), boxOf(beside)]);
       assert.isAtLeast(tabs.y, title.y + title.height);
 
-      yield* asked(() => beside.getByRole("link", { name: "Notebook" }).click());
-      yield* asked(() => current.getByText("Notebook", { exact: true }).waitFor());
-      assert.strictEqual(yield* asked(() => heading.innerText()), "Notes");
-      assert.match(yield* asked(() => page.title()), /^Notebook · /u);
+      yield* asked(() => beside.getByRole("link", { name: "Pictures" }).click());
+      yield* asked(() => current.getByText("Pictures", { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => heading.innerText()), "Files");
+      assert.match(yield* asked(() => page.title()), /^Pictures · /u);
     }).pipe(Effect.scoped),
   );
 

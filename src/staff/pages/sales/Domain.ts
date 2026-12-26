@@ -26,6 +26,7 @@ import { moduleName } from "#localization/Cells";
 import { commands } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, OrderLink } from "../../Links.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -250,6 +251,7 @@ export const Domain = Html.component({
                         ]),
                       ),
                     CustomerBeside(h, { props: { customer } }),
+                    NotesAbout(h, { props: { about: { _tag: "Domain", id: domain.id } } }),
                     domain.notes !== "" && Part(h, { title: sales.notes }, h.p.class("written").children(domain.notes)),
                   ],
                 },

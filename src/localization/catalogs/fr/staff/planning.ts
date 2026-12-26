@@ -1,4 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("fr");
 
 export const planning: StaffTexts["planning"] = {
   calendar: {
@@ -70,26 +73,42 @@ export const planning: StaffTexts["planning"] = {
     question: (title: string) => `Supprimer « ${title} »`,
     consequence: "Disparaît pour tout le monde",
   },
-  board: {
+  notes: {
     edit: "Modifier la note",
     title: "Titre",
     text: "Texte",
-    hue: "Couleur",
-    plain: "Aucune",
+    textHint: (most: string) => `Markdown, ${most} caractères au plus`,
+    author: "Auteur",
+    changed: "Modifiée",
     readers: "Lecture",
-    readersHint: "Aucun : tout le monde",
+    reader: { Self: "Privée", Role: "Un rôle", Everyone: "Toute l’équipe" },
+    role: "Rôle",
     editors: "Modification",
-    editorsHint: "Aucun : tous ceux qui la lisent",
+    readersChange: "Modifiable par ses lecteurs",
+    pinned: "Épinglée en haut",
+    isPinned: "Épinglée",
+    pin: "Épingler",
+    unpin: "Détacher",
+    about: "Concerne",
+    boxes: "À faire",
+    shared: "Partagées",
+    search: "Titre, texte",
     none: "Aucune note",
-    by: (name: string) => `Par ${name}`,
+    toTodo: (what: string) => `Nouvelle tâche : ${what}`,
+    versions: "Versions",
+    older: "Plus anciennes",
+    saved: "Enregistrée",
+    editor: "Équipe",
+    open: "Ouvrir",
+    compare: "Comparer",
+    versionOf: (when: string) => `Version du ${when}`,
+    restore: "Rétablir",
     question: (title: string) => `Supprimer « ${title} »`,
-    consequence: "Disparaît pour tout le monde",
-  },
-  notebook: {
-    text: "Notes",
-    of: (name: string) => `Carnet de ${name}`,
-    empty: "Aucune note",
-    saved: "Enregistré",
-    read: "Carnet",
+    removal: ({ text, ...count }: Count) =>
+      plural(
+        { text, ...count },
+        { one: `Supprimer ${text} note`, many: `Supprimer ${text} de notes`, other: `Supprimer ${text} notes` },
+      ),
+    consequence: "Disparaît pour tout le monde, avec toutes ses versions",
   },
 };

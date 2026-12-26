@@ -152,6 +152,7 @@ export const hooks: StaffTexts["hooks"] = {
     DomainActed: "網域在註冊商處已變更",
     ZoneChanged: "網域的 DNS 記錄已變更",
     DomainEdited: "員工修改了網域",
+    TransferPrepared: "已填寫網域的轉移碼",
     DomainEntered: "已手動登錄網域",
     DomainHandedOver: "網域已轉移至另一位客戶",
     AutoRenewChanged: "已開啟或關閉自動續費",

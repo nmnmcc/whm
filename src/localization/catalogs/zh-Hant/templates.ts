@@ -67,6 +67,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     HoldingsGiven: "轉移，寄給原客戶",
     HoldingsTaken: "轉移，寄給新客戶",
     DomainRegistered: "網域已註冊",
+    TransferCodeMissing: "缺少網域轉移碼",
     DomainTransferBegun: "網域開始轉入",
     DomainTransferred: "網域已轉入",
     DomainTransferFailed: "網域轉入失敗",

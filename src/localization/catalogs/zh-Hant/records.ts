@@ -118,7 +118,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "應用程式",
   accessPoint: "Peppol 存取點",
   authority: "稅務機關",
-  boardNote: "便箋",
+  staffNote: "便箋",
   calendarEvent: "行程",
   campaign: "郵件活動",
   billable: "待計費項目",
@@ -322,6 +322,7 @@ export const activity: Messages["activity"] = (format) => ({
   PriceChangeWithdrawn: ({ of, count, day }) =>
     `撤回 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}自 ${format.day(day)} 起的新價格`,
   DomainEdited: ({ domain }) => `修改網域 ${format.host(domain)}`,
+  TransferPrepared: ({ domain }) => `填寫了網域 ${format.host(domain)} 的轉移碼`,
   DomainEntered: ({ domain }) => `手動登錄網域 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `將網域 ${format.host(domain)} 從 ${from} 轉移至 ${to}`,
   DomainActed: ({ domain, action }) =>

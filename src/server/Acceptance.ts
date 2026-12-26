@@ -9,7 +9,7 @@ import { isOpenService, type Setup } from "#domain/Vocabulary";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
-import { provision, registrar } from "./Jobs.ts";
+import { provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { asked, auditAccount, known, Office } from "./Operation.ts";
@@ -66,7 +66,7 @@ const activate = Effect.fnUntraced(function* (order: Found, domains: Acceptance[
       Array.findFirst(domains, ({ id }) => id === domain.id),
       { onNone: () => isDomainDue(order, domain), onSome: Struct.get("isOrdered") },
     );
-    return isOrdered ? registrar(domain.id, domain.kind) : Effect.void;
+    return isOrdered ? Domains.bring(domain.id) : Effect.void;
   });
   yield* auditAccount({ _tag: "OrderAccepted", ...reference(order) });
   yield* Effect.forEach(

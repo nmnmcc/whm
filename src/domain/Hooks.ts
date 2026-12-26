@@ -177,6 +177,7 @@ export const needsOfEvent = {
   DomainActed: "services",
   ZoneChanged: "services",
   DomainEdited: "services",
+  TransferPrepared: "services",
   DomainEntered: "services",
   DomainHandedOver: "services",
   DomainExtraOrdered: "services",

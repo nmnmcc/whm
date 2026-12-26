@@ -4,7 +4,6 @@ import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { RoleId } from "#domain/Ids";
-import type { BoardNoteInput } from "#domain/Notes";
 import type { Permission } from "#domain/Permission";
 import type { TodoFilter, TodoInput } from "#domain/Todos";
 import { Writer } from "#server/database/Database";
@@ -12,7 +11,6 @@ import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
 import * as DomainWork from "#server/DomainWork";
 import * as Filing from "#server/Filing";
-import * as Notes from "#server/Notes";
 import { inquiry, operation } from "#server/Operation";
 import * as Staff from "#server/Staff";
 import * as Timeline from "#server/Timeline";
@@ -30,15 +28,6 @@ const todo = (title: string, values: Partial<TodoInput> = {}): TodoInput => ({
   steps: [],
   ...values,
 });
-const note = (title: string, values: Partial<BoardNoteInput> = {}): BoardNoteInput => ({
-  title,
-  text: "",
-  hue: null,
-  readers: [],
-  editors: [],
-  ...values,
-});
-
 const addRole = (name: string, permissions: ReadonlyArray<Permission>) =>
   operation(Staff.addRole({ name, permissions, leavesOut: [] }));
 const addClerk = (name: string, roleId: RoleId) => Desk.addAdmin(name, [], { roleId });
@@ -314,65 +303,6 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
           Array.some(history.entries, (entry) => entry._tag === "Activity" && entry.activity._tag === "TodoDone"),
         );
       }).pipe(Desk.asAdmin(ada));
-    }),
-  );
-
-  test.effect("is on the board for the roles that a note names", () =>
-    Effect.gen(function* () {
-      const ada = yield* Desk.addAdmin("Ada");
-      const readers = yield* addRole("Readers", ["support"]);
-      const editors = yield* addRole("Editors", ["support"]);
-      const outsiders = yield* addRole("Outsiders", ["support"]);
-      const id = yield* operation(Notes.add(note("Keys", { readers: [readers], editors: [editors] }))).pipe(
-        Desk.asAdmin(ada),
-      );
-      const seenBy = Effect.fnUntraced(function* (name: string, roleId: RoleId) {
-        const admin = yield* addClerk(name, roleId);
-        const [found] = yield* inquiry(Notes.board({})).pipe(Desk.asAdmin(admin));
-        const change = operation(Notes.edit(id, note("Changed", { readers: [readers], editors: [editors] }))).pipe(
-          Desk.asAdmin(admin),
-        );
-        return { mayChange: found?.mayChange, problem: yield* Desk.answerOf(change) };
-      });
-      assert.deepStrictEqual(yield* seenBy("Grace", readers), { mayChange: false, problem: "note_not_yours" });
-      assert.deepStrictEqual(yield* seenBy("Mary", editors), { mayChange: true, problem: "done" });
-      assert.deepStrictEqual(yield* seenBy("Kim", outsiders), { mayChange: undefined, problem: "NotFound" });
-      // A note for a role must not become one for everyone because the role is gone.
-      const unused = yield* addRole("Unused", ["support"]);
-      yield* operation(Notes.add(note("Secret", { readers: [unused] }))).pipe(Desk.asAdmin(ada));
-      assert.strictEqual(yield* Desk.answerOf(operation(Staff.removeRole(unused))), "in_use");
-    }),
-  );
-
-  test.effect("is on the first page for one's own role, also of those who may read everything", () =>
-    Effect.gen(function* () {
-      const ada = yield* Desk.addAdmin("Ada");
-      const support = yield* addRole("Support", ["support"]);
-      const billing = yield* addRole("Billing", ["billing"]);
-      const grace = yield* addClerk("Grace", support);
-      const mary = yield* addClerk("Mary", billing);
-      yield* Effect.gen(function* () {
-        yield* operation(Notes.add(note("For support", { readers: [support] })));
-        yield* operation(Notes.add(note("For billing", { readers: [billing], editors: [support] })));
-        yield* operation(Notes.add(note("For everyone")));
-      }).pipe(Desk.asAdmin(ada));
-      const mine = Effect.map(inquiry(Notes.board({ whose: "mine" })), Array.map(Struct.get("title")));
-      assert.sameMembers(yield* mine.pipe(Desk.asAdmin(grace)), ["For support", "For billing", "For everyone"]);
-      assert.sameMembers(yield* mine.pipe(Desk.asAdmin(mary)), ["For billing", "For everyone"]);
-      assert.deepStrictEqual(yield* mine.pipe(Desk.asAdmin(ada)), ["For everyone"]);
-      assert.lengthOf(yield* inquiry(Notes.board({})).pipe(Desk.asAdmin(ada)), 3);
-    }),
-  );
-
-  test.effect("is in a notebook that is one's own", () =>
-    Effect.gen(function* () {
-      const ada = yield* Desk.addAdmin("Ada");
-      const bo = yield* Desk.addAdmin("Bo");
-      yield* operation(Notes.write({ text: "Call the bank" })).pipe(Desk.asAdmin(ada));
-      yield* operation(Notes.write({ text: "Call the bank again" })).pipe(Desk.asAdmin(ada));
-      assert.strictEqual((yield* inquiry(Notes.notebook).pipe(Desk.asAdmin(ada))).text, "Call the bank again");
-      assert.strictEqual((yield* inquiry(Notes.notebook).pipe(Desk.asAdmin(bo))).text, "");
-      World.isWith(yield* inquiry(Notes.notebookOf(ada)), { name: "Ada", text: "Call the bank again" });
     }),
   );
 });

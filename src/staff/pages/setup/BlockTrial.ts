@@ -59,6 +59,7 @@ export const BlockTrial = Html.component({
           name: "address",
           sought: address,
           action: own.test,
+          look: "side",
         }),
         address !== "" && Option.isNone(known) && h.p.class("notice notice-warn").children(own.unreadable),
         Option.isSome(known) &&
@@ -107,7 +108,7 @@ export const BlockTrial = Html.component({
               !isTrusted &&
                 IpNetwork.isIpNetwork(known.value) &&
                 h.p(
-                  h.a.attr("href", StaffRoute.Blocks.href({ search: { address, form: "trust" } })).children(own.trust),
+                  h.a.attr("href", StaffRoute.Blocks.href({ search: { address, edit: "trust" } })).children(own.trust),
                 ),
             ),
           ),

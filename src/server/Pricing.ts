@@ -773,9 +773,6 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     format.host(item.name),
     format.count(item.years),
   );
-  if (item.kind === "transfer" && tld.authCodeRequired && Predicate.isNull(item.authCode)) {
-    return yield* refuse("auth_code_required");
-  }
   const period = { start: today, end: CalendarDate.addYears(today, item.years) };
   const offeredExtras = yield* extrasAt(tld.registrar, tld);
   const extras = yield* Effect.forEach(item.extras, (extra) =>

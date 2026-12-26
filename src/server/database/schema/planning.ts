@@ -18,21 +18,23 @@ import { Repetition } from "#domain/Calendar";
 import type { ClockTime } from "#domain/ClockTime";
 import type {
   AdminId,
-  BoardNoteId,
   CalendarEventId,
   CustomerNoteId,
   MentionId,
   ProjectMessageId,
   RoleId,
   SavedViewId,
+  StaffNoteId,
+  StaffNoteVersionId,
   TicketReplyId,
   TodoId,
   TodoStepId,
 } from "#domain/Ids";
 import { Related, Watchable } from "#domain/Matter";
+import { ReaderKind } from "#domain/Reader";
 import { ViewConditions } from "#domain/SavedViews";
 import { HandWork } from "#domain/Todos";
-import { type Hue, QueueKind } from "#domain/Vocabulary";
+import { QueueKind } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";
 import { customerNotes } from "./customers.ts";
@@ -43,6 +45,7 @@ import { admins, roles } from "./system.ts";
 export const repetition = pgEnum("repetition", Repetition.literals);
 export const queueKind = pgEnum("queue_kind", QueueKind.literals);
 export const handWork = pgEnum("hand_work", HandWork.literals);
+export const noteReader = pgEnum("note_reader", ReaderKind.literals);
 
 export const todos = snakeCase.table(
   "todos",
@@ -144,36 +147,49 @@ export const calendarEvents = snakeCase.table(
   ],
 );
 
-/** A note on the board that all the staff share. */
-export const boardNotes = snakeCase.table("board_notes", {
-  id: id<BoardNoteId>(),
-  title: text().notNull(),
-  text: text().notNull(),
-  hue: text().$type<Hue>(),
-  authorId: uuid()
-    .$type<AdminId>()
-    .references(() => admins.id, { onDelete: "set null" }),
-  changedAt: instant().notNull(),
-});
-
-/**
- * The roles that a note is for, either to read it or to change it. A role
- * that a note names cannot be deleted, as nobody being named means everyone.
- */
-export const boardNoteRoles = snakeCase.table(
-  "board_note_roles",
+/** What somebody has written down, for themselves or for others. What it says is in its versions. */
+export const staffNotes = snakeCase.table(
+  "staff_notes",
   {
-    noteId: uuid()
-      .$type<BoardNoteId>()
+    id: id<StaffNoteId>(),
+    authorId: uuid()
+      .$type<AdminId>()
       .notNull()
-      .references(() => boardNotes.id, { onDelete: "cascade" }),
+      .references(() => admins.id),
+    reader: noteReader().notNull(),
+    /** A role that a note names cannot be deleted, as nobody would read the note any more. */
     roleId: uuid()
       .$type<RoleId>()
-      .notNull()
       .references(() => roles.id),
-    mayChange: boolean().notNull(),
+    readersChange: boolean().notNull(),
+    pinned: boolean().notNull(),
+    about: json(Related),
   },
-  (t) => [primaryKey({ columns: [t.noteId, t.roleId, t.mayChange] })],
+  (t) => [
+    check("staff_notes_reader", sql`(${t.reader} = 'Role') = (${t.roleId} is not null)`),
+    index().on(t.authorId),
+    index("staff_notes_about").on(sql`(${t.about} ->> 'id')`),
+  ],
+);
+
+/** What a note says and has said. The last version is the one that holds. */
+export const staffNoteVersions = snakeCase.table(
+  "staff_note_versions",
+  {
+    id: id<StaffNoteVersionId>(),
+    noteId: uuid()
+      .$type<StaffNoteId>()
+      .notNull()
+      .references(() => staffNotes.id, { onDelete: "cascade" }),
+    title: text().notNull(),
+    text: text().notNull(),
+    editorId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id),
+    createdAt: instant().notNull(),
+  },
+  (t) => [index().on(t.noteId, t.id)],
 );
 
 /** Who is told of what others do to a record. Whoever watches a ticket or a project stands in a table beside those. */
@@ -220,15 +236,6 @@ export const mentions = snakeCase.table(
     index().on(t.noteId),
   ],
 );
-
-/** What an administrator notes down for themselves. */
-export const notebooks = snakeCase.table("notebooks", {
-  adminId: uuid()
-    .$type<AdminId>()
-    .primaryKey()
-    .references(() => admins.id, { onDelete: "cascade" }),
-  text: text().notNull(),
-});
 
 /**
  * A list that somebody has narrowed down and kept: for themselves, for a role, or for everyone if it names neither. What

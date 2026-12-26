@@ -230,7 +230,7 @@ const all: ReadonlyArray<Section> = [
         below: [entry("Done", StaffRoute.Done), entry("Todos", StaffRoute.Todos)],
       },
       page("Calendar", StaffRoute.Calendar),
-      pages("notes", entry("Board", StaffRoute.Board), entry("Notebook", StaffRoute.Notebook)),
+      page("Notes", StaffRoute.Notes),
     ],
   },
   {
@@ -430,6 +430,16 @@ const aboutCustomer =
   (customer: CustomerId | null) =>
     of.href({ search: customer === null ? {} : { customer } });
 
+/** What can be about anything, and is about the customer on whose page somebody is. */
+const aboutThem =
+  (of: {
+    readonly href: (to: {
+      readonly search: { readonly edit: "new"; readonly of?: "Customer"; readonly about?: CustomerId };
+    }) => string;
+  }) =>
+  (customer: CustomerId | null) =>
+    of.href({ search: { ...edit.search, ...(customer === null ? {} : { of: "Customer", about: customer }) } });
+
 /** What is made. */
 const made: ReadonlyArray<Making> = [
   {
@@ -460,13 +470,10 @@ const made: ReadonlyArray<Making> = [
     page: "Todos",
     icon: "check",
     keys: ["n", "d"],
-    href: (customer) =>
-      StaffRoute.Todos.href({
-        search: { ...edit.search, ...(customer === null ? {} : { of: "Customer" as const, about: customer }) },
-      }),
+    href: aboutThem(StaffRoute.Todos),
   },
   { tag: "NewEvent", page: "Calendar", icon: "calendar", keys: ["n", "e"], href: () => StaffRoute.Calendar.href(edit) },
-  { tag: "NewNote", page: "Board", icon: "note", keys: ["n", "b"], href: () => StaffRoute.Board.href(edit) },
+  { tag: "NewNote", page: "Notes", icon: "note", keys: ["n", "b"], href: aboutThem(StaffRoute.Notes) },
 ];
 
 /** What is there already, and is entered. */

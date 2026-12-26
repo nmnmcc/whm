@@ -155,6 +155,7 @@ export const hooks = {
     DomainActed: "Domain changed at its registrar",
     ZoneChanged: "DNS records of a domain changed",
     DomainEdited: "Domain edited by staff",
+    TransferPrepared: "Transfer code of a domain added",
     DomainEntered: "Domain entered by hand",
     DomainHandedOver: "Domain moved to another customer",
     AutoRenewChanged: "Automatic renewal turned on or off",

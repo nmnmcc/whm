@@ -693,7 +693,8 @@ when it can still be renewed and what that costs in each stage. Further pages ha
 forwarding, its contacts, what protects it, and its transfer to another provider. Each is only there if the registrar can do
 what it is for, and changes need the [permission](security.md#people-and-accounts) for that.
 
-While a registration or a transfer is under way, there is one page, with what is done and what comes next.
+While a registration or a transfer is under way, there is one page, with what is done and what comes next. A [transfer code
+that is missing](billing.md#domains-from-other-providers) is entered there.
 
 ### What registrars know
 

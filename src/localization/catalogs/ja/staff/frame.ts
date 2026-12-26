@@ -33,7 +33,6 @@ export const frame: StaffTexts["frame"] = {
     setup: "設定",
   },
   groups: {
-    notes: "メモ",
     payments: "入出金",
     balances: "残高と返還・追加請求",
     files: "ファイル",

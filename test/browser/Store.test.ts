@@ -10,6 +10,21 @@ import { Installation, path } from "./installation.ts";
 import { asked, browsers, isInSight, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
 import { at, affiliateOf, checkOut, fillCart, send, services } from "./walk.ts";
 
+/** What a registry says of a name that another registrar has. */
+const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
+  _tag: "Registered",
+  name,
+  registrar: "Another Registrar",
+  registrant: null,
+  registeredOn: "2019-04-02",
+  changedOn: null,
+  transferredOn: null,
+  expiresOn: "2099-04-02",
+  statuses,
+  nameservers: [],
+  isSigned: false,
+});
+
 layer(services, {
   timeout: "2 minutes",
   excludeTestServices: true,
@@ -385,6 +400,51 @@ layer(services, {
       yield* asked(() => checkout.click());
       yield* asked(() => page.waitForURL("**/checkout"));
       yield* asked(() => page.getByText("camille-cuisine.com").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say what keeps a domain from moving here, and take its transfer code after the order", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB", viewport: wide });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      // No test asks a registry, so what one says is put in here.
+      const say = (name: string, json: unknown) =>
+        asked(() => page.route(`**/api/store/whois/${name}*`, (route) => route.fulfill({ json })));
+      yield* say("sold-by-nobody.com", { _tag: "Unregistered", name: "sold-by-nobody.com" });
+      yield* say("held-tight.com", registered("held-tight.com", "client transfer prohibited"));
+      yield* say("good-bread.com", registered("good-bread.com"));
+
+      const order = page.locator("main .order-sum .button-main");
+      const name = page.locator('main form [name="domain.name"]');
+      yield* asked(() => page.goto(at("/store/web-hosting/business?domain=transfer"), { waitUntil: "networkidle" }));
+      yield* asked(() => name.fill("sold-by-nobody.com"));
+      yield* asked(() => page.getByText("Nicht registriert", { exact: true }).waitFor());
+      assert.isTrue(yield* asked(() => order.isDisabled()));
+      yield* asked(() => name.fill("held-tight.com"));
+      yield* asked(() =>
+        page.getByRole("row", { name: /^Transfersperre client transfer prohibited Nicht/u }).waitFor(),
+      );
+      assert.isTrue(yield* asked(() => order.isDisabled()));
+
+      yield* asked(() => name.fill("good-bread.com"));
+      yield* asked(() => page.getByRole("row", { name: /^Transfersperre Keine Bestanden/u }).waitFor());
+      yield* asked(() => order.click());
+      yield* asked(() => page.waitForURL("**/checkout"));
+      yield* asked(() => order.click());
+      yield* asked(() => page.waitForURL("**/orders/**"));
+      const ordered = page.getByRole("row", { name: /good-bread\.com Transfer/u });
+      yield* asked(() => ordered.getByText("Transfercode fehlt").waitFor());
+      yield* asked(() => ordered.getByRole("link", { name: "good-bread.com" }).click());
+
+      const code = page.locator('main [name="authCode"]');
+      yield* asked(() => code.fill("EPP-1234"));
+      yield* asked(() => page.locator("main form").getByRole("button", { name: "Speichern" }).click());
+      yield* asked(() => code.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByText("Transfercode gespeichert").waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

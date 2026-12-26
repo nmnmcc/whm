@@ -123,7 +123,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   application: "Anwendung",
   accessPoint: "Peppol-Zugangspunkt",
   authority: "Steuerbehörde",
-  boardNote: "Notiz an der Pinnwand",
+  staffNote: "Notiz",
   calendarEvent: "Termin",
   campaign: "Kampagne",
   billable: "Abrechnungsposten",
@@ -369,6 +369,7 @@ export const activity: Messages["activity"] = (format) => ({
           other: `Neue Preise für ${format.number(count)} Domains ab ${format.day(day)} zurückgezogen`,
         }),
   DomainEdited: ({ domain }) => `Domain ${format.host(domain)} bearbeitet`,
+  TransferPrepared: ({ domain }) => `Transfercode von ${format.host(domain)} eingetragen`,
   DomainEntered: ({ domain }) => `Domain ${format.host(domain)} von Hand eingetragen`,
   DomainHandedOver: ({ domain, from, to }) => `Domain ${format.host(domain)} von ${from} auf ${to} übertragen`,
   DomainActed: ({ domain, action }) =>

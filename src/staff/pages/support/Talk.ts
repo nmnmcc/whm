@@ -44,6 +44,7 @@ import { activityText } from "#localization/ActivityText";
 import * as Answering from "../../Answering.ts";
 import { addresses, commands } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
+import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -430,6 +431,7 @@ export const Talk = Html.component({
           Plans(h, { props: { ticketId: id, plans: ticket.plans, choices: offered } }),
         ),
         Related(h, { props: { ticketId: id, customerId, ...Struct.pick(ticket, ["fees", "invoices"]) } }),
+        NotesAbout(h, { props: { about: { _tag: "Ticket", id } } }),
         !isClosed && opinion,
         (Array.isReadonlyArrayNonEmpty(ticket.formerNumbers) ||
           Array.isReadonlyArrayNonEmpty(ticket.watchers) ||

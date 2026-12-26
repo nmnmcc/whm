@@ -276,6 +276,8 @@ const OrderedDomain = Schema.Struct({
   kind: DomainKind,
   years: Schema.Int,
   status: DomainStatus,
+  /** Whether its transfer waits for somebody to say the code of it. */
+  lacksCode: Schema.Boolean,
   ...billing,
 });
 

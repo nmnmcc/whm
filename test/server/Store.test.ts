@@ -647,8 +647,8 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         },
         { refusals: [null, "promotion_not_valid"], total: 700, ordered: ["promotion_not_valid", "promotion"] },
         {
-          refusals: [null, "domain_not_offered", "auth_code_required", null],
-          total: 700,
+          refusals: [null, "domain_not_offered", null, null],
+          total: 1900,
           ordered: ["domain_not_offered", "domains.0"],
         },
       ]);

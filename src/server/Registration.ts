@@ -137,6 +137,7 @@ const registering = (subject: Subject) =>
           registeredOn: today,
           nameservers,
         });
+        yield* Failures.settleRegistration(domain.id);
         if (isThere) yield* mailCustomer(domain.customerId, { _tag: "DomainRegistered", domainId: domain.id });
       }),
   });
@@ -155,10 +156,11 @@ const transferring = (subject: Subject) =>
       }),
     ask: (registrar, order) => registrar.transfer(order),
     record: ({ customerId, id }) =>
-      Effect.andThen(
-        Domains.update(id, { status: "pending_transfer", orderedFrom: null }),
-        mailCustomer(customerId, { _tag: "DomainTransferBegun", domainId: id }),
-      ),
+      Effect.gen(function* () {
+        yield* Domains.update(id, { status: "pending_transfer", orderedFrom: null, transferFailure: null });
+        yield* Failures.settleRegistration(id);
+        yield* mailCustomer(customerId, { _tag: "DomainTransferBegun", domainId: id });
+      }),
   });
 
 /** Asks for a domain that is at another registrar. It arrives days later, which the daily work notices. */
@@ -197,10 +199,10 @@ export const renew = (subject: Subject) =>
 
 /**
  * Records that a domain did not come. Staff learn why, and the customer of a
- * transfer too, as most reasons are theirs to remove. Then it can begin again.
+ * transfer too, as most reasons are theirs to remove. Then they can begin it again.
  */
 const didNotCome = Effect.fnUntraced(function* ({ customerId, id, kind, name }: Domains.Domain, reason: string) {
-  yield* Domains.update(id, { status: "pending" });
+  yield* Domains.update(id, { status: "pending", ...(kind === "transfer" ? { transferFailure: reason } : {}) });
   yield* Failures.record({ _tag: "Registrar", domainId: id, work: kind }, name, { _tag: "Elsewhere", detail: reason });
   if (kind === "transfer") yield* mailCustomer(customerId, { _tag: "DomainTransferFailed", domainId: id, reason });
 });

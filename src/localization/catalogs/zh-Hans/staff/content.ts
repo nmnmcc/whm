@@ -126,6 +126,7 @@ export const content: StaffTexts["content"] = {
       ticket_rule: (count) => plural(count, { other: `${count.text} 条工单规则` }),
       project: (count) => plural(count, { other: `${count.text} 个项目` }),
       customer: (count) => plural(count, { other: `${count.text} 位客户的备注` }),
+      note: (count) => plural(count, { other: `${count.text} 条便笺` }),
       settings: (count) => plural(count, { other: `${count.text} 项设置` }),
     },
   },

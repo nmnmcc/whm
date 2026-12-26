@@ -10,6 +10,7 @@ import * as Colleagues from "../Colleagues.ts";
 import * as Notes from "../Notes.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as SavedViews from "../SavedViews.ts";
+import * as Several from "../Several.ts";
 import * as Todos from "../Todos.ts";
 import * as Workbench from "../Workbench.ts";
 import { permitted } from "./Access.ts";
@@ -61,13 +62,14 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
         maySee(payload._tag),
         Effect.map(inquiry(SavedViews.count(payload)), (count) => ({ count })),
       ),
-    board: ({ query }) => inquiry(Notes.board(query)),
+    notes: ({ query }) => inquiry(Notes.list(query)),
     roleNames: () => inquiry(Notes.roles),
+    note: ({ params }) => inquiry(Notes.view(params.id)),
+    noteVersion: ({ params }) => inquiry(Notes.version(params.id, params.version)),
     addNote: ({ payload }) => operation(Notes.add(payload)),
     editNote: ({ params, payload }) => operation(Notes.edit(params.id, payload)),
-    removeNote: ({ params }) => operation(Notes.remove(params.id)),
-    notebook: () => inquiry(Notes.notebook),
-    write: ({ payload }) => operation(Notes.write(payload)),
-    notebookOf: ({ params }) => inquiry(Notes.notebookOf(params.id)),
+    pinNote: ({ params, payload }) => operation(Notes.pin(params.id, payload.pinned)),
+    tickBox: ({ params, payload }) => operation(Notes.tick(params.id, payload)),
+    removeNotes: ({ payload: { notes } }) => Several.each(notes, (id) => operation(Notes.remove(id))),
   }),
 );

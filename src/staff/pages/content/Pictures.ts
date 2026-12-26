@@ -82,6 +82,7 @@ export const Pictures = Html.component({
         ticket_rule: titles.TicketRules,
         project: titles.Projects,
         customer: titles.Customers,
+        note: titles.Notes,
         settings: titles.Settings,
       };
       return Page(h, {

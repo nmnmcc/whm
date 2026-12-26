@@ -193,7 +193,7 @@ export const Blocks = Html.component({
                     key: "trust",
                     props: {
                       label: own.trust,
-                      href: StaffRoute.Blocks.href({ search: { form: "trust" } }),
+                      href: StaffRoute.Blocks.href({ search: { edit: "trust" } }),
                       look: "side",
                       icon: "add",
                     },

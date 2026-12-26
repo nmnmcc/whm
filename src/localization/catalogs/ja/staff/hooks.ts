@@ -152,6 +152,7 @@ export const hooks: StaffTexts["hooks"] = {
     DomainActed: "レジストラでのドメインの操作",
     ZoneChanged: "ドメインの DNS レコードの変更",
     DomainEdited: "スタッフによるドメインの編集",
+    TransferPrepared: "ドメインの認証コードの追加",
     DomainEntered: "ドメインの手動登録",
     DomainHandedOver: "ドメインの別の顧客への移管",
     AutoRenewChanged: "自動更新の有効化・無効化",

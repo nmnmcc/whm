@@ -22,7 +22,7 @@ import { Visit } from "../../Visit.ts";
 import { Configuration, Subject, usual, wantedOf } from "./Configuration.ts";
 import { ConfigurationFields } from "./ConfigurationFields.ts";
 import { OrderStages } from "./OrderPart.ts";
-import { FindDomains, ListExtensions, QuoteCart, lookOf, ShowProduct } from "./Queries.ts";
+import { FindDomains, ListExtensions, LookUpDomain, QuoteCart, lookOf, ShowProduct } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
 import { Trial, Wanted } from "./Trial.ts";
 
@@ -166,6 +166,7 @@ export const Product = Html.component({
       ShowProduct.layer,
       FindDomains.layer,
       ListExtensions.layer,
+      LookUpDomain.layer,
       QuoteCart.layer,
       Trial.layer,
       OpenCart.layer,
