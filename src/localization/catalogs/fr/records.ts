@@ -417,6 +417,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `Modification de la redirection d’e-mails du domaine ${format.host(domain)}`,
       idProtection: `Réglage de la protection des données du titulaire du domaine ${format.host(domain)}`,
       hosts: `Modification des serveurs de noms sous le domaine ${format.host(domain)}`,
+      sign: `Activation de DNSSEC pour ${format.host(domain)}`,
+      unsign: `Désactivation de DNSSEC pour ${format.host(domain)}`,
       release: `Remise du domaine ${format.host(domain)} à un autre bureau d’enregistrement`,
       removal: `Suppression du domaine ${format.host(domain)} demandée`,
     })[action],

@@ -64,7 +64,6 @@ export const domains: CustomerTexts["domains"] = {
     title: "Configurações",
     protection: "Proteção",
     lock: "Bloqueio de transferência",
-    unknown: "O registrador não responde",
     locked: (domain) => `${domain} está bloqueado`,
     unlocked: (domain) => `${domain} está desbloqueado`,
     isProtected: (domain) => `Titular de ${domain} oculto`,

@@ -39,6 +39,7 @@ const shape: Readonly<Record<Shape, string>> = {
   bucket: "Buchstaben, Ziffern, Punkte, Binde- und Unterstriche",
   host_key: "Format: SHA256:…, wie von ssh-keygen -l angezeigt",
   certificate_fingerprint: "SHA-256: 32 Paare aus 0–9 und A–F, durch Doppelpunkte getrennt",
+  key_digest: "40 bis 128 Zeichen aus 0–9 und A–F",
   file_extension: "Format: .pdf",
   file_size: "Datei zu groß",
   file_type: "Dateityp nicht zugelassen",

@@ -367,6 +367,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `ドメイン ${format.host(domain)} のメール転送を変更`,
       idProtection: `ドメイン ${format.host(domain)} の登録者情報の非公開を設定`,
       hosts: `ドメイン ${format.host(domain)} のネームサーバー名の登録を変更`,
+      sign: `${format.host(domain)} の DNSSEC を有効化`,
+      unsign: `${format.host(domain)} の DNSSEC を無効化`,
       release: `ドメイン ${format.host(domain)} をほかのレジストラに引き渡し`,
       removal: `ドメイン ${format.host(domain)} の削除を依頼`,
     })[action],

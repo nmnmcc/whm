@@ -159,6 +159,8 @@ export const rule: Messages["rule"] = {
   handover_day_out_of_reach: "日期不在今后 30 天内",
   domain_not_available: "域名已不可注册",
   domain_not_in_state: "域名当前状态不允许此操作",
+  domain_key_unseen: "域名服务器未使用此密钥签名",
+  domain_signed: "新的域名服务器没有该域名的密钥；先关闭 DNSSEC，一天后再更改域名服务器",
   domain_not_renewable: "域名不在可续费期内，或属于其他账户",
   premium_yearly: "溢价域名每次仅限一年",
   domain_ascii_only: "此域名后缀仅限字母 a 至 z、数字和连字符",

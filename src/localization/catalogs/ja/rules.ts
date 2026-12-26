@@ -159,6 +159,8 @@ export const rule: Messages["rule"] = {
   handover_day_out_of_reach: "日付が今後 30 日以内にありません",
   domain_not_available: "ドメインは登録できなくなりました",
   domain_not_in_state: "ドメインの現在の状態では操作できません",
+  domain_key_unseen: "ネームサーバーがこの鍵で署名していない",
+  domain_signed: "新しいネームサーバーにドメインの鍵がない。先に DNSSEC を無効にし、1 日後にネームサーバーを変更",
   domain_not_renewable: "ドメインは更新できる期間外か、別のアカウントのものです",
   premium_yearly: "プレミアムドメインは 1 年単位のみです",
   domain_ascii_only: "このドメイン拡張子で使えるのは、a～z、数字、ハイフンだけです",

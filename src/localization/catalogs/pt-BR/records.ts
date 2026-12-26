@@ -411,6 +411,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `Encaminhamento de e-mails do domínio ${format.host(domain)} alterado`,
       idProtection: `Proteção de identidade do domínio ${format.host(domain)} definida`,
       hosts: `Servidores de nomes abaixo do domínio ${format.host(domain)} alterados`,
+      sign: `DNSSEC de ${format.host(domain)} ativado`,
+      unsign: `DNSSEC de ${format.host(domain)} desativado`,
       release: `Domínio ${format.host(domain)} entregue a outro registrador`,
       removal: `Exclusão do domínio ${format.host(domain)} solicitada`,
     })[action],

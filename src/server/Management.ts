@@ -43,19 +43,22 @@ import { Actor, asCustomer } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
+import { NameServers } from "./modules/NameServers.ts";
 import { inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
+import * as Signing from "./Signing.ts";
 
 /** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
 export const applyNameservers = (subject: Subject, nameservers: Delegation | null) =>
   perform(subject, {
     name: "nameservers",
-    begin: ({ name }) => Effect.succeed(name),
-    ask: (registrar, name) =>
+    begin: ({ name }) => Effect.map(NameServers, (servers) => ({ name, servers })),
+    ask: (registrar, { name, servers }) =>
       Effect.gen(function* () {
+        yield* Signing.staysSigned(registrar, servers, name, nameservers);
         yield* registrar.setNameservers(name, nameservers ?? []);
         if (Predicate.isNotNull(nameservers)) return nameservers;
         // Which ones are its own is for the registrar to say.

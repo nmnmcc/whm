@@ -37,6 +37,7 @@ const shape: Readonly<Record<Shape, string>> = {
   bucket: "英字、数字、ピリオド、ハイフン、アンダースコアのみ",
   host_key: "形式：SHA256:…（ssh-keygen -l の表示どおり）",
   certificate_fingerprint: "SHA-256：0〜9 と A〜F の 2 桁 32 組をコロンで区切る",
+  key_digest: "0〜9 と A〜F の 40〜128 文字",
   file_extension: "形式：.pdf",
   file_size: "ファイルサイズの上限超過",
   file_type: "対応していないファイル形式",

@@ -1391,6 +1391,7 @@ export const registered = (values: Partial<RegisteredDomain> = {}): RegisteredDo
   records: [],
   forwards: [],
   hosts: [],
+  keys: [],
   ...values,
 });
 

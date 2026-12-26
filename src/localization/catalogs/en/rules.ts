@@ -160,6 +160,8 @@ export const rule: Messages["rule"] = {
   handover_day_out_of_reach: "Day not within the next 30 days",
   domain_not_available: "Domain no longer available",
   domain_not_in_state: "Not possible in the state of the domain",
+  domain_key_unseen: "The name servers do not sign with this key",
+  domain_signed: "New name servers without the key of the domain; DNSSEC off first, name servers a day later",
   domain_not_renewable: "Domain outside its renewal period or in another account",
   premium_yearly: "Premium domain only for one year at a time",
   domain_ascii_only: "Only letters a to z, digits and hyphens with this extension",

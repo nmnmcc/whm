@@ -7,7 +7,8 @@
 import { connect } from "node:tls";
 
 import { NodeDns, NodeSocket } from "@effect/platform-node";
-import { Array, Duration, Effect, Exit, HashMap, Layer, Option, pipe, Schema, Stream, String } from "effect";
+import { Array, Duration, Effect, Equal, Exit, HashMap, Layer, Option, pipe, Schema, Stream, String } from "effect";
+import type * as Digest from "effect/crypto/Digest";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import * as Dns from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
@@ -19,6 +20,7 @@ import type { HostName } from "#domain/Text";
 import { beyond } from "../database/Changes.ts";
 import { isPublic, Reach } from "../security/Reach.ts";
 import { certificateOf, Certificates, issuerOf, missing } from "./Certificates.ts";
+import * as DnsKeys from "./DnsKeys.ts";
 import { type Admits, barring, connector, isBarred, lookingUp } from "./Guard.ts";
 import { exchange, glance, isSuccess, json } from "./Http.ts";
 import { Links } from "./Links.ts";
@@ -134,28 +136,73 @@ export const linksWithin = Effect.fnUntraced(function* (admits: Admits) {
 /** So many addresses are asked at most. Others would hardly answer if none of these does. */
 const mostServers = 4;
 
-/** Name servers whose addresses a rule admits. DNS knows no encryption. */
-export const nameServersWithin = ({ admits, port }: { readonly admits: Admits; readonly port: number }) =>
-  Effect.map(Dns.Dns, (dns) =>
-    NameServers.of({
-      among: (names) =>
-        Effect.gen(function* () {
-          yield* beyond;
-          const found = yield* Effect.forEach(
-            names,
-            (name) => Effect.orElseSucceed(dns.lookup(name), () => Array.empty<NetAddress.IpAddress>()),
-            { concurrency: "unbounded" },
-          );
-          const admitted = Array.filter(
-            Array.dedupe(Array.map(Array.flatten(found), NetAddress.formatIp)),
-            (address) => !isBarred(admits, address, false),
-          );
-          if (Array.isReadonlyArrayEmpty(admitted)) return Option.none();
-          const nameServers = Array.map(Array.take(admitted, mostServers), (address) => ({ address, port }));
-          return Option.some(yield* Effect.orDie(NodeDns.make({ nameServers, timeout: "3 seconds", tries: 1 })));
-        }),
-    }),
+/** Asks the name server at an address for the keys of a domain. An answer with keys is often too long for one packet, so there is a connection. */
+const askedForKeys = (address: string, port: number, domain: HostName) =>
+  NodeSocket.makeNet({ host: address, port, openTimeout: "3 seconds" }).pipe(
+    Effect.flatMap((socket) =>
+      Stream.concat(Stream.make(DnsKeys.question(domain)), Stream.never).pipe(
+        Stream.pipeThroughChannelOrFail(Socket.toChannel(socket)),
+        Stream.scan(
+          () => new Uint8Array(),
+          (read, piece) => Uint8Array.from([...read, ...piece]),
+        ),
+        Stream.filter(DnsKeys.isWhole),
+        Stream.runHead,
+      ),
+    ),
+    Effect.flatMap(Effect.fromOption),
+    Effect.scoped,
+    Effect.timeout("5 seconds"),
+    Effect.flatMap((answer) => DnsKeys.keysIn(domain, answer)),
   );
+
+/** Name servers whose addresses a rule admits. DNS knows no encryption. */
+export const nameServersWithin = Effect.fnUntraced(function* ({
+  admits,
+  port,
+}: {
+  readonly admits: Admits;
+  readonly port: number;
+}) {
+  const dns = yield* Dns.Dns;
+  const context = yield* Effect.context<Digest.Digest>();
+  const addressesOf = Effect.fnUntraced(function* (names: ReadonlyArray<HostName>) {
+    yield* beyond;
+    const found = yield* Effect.forEach(
+      names,
+      (name) => Effect.orElseSucceed(dns.lookup(name), () => Array.empty<NetAddress.IpAddress>()),
+      { concurrency: "unbounded" },
+    );
+    const admitted = Array.filter(
+      Array.dedupe(Array.map(Array.flatten(found), NetAddress.formatIp)),
+      (address) => !isBarred(admits, address, false),
+    );
+    return Array.take(admitted, mostServers);
+  });
+  return NameServers.of({
+    among: (names) =>
+      Effect.gen(function* () {
+        const addresses = yield* addressesOf(names);
+        if (Array.isReadonlyArrayEmpty(addresses)) return Option.none();
+        const nameServers = Array.map(addresses, (address) => ({ address, port }));
+        return Option.some(yield* Effect.orDie(NodeDns.make({ nameServers, timeout: "3 seconds", tries: 1 })));
+      }),
+    keysOf: (names, domain) =>
+      Effect.gen(function* () {
+        const answers = yield* Effect.forEach(
+          yield* addressesOf(names),
+          (address) => Effect.option(askedForKeys(address, port, domain)),
+          { concurrency: "unbounded" },
+        );
+        // One that lacks a key would answer what whoever checks it takes for a lie.
+        return Option.map(Array.head(Array.getSomes(answers)), (first) =>
+          Array.filter(first, (key) =>
+            Array.every(Array.getSomes(answers), (keys) => Array.some(keys, (other) => Equal.equals(other, key))),
+          ),
+        );
+      }).pipe(Effect.provideContext(context)),
+  });
+});
 
 /** Reads the certificate that the server at an address on the internet shows for a name. */
 export const readCertificate = (name: HostName, address: string): Effect.Effect<Certificate> =>

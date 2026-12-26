@@ -39,6 +39,7 @@ const shapes = {
   idn_language: "a language only for a new name in other letters than a to z",
   host_key: "a fingerprint such as SHA256: followed by 43 characters of Base64",
   certificate_fingerprint: "a SHA-256 fingerprint of 32 pairs of hexadecimal digits with colons between them",
+  key_digest: "a digest of 20 to 64 bytes, each as two digits from 0 to 9 and A to F",
   ip_address: "an IP address such as 203.0.113.10",
   ipv4_address: "an IPv4 address such as 203.0.113.10",
   ipv6_address: "an IPv6 address such as 2001:db8::10",

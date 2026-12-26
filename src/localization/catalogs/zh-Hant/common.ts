@@ -37,6 +37,7 @@ const shape: Readonly<Record<Shape, string>> = {
   bucket: "僅限字母、數字、點、連字號和底線",
   host_key: "格式：SHA256:…，與 ssh-keygen -l 的輸出一致",
   certificate_fingerprint: "SHA-256：32 組兩位十六進位數，以冒號分隔",
+  key_digest: "40 至 128 位十六進位數",
   file_extension: "格式：.pdf",
   file_size: "檔案過大",
   file_type: "不接受該檔案類型",
