@@ -497,9 +497,12 @@ export const idle: MachineState = {
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
 const machines = (outside: Outer): Panel.PanelDriver => ({
   test: () => called(outside, "test"),
-  open: (_, settings) =>
-    Effect.succeed({
-      ...played(outside, settingIn(settings, "guest")),
+  open: (_, settings) => {
+    const { create, ...others } = played(outside, settingIn(settings, "guest"));
+    return Effect.succeed({
+      ...others,
+      // An address in the network of the operator, which is nothing for customers.
+      create: (account) => Effect.map(create(account), (created) => ({ ...created, ip: "10.0.0.5" })),
       usage: telling<Usage>(outside, ({ usage }) => usage, {
         diskMegabytes: 1536.4,
         diskLimit: 20_480,
@@ -512,7 +515,8 @@ const machines = (outside: Outer): Panel.PanelDriver => ({
           telling(outside, ({ machine }) => machine, idle)(account),
         ),
       act: actingAt(outside),
-    }),
+    });
+  },
 });
 
 /** Machines in a cloud that chooses their passwords itself. */

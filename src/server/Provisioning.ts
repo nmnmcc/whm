@@ -84,6 +84,7 @@ import * as PanelLinks from "./PanelLinks.ts";
 import * as PasswordLinks from "./PasswordLinks.ts";
 import * as Registry from "./plugins/Registry.ts";
 import * as Reach from "./Reach.ts";
+import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Servers from "./Servers.ts";
@@ -528,8 +529,8 @@ const begins = Effect.fnUntraced(function* (
     const { data, ip = "", username } = created;
     yield* Services.update(service.id, {
       username,
-      // What staff have entered stays.
-      ip: service.ip === "" ? ip : service.ip,
+      // What staff have entered stays. Customers read it, and learn nothing of the network of the operator.
+      ip: service.ip === "" && !isOfOwnNetwork(ip) ? ip : service.ip,
       moduleData: { ...service.moduleData, ...data },
     });
   }

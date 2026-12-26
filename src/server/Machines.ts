@@ -1,7 +1,7 @@
 /** What machines do at the moment. Pages ask that every minute for as long as somebody looks at them. */
-import { Cache, Context, DateTime, Effect, Exit, Layer, Predicate } from "effect";
+import { Array, Cache, Context, DateTime, Effect, Exit, Layer, Predicate, String } from "effect";
 
-import type { MachineRead } from "#domain/Machines";
+import type { MachineAddress, MachineRead } from "#domain/Machines";
 import type { MachineAction } from "#domain/Modules";
 
 import { beyond } from "./database/Changes.ts";
@@ -9,10 +9,14 @@ import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { inquiry, ofAccount } from "./Operation.ts";
 import * as Provisioning from "./Provisioning.ts";
+import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Services from "./Services.ts";
 
 /** Some panels answer only so many questions in an hour, and wsctl has more to do there than to look. */
 const often: Limits.Limit = { limit: 1000, window: "1 hour" };
+
+/** The network of the operator is nothing that customers learn of. Of a network of IPv6, its first address says where it is. */
+const isOutside = ({ address }: MachineAddress): boolean => !isOfOwnNetwork(String.replace(/\/\d+$/, "")(address));
 
 /**
  * Asks the panel of a machine. That it does not answer is nothing that the log should have for every minute: whether
@@ -24,7 +28,11 @@ const ask = Effect.fn("Machines.ask")(
     if (panel.machine === undefined) return yield* refuse("module_unavailable");
     if (!(yield* Limits.isWithin(["machines", serverId], often))) return null;
     const state = yield* panel.machine(Provisioning.heldOf(service));
-    return { readAt: yield* DateTime.now, ...state } satisfies MachineRead;
+    return {
+      readAt: yield* DateTime.now,
+      ...state,
+      addresses: Array.filter(state.addresses, isOutside),
+    } satisfies MachineRead;
   },
   Effect.catchTag("ModuleError", () => Effect.succeed(null)),
 );

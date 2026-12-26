@@ -551,6 +551,8 @@ answer, the page shows what the machine has used last, without its state.
 
 - The addresses of a virtual machine at Proxmox VE come from the QEMU guest agent in it. Without the agent, the page
   shows the address that staff have entered at the service. Of what the guest tells, only the network cards that Proxmox gave it count.
+- An address in a network of your own, such as `10.0.0.5` or `fd00::5`, is left out: customers cannot reach it, and it says how
+  your network is laid out. If you want them to know it, enter it at the service.
 - Hetzner gives each machine a network of IPv6. The page names it, such as `2001:db8::/64`, as the machine chooses its
   addresses in it.
 - The names to which the addresses lead back are those at Hetzner. Proxmox VE does not know them.

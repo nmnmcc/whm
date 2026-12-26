@@ -59,6 +59,21 @@ layer(World.layer, { buildPerTest: true })("What a machine does", (test) => {
     }),
   );
 
+  test.effect("is told without the addresses of the network that it is in", () =>
+    Effect.gen(function* () {
+      const subject = yield* World.runningMachine;
+      const told = ["203.0.113.24", "2001:db8:2f0::/64"];
+      yield* World.tellState(subject.id, {
+        addresses: Array.map(["10.0.0.5", ...told, "192.168.1.5", "fd00:1::/64", "fe80::5"], (address) => ({
+          address,
+          reverse: null,
+        })),
+      });
+      const read = yield* Machines.view(subject);
+      assert.deepStrictEqual(Array.map(read?.addresses ?? [], Struct.get("address")), told);
+    }),
+  );
+
   test.effect("is told to nobody but whoever has it, and only while its service runs", () =>
     Effect.gen(function* () {
       const subject = yield* World.runningMachine;
