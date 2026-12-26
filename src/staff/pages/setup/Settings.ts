@@ -20,6 +20,7 @@ import { Format, Untaxed } from "#domain/Electronic";
 import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
+import * as Outgoing from "#domain/Outgoing";
 import { PanelPage } from "#domain/PanelLinks";
 import { DocumentTrial, type PreviewPage } from "#domain/Preview";
 import { noNumber } from "#domain/Problem";
@@ -40,6 +41,7 @@ import { DaysAheadFields } from "../DaysAheadFields.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { ChargeFields } from "./ChargeFields.ts";
 import { Letterhead } from "./Consequences.ts";
+import { DailyFigures } from "./DailyFigures.ts";
 import { documentFields } from "./DocumentFields.ts";
 import { DocumentPreview } from "./DocumentPreview.ts";
 import { DomainTimeline } from "./DomainTimeline.ts";
@@ -131,6 +133,8 @@ const daysIn = Schema.decodeOption(DomainRules);
 
 /** A section with more groups than these says first which ones it has. */
 const few = 3;
+
+const hostOf = (address: string): string => new URL(address).host;
 
 const anchorOf = (group: string) => `group-${group}`;
 
@@ -501,7 +505,7 @@ export const Settings = Html.component({
               "passwords",
               fields.integer(cell("passwordLength"), said("passwordLength")),
               fields.integer(cell("passwordHistory"), said("passwordHistory")),
-              fields.checkbox(cell("askForLeaks"), said("askForLeaks")),
+              fields.checkbox(cell("askForLeaks"), { ...said("askForLeaks"), hint: hostOf(Outgoing.leakedPasswords) }),
             ),
           ],
           accounts: () => [
@@ -661,7 +665,7 @@ export const Settings = Html.component({
               "outside",
               fields.checkbox(cell("watchServers"), said("watchServers")),
               fields.checkbox(cell("lookAtDomains"), said("lookAtDomains")),
-              fields.checkbox(cell("askForReleases"), said("askForReleases")),
+              fields.checkbox(cell("askForReleases"), { ...said("askForReleases"), hint: hostOf(Outgoing.releases) }),
             ),
           ],
           retention: () => [
@@ -778,6 +782,7 @@ export const Settings = Html.component({
               return h.div.class("stack stack-l").children(
                 section === "mails" && MailSending(h, {}),
                 section === "einvoicing" && EinvoiceFormats(h, {}),
+                section === "automation" && visit.may("logs") && DailyFigures(h, {}),
                 Option.match(kept, {
                   onNone: () => null,
                   onSome: (retention) => RetentionFigures(h, words, texts, retention),

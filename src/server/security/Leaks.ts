@@ -12,6 +12,8 @@ import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
+import { leakedPasswords } from "#domain/Outgoing";
+
 import { exchange, Http, isSuccess } from "../modules/Http.ts";
 
 const probes = 17;
@@ -64,7 +66,7 @@ const ask = Effect.fn("Leaks.ask")(function* (password: string) {
   const hex = String.toUpperCase(Hex.encode(digest));
   const answer = yield* exchange(
     verifying,
-    HttpClientRequest.get(`https://api.pwnedpasswords.com/range/${String.takeLeft(5)(hex)}`).pipe(
+    HttpClientRequest.get(`${leakedPasswords}/range/${String.takeLeft(5)(hex)}`).pipe(
       HttpClientRequest.setHeader("Add-Padding", "true"),
     ),
   );

@@ -8,6 +8,7 @@ import { Array, Effect, HashMap, Option, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import { exchangeRates } from "#domain/Outgoing";
 import { CurrencyCode } from "#domain/Text";
 
 import { elementsAt, elementsIn } from "../Elements.ts";
@@ -15,7 +16,7 @@ import type { ExchangeRates } from "../ExchangeRates.ts";
 import { exchange, Http, isSuccess } from "../Http.ts";
 import { unreachable } from "../ModuleError.ts";
 
-const address = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+const address = `${exchangeRates}/stats/eurofxref/eurofxref-daily.xml`;
 
 /** One of the currencies, such as `<Cube currency='USD' rate='1.0704'/>`. */
 const Quote = Schema.Struct({
