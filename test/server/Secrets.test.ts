@@ -23,7 +23,7 @@ const standingOf = (name: ModuleName) =>
   Effect.flatMap(accountOf(name), ({ standing }) => Effect.fromNullishOr(standing));
 
 const replace = (secret: string, former: FormerFor = "now", setting = "webhookSecret") =>
-  Modules.replaceSecret("gateway", stripe, setting, { value: Redacted.make(secret), former });
+  Modules.replaceSecret("gateway", stripe, setting, { value: Redacted.make(secret), former, endsOn: null });
 
 const refusal = new ModuleError({ reason: "Refused", detail: "The signature is wrong." });
 
@@ -72,8 +72,13 @@ layer(World.layer, { buildPerTest: true })("A secret of a connection", (test) =>
       yield* Schema.decodeEffect(Schema.toType(AccountConnection), { onExcessProperty: "error" })(after);
       assert.deepStrictEqual(after.account, before.account, "nothing else of the account is different");
       assert.deepStrictEqual(after.standing?.secrets, [
-        { name: "secretKey", changedAt: before.standing?.secrets[0]?.changedAt ?? null, changedBy: null },
-        { name: "webhookSecret", changedAt: yield* DateTime.now, changedBy: "Ada" },
+        {
+          name: "secretKey",
+          changedAt: before.standing?.secrets[0]?.changedAt ?? null,
+          changedBy: null,
+          endsOn: null,
+        },
+        { name: "webhookSecret", changedAt: yield* DateTime.now, changedBy: "Ada", endsOn: null },
       ]);
       assert.isTrue(yield* taken("whsec 2"));
       assert.isFalse(yield* taken("whsec"));
@@ -110,6 +115,7 @@ layer(World.layer, { buildPerTest: true })("A secret of a connection", (test) =>
       const mollie = Modules.replaceSecret("gateway", GatewayName.make("mollie"), "apiKey", {
         value: Redacted.make("key"),
         former: "now",
+        endsOn: null,
       });
       World.isWith(yield* Effect.flip(mollie), { _tag: "NotFound" });
       assert.isNull((yield* accountOf(GatewayName.make("mollie"))).standing);

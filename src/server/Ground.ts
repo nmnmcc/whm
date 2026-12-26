@@ -7,7 +7,7 @@ import { Dns, IpNetwork, NetAddress } from "effect/net";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 
-import type { SenderProof } from "#domain/Health";
+import type { SenderRecord } from "#domain/MailAccounts";
 
 import { type Disk, Footing, type MailServer } from "./Footing.ts";
 import { Mailer, named } from "./mail/Mailer.ts";
@@ -38,37 +38,42 @@ const upwards = (domain: string): ReadonlyArray<string> => {
   );
 };
 
-/** Whether a name has a text that begins in some way. */
-const hasText = Effect.fnUntraced(function* (name: string, beginning: string) {
+/** The text of a name that begins in some way. */
+const textOf = Effect.fnUntraced(function* (name: string, beginning: string) {
   const dns = yield* Dns.Dns;
-  return yield* dns.resolve(name, "TXT").pipe(
-    Effect.map(Array.some(({ chunks }) => String.startsWith(beginning)(String.toLowerCase(Array.join(chunks, ""))))),
+  const found = yield* dns.resolve(name, "TXT").pipe(
     Effect.catchIf(
       ({ reason }) => reason === "NotFound",
-      () => Effect.succeed(false),
+      () => Effect.succeed([]),
+    ),
+  );
+  return Option.getOrNull(
+    Array.findFirst(
+      Array.map(found, ({ chunks }) => Array.join(chunks, "")),
+      (text) => String.startsWith(beginning)(String.toLowerCase(text)),
     ),
   );
 });
 
 /**
- * What a domain lacks by which mail servers tell its own mails from forged ones, or nothing if nobody could tell. The
- * keys of DKIM cannot be looked for: only a mail says under which name its key is.
+ * What a domain has by which mail servers tell its own mails from forged ones, or nothing if nobody could tell. The keys
+ * of DKIM cannot be looked for: only a mail says under which name its key is.
  */
-const lacking = Effect.fnUntraced(
+const records = Effect.fnUntraced(
   function* (domain: string) {
-    const [hasSpf, hasDmarc] = yield* Effect.all(
+    const [spf, dmarc] = yield* Effect.all(
       [
-        hasText(domain, "v=spf1"),
-        Effect.map(
-          Effect.findFirst(upwards(domain), (name) => hasText(`_dmarc.${name}`, "v=dmarc1")),
-          Option.isSome,
+        textOf(domain, "v=spf1"),
+        Effect.forEach(upwards(domain), (above) =>
+          Effect.map(textOf(`_dmarc.${above}`, "v=dmarc1"), (text) => ({ name: `_dmarc.${above}`, text })),
         ),
       ],
       { concurrency: 2 },
     );
-    return Option.some<ReadonlyArray<SenderProof>>([
-      ...(hasSpf ? [] : ["SPF" as const]),
-      ...(hasDmarc ? [] : ["DMARC" as const]),
+    const inForce = Array.findFirst(dmarc, ({ text }) => text !== null);
+    return Option.some<ReadonlyArray<SenderRecord>>([
+      { proof: "SPF", name: domain, text: spf },
+      { proof: "DMARC", ...Option.getOrElse(inForce, () => ({ name: `_dmarc.${domain}`, text: null })) },
     ]);
   },
   Effect.catchTag("DnsError", () => Effect.succeedNone),
@@ -118,7 +123,7 @@ export const layer = Layer.effect(
     const route = yield* routeOfEnvironment;
     const known = yield* Cache.make({
       lookup: (domain: string) =>
-        lacking(domain).pipe(Effect.timeoutOrElse({ duration: patience, orElse: () => Effect.succeedNone })),
+        records(domain).pipe(Effect.timeoutOrElse({ duration: patience, orElse: () => Effect.succeedNone })),
       capacity: 100,
       timeToLive: memory,
     });
@@ -135,7 +140,7 @@ export const layer = Layer.effect(
       commit: yield* commit,
       disk: diskOf(yield* Variables.dataDirectory.config),
       mailServer: yield* Effect.cachedWithTTL(mailServer, memory),
-      lacking: (domain) => Cache.get(known, domain),
+      records: (domain) => Cache.get(known, domain),
       isProxyKnown: isProxyKnown(
         yield* Variables.url.config,
         yield* Variables.host.config,

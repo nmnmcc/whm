@@ -3,6 +3,7 @@ import { Array, Duration, Effect, Layer, Record, Redacted, Ref, Schema } from "e
 import { Base64Url } from "effect/encoding";
 import { TestClock } from "effect/testing";
 
+import type { MailAccountId } from "#domain/Ids";
 import { MailAccountInput, MailAccountView, type MailService } from "#domain/MailAccounts";
 import { Email, HostName } from "#domain/Text";
 import { Database } from "#server/database/Database";
@@ -26,6 +27,7 @@ const own: MailAccountInput = {
   service: { _tag: "Password", ...servers },
   departmentId: null,
   sends: true,
+  secretEndsOn: null,
   secret: Redacted.make("first"),
 };
 
@@ -36,7 +38,7 @@ const clear = World.Outside.use((outside) => Ref.set(outside.calls, []));
 const fail = (isSo: boolean) =>
   World.Outside.use(({ trouble }) => Ref.set(trouble, isSo ? World.unreachable : undefined));
 
-const view = (id: Parameters<typeof MailAccounts.view>[0]) => inquiry(MailAccounts.view(id));
+const view = (id: MailAccountId) => Effect.map(inquiry(MailAccounts.view(id)), ({ account }) => account);
 const outgoing = inquiry(MailAccounts.outgoing);
 
 layer(World.layer, { buildPerTest: true })("Mail accounts", (test) => {

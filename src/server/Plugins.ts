@@ -11,6 +11,7 @@ import { NotFound } from "#domain/Errors";
 import { ModuleName } from "#domain/Modules";
 import { type PluginsView, Remains, schemaOf } from "#domain/Plugins";
 
+import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -118,6 +119,8 @@ export const forget = Effect.fn("Plugins.forget")(function* (remains: Remains) {
         const { migrationsSchema, migrationsTable } = recordOf(remains.name);
         yield* client`DROP SCHEMA IF EXISTS ${client(schemaOf(remains.name))} CASCADE`;
         yield* client`DROP TABLE IF EXISTS ${client(migrationsSchema)}.${client(migrationsTable)}`;
+      } else {
+        yield* ConnectionSecrets.forget({ _tag: "Module", kind: remains.kind, name: remains.name });
       }
       yield* audit({ _tag: "RecordDeleted", record: remains.kind, name: remains.name });
     }),

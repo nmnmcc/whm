@@ -15,7 +15,7 @@ export const connections = {
     accessPoint: "E-invoices",
     authority: "Tax",
   },
-  states: { good: "Working", failing: "Failing", waits: "Waits for consent", off: "Off" },
+  states: { good: "Working", failing: "Failing", ending: "Expires soon", waits: "Waits for consent", off: "Off" },
   problems: "Problems",
   /** Those that are off. */
   allOff: "Off",
@@ -59,6 +59,8 @@ export const connections = {
   secrets: "Credentials",
   changedAt: "Entered",
   changedBy: "Entered by",
+  endsOn: "Valid until",
+  validUntil: (day: string) => `Credentials valid until ${day}`,
   replace: "Replace",
   replacing: (secret: string) => `Replace ${secret}`,
   newSecret: "New value",

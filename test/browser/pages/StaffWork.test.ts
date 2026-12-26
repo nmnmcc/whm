@@ -1,11 +1,11 @@
-/** Every page for staff about tickets, projects, content, logs and the work of each. */
+/** Every page for staff about tickets, projects and the work of each. */
 import { layer } from "@effect/vitest";
 
 import { services, walking } from "../walk.ts";
 import { everything, nothingToChange } from "./staff.ts";
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })(
-  "The pages about tickets, projects, content, logs and the work of each",
+  "The pages about tickets, projects and the work of each",
   (it) => {
     it.effect("are right for an administrator", () => everything("work"), { timeout: walking });
 

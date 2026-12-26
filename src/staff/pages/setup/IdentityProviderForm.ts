@@ -18,7 +18,7 @@ export type Values = typeof ProviderEdit.Encoded;
 export const IdentityProviderInputs = <M>(
   h: Html.H<M>,
   words: Wording,
-  { setup: { identityProviders: own } }: StaffTexts,
+  { connections, setup: { identityProviders: own } }: StaffTexts,
   form: Fields.Parts<Values>,
   { back, isStored, site }: { readonly back: string; readonly isStored: boolean; readonly site: Pick<SiteView, "url"> },
 ) => {
@@ -52,6 +52,7 @@ export const IdentityProviderInputs = <M>(
       }),
     fields.text(fields.cell("clientId"), { label: own.clientId }),
     fields.secret(fields.cell("secret"), { label: own.secret, isStored }),
+    fields.optionalDay(fields.cell("secretEndsOn"), { label: connections.endsOn }),
     fields.finish(common.save, back),
   );
 };

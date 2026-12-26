@@ -438,6 +438,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       service: { _tag: "Google", clientId: "aoi-hosting.apps.googleusercontent.com" },
       departmentId: null,
       sends: false,
+      secretEndsOn: null,
       secret: Redacted.make("not a secret"),
     }),
   });

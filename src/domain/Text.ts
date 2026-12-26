@@ -68,6 +68,9 @@ export const Email = Schema.String.pipe(Schema.decode(folded))
   .pipe(Schema.brand("Email"));
 export type Email = typeof Email.Type;
 
+/** The domain of an address. */
+export const mailDomainOf = (address: string): string => Array.lastNonEmpty(String.split(address, "@"));
+
 /** A word by which people find things again, in any script. */
 export const Tag = Schema.String.pipe(Schema.decode(folded))
   .check(Schema.isMaxLength(40), Schema.isPattern(/^[^\s,;、]+$/, expects("word")))

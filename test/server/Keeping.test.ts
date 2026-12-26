@@ -257,6 +257,7 @@ layer(World.layer)("The database", (test) => {
         { name: "jobs_migrations" },
         { name: "kept_calls" },
         { name: "key_days" },
+        { name: "mail_account_days" },
         { name: "server_soundings" },
         { name: "tries" },
       ]);

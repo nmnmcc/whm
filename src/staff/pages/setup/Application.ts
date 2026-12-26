@@ -147,7 +147,7 @@ export const Application = Html.component({
               .children(
                 Head(h, {
                   title: page.title(h.h1),
-                  state: State(h, texts, standing),
+                  state: State(h, words, texts, standing),
                   about: h.a
                     .attrs({ href: application.address.href, rel: "external" })
                     .children(application.address.host),

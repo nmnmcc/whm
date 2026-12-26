@@ -278,7 +278,7 @@ export const Hook = Html.component({
               .children(
                 Head(h, {
                   title: page.title(h.h1),
-                  state: State(h, texts, standing),
+                  state: State(h, words, texts, standing),
                   about: `${own.channels[channel]} – ${place}`,
                   actions: mayChange
                     ? [

@@ -810,6 +810,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const accountId = yield* MailAccounts.add({
         address: Email.make("desk@example.com"),
         service: { _tag: "Google", clientId: "wsctl" },
+        secretEndsOn: null,
         secret: Redacted.make("secret"),
         sends: true,
         departmentId: null,

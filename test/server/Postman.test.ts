@@ -6,6 +6,7 @@ import type { Audience } from "#domain/Mailings";
 import { type DeliveryInput, type TemplateKey, usualDelivery } from "#domain/Templates";
 import { Email, HostName, Line } from "#domain/Text";
 import * as Attachments from "#server/Attachments";
+import * as Connections from "#server/Connections";
 import { Database } from "#server/database/Database";
 import * as MailAccounts from "#server/MailAccounts";
 import * as Mails from "#server/Mails";
@@ -13,6 +14,7 @@ import { inquiry, operation } from "#server/Operation";
 import { Postman } from "#server/Postman";
 import * as Stores from "#server/stores/Stores";
 import * as Templates from "#server/Templates";
+import * as Timeline from "#server/Timeline";
 
 import { addDepartment, stored, upload } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -139,6 +141,37 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
     }),
   );
 
+  test.effect("says at an account what left through it, and what has not, and nothing that left before", () =>
+    Effect.gen(function* () {
+      const { id: customerId, email: address } = yield* World.addCustomer("Ada");
+      const person = yield* World.ownerOf(customerId);
+      const link = Redacted.make("https://my.example/reset/token");
+      const send = (number: number) =>
+        Post.deliver({ _tag: "PersonAt", person, address }, { _tag: "ResetPassword", link }, Post.mailOf(number));
+      yield* send(1);
+      const id = yield* MailAccounts.add({
+        address: email("hello@example.org"),
+        service: { _tag: "SendGrid" },
+        departmentId: null,
+        sends: true,
+        secretEndsOn: null,
+        secret: Redacted.make("key"),
+      });
+      yield* send(2);
+      yield* Post.answer(address, "Refused");
+      yield* Effect.exit(send(3));
+
+      const { today } = yield* inquiry(Connections.mail(id));
+      assert.deepStrictEqual(today, { received: 0, unread: 0, sent: 1 });
+      const failed = yield* inquiry(Timeline.list({ mailAccountId: id, only: "failed" }));
+      assert.lengthOf(failed.entries, 1);
+      assert.lengthOf((yield* inquiry(Timeline.list({ mailAccountId: id }))).entries, 2);
+
+      yield* operation(MailAccounts.remove(id));
+      assert.lengthOf((yield* inquiry(Timeline.list({ kind: "Mail" }))).entries, 3, "the log keeps them");
+    }),
+  );
+
   test.effect("sends no copy of a link that lets someone in, nor one to a mailbox that it reads", () =>
     Effect.gen(function* () {
       const { id, email: address } = yield* World.addCustomer("Ada");
@@ -151,6 +184,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
           imap: { hostname: HostName.make("imap.example.org"), port: null, encryption: "implicit" },
           smtp: null,
         },
+        secretEndsOn: null,
         secret: Redacted.make("secret"),
         departmentId,
         sends: false,
