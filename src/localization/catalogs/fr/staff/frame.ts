@@ -16,6 +16,7 @@ export const frame: StaffTexts["frame"] = {
     splittable: "Séparables jusqu’au",
     bill: (customer: string) => `Nouvelle facture pour ${customer}`,
     creditNote: (number: string) => `Avoir ${number}`,
+    invoices: "Modifications de factures",
     proposals: "Prestations payantes proposées supprimées",
     customer: (name: string) => `Nouveau client ${name}`,
     renewal: (service: string, day: string) => `Facture pour ${service}, ${day}`,

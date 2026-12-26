@@ -104,6 +104,11 @@
 .narrow {
   max-inline-size: var(--measure);
 }
+/* What another system has written may be long, and is moved within its own ground then. */
+.answer {
+  max-block-size: 32rem;
+  overflow: auto;
+}
 .as-is {
   display: contents;
 }

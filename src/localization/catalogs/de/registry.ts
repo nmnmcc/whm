@@ -144,7 +144,6 @@ export const registry: RegistryWords = {
     title: (name: string) => `WHOIS: ${name}`,
     unregistered: "Nicht registriert",
     unknown: "Keine Antwort der Registrierungsstelle",
-    written: "Antwort der Registrierungsstelle",
     registrar: "Registrar",
     registrant: "Domaininhaber",
     hidden: "Nicht angezeigt",
@@ -154,7 +153,13 @@ export const registry: RegistryWords = {
     expiresOn: "Läuft ab am",
     statuses: "Status bei der Registrierungsstelle",
     nameservers: "Nameserver",
-    isSigned: "Signierte Antworten (DNSSEC)",
+    answer: "Rohantwort",
+    signed: "Signiert",
+    unsigned: "Nicht signiert",
+    abuse: "E-Mail des Registrars",
+    askedAt: "Abgefragt am",
+    transfer: "Transfer",
+    movable: { yes: "Möglich", locked: "Gesperrt", no: "Noch nicht möglich" },
   },
   /** What was seen of the domain of a hosting service. */
   hosted: {

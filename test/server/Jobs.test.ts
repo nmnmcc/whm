@@ -1,11 +1,11 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Ref } from "effect";
+import { Array, Effect, Layer, Predicate, Redacted, Ref } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { CustomerId, MailId, UserId } from "#domain/Ids";
+import { CustomerId, HookDeliveryId, MailId, UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import * as Queue from "#server/database/Queue";
-import { Jobs, Unsettled } from "#server/Jobs";
+import { Jobs, nextTries, tell, tellNow, Unsettled } from "#server/Jobs";
 
 import * as World from "../support/world.ts";
 
@@ -53,6 +53,31 @@ layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
         yield* jobs.offer(job);
         assert.instanceOf(yield* Effect.flip(jobs.take("mail")(() => new Unsettled())), Unsettled);
         assert.include(yield* stored, "The log says why.");
+      }),
+    );
+
+    real.effect("knows when a job is tried again, and does it at once if somebody asks for that", () =>
+      Effect.gen(function* () {
+        const jobs = yield* Jobs;
+        const ids = Array.map(["1", "2"], (one) => HookDeliveryId.make(`01948a3e-0000-7000-8000-00000000000${one}`));
+        yield* Effect.forEach(ids, tell);
+        assert.deepStrictEqual(Array.map(ids, yield* nextTries(ids)), [null, null], "their turn is now");
+        const done = yield* Ref.make<ReadonlyArray<Job>>([]);
+        const fails = Effect.flip(jobs.take("news")(() => new Unsettled()));
+        yield* fails;
+        yield* fails;
+        const next = yield* nextTries(ids);
+        assert.lengthOf(Array.filter(Array.map(ids, next), Predicate.isNotNull), 2);
+
+        yield* tellNow(Array.reverse(ids));
+        const take = jobs.take("news")((found) => Ref.update(done, Array.append(found)));
+        yield* take;
+        yield* take;
+        assert.deepStrictEqual(
+          yield* Ref.get(done),
+          Array.map(Array.reverse(ids), (deliveryId) => ({ _tag: "Tell" as const, deliveryId })),
+        );
+        assert.deepStrictEqual(Array.map(ids, yield* nextTries(ids)), [null, null]);
       }),
     );
 

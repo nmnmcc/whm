@@ -14,9 +14,10 @@ import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
 import { auditAccount, inquiry, operation } from "#server/Operation";
 import { Vault } from "#server/security/Vault";
+import * as Sight from "#server/Sight";
 import { troubleOf } from "#server/Trouble";
 
-import { addAdmin, addMember, as, asAdmin, ip } from "../support/desk.ts";
+import { addAdmin, addClerk, addMember, as, asAdmin, ip } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const actors = (filter: TimelineFilter) =>
@@ -59,7 +60,10 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       yield* World.onAccount(id, auditAccount({ _tag: "ProfileChanged" }));
-      assert.deepStrictEqual((yield* inquiry(Logs.activities({}, []))).entries, []);
+      yield* addAdmin("Grete");
+      const nobody = yield* addClerk("Noah", []);
+      const told = yield* Sight.ofDeeds.pipe(asAdmin(nobody));
+      assert.deepStrictEqual((yield* inquiry(Logs.activities({}, told))).entries, []);
     }),
   );
 

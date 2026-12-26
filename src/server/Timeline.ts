@@ -7,7 +7,6 @@
 import { Array, Effect, HashMap, Order, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
-import { EventName, needsOfEvent } from "#domain/Hooks";
 import { EmailLogId, FailureId } from "#domain/Ids";
 import {
   type ActivityEntry,
@@ -27,6 +26,7 @@ import * as Incoming from "./Incoming.ts";
 import * as Logs from "./Logs.ts";
 import * as Mails from "./Mails.ts";
 import * as Search from "./Search.ts";
+import * as Sight from "./Sight.ts";
 import { self } from "./Staff.ts";
 
 const latestFirst = Order.flip(Order.mapInput(Order.String, ({ id }: TimelineEntry) => id));
@@ -40,13 +40,13 @@ const marked =
 const partOf = Effect.fnUntraced(function* (
   { before, ...filter }: TimelineFilter,
   kinds: ReadonlyArray<TimelineKind>,
-  events?: ReadonlyArray<EventName>,
+  told?: Effect.Success<typeof Sight.ofDeeds>,
 ) {
   const { Activity, Call, Failure, Incoming: Arrived, Mail, Mistake } = TimelineEntry.cases;
   const since = before === undefined ? {} : { before };
   const asked = { ...filter, ...since };
   const logs = {
-    Activity: () => Logs.activities(asked, events).pipe(marked((entry) => Activity.make(entry))),
+    Activity: () => Logs.activities(asked, told).pipe(marked((entry) => Activity.make(entry))),
     Call: () => Logs.calls(asked).pipe(marked((entry) => Call.make(entry))),
     Mail: () => Mails.log(asked).pipe(marked((entry) => Mail.make(entry))),
     Incoming: () => Incoming.list(asked).pipe(marked((entry) => Arrived.make(entry))),
@@ -125,9 +125,5 @@ export const of = Effect.fn("Timeline.of")(function* (kind: RelatedKind, id: str
   const filter = { about: id, ...(before === undefined ? {} : { before }) };
   return grants(permissions, "logs")
     ? yield* partOf(filter, only === undefined ? kindsFor(filter) : ["Activity", "Mail", "Failure"])
-    : yield* partOf(
-        filter,
-        ["Activity"],
-        Array.filter(EventName.literals, (event) => grants(permissions, needsOfEvent[event])),
-      );
+    : yield* partOf(filter, ["Activity"], yield* Sight.ofDeeds);
 });

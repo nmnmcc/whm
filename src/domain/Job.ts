@@ -169,6 +169,8 @@ export const Job = Schema.TaggedUnion({
   Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
+  /** Asks whether some names are free that customers want, and tells them of those that are. */
+  WatchedNames: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
   /** Moves the files of a kind that do not lie where such files go. */
   Move: { kind: FileKind },
   /** Makes a copy of everything. */
@@ -202,6 +204,7 @@ export const Task = Schema.Literals([
   "handOver",
   "daily",
   "look",
+  "watchedNames",
   "move",
   "backup",
   "prune",
@@ -234,6 +237,7 @@ export const taskOf = Job.match({
   HandOver: (): Task => "handOver",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
+  WatchedNames: (): Task => "watchedNames",
   Move: (): Task => "move",
   Backup: (): Task => "backup",
   Prune: (): Task => "prune",
@@ -258,6 +262,7 @@ export const matterOf = Job.match({
   TaxRates: () => null,
   Costs: () => null,
   Look: () => null,
+  WatchedNames: () => null,
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   File: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   Usage: ({ serverId: id }): Matter => ({ _tag: "Server", id }),

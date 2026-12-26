@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("fr");
 
 export const hooks: StaffTexts["hooks"] = {
   manual: "Référence des webhooks",
@@ -51,16 +54,42 @@ export const hooks: StaffTexts["hooks"] = {
   event: "Événement",
   customer: "Client",
   state: "État",
-  status: { waiting: "En attente", delivered: "Livré", failed: "Échec" },
-  resendAll: "Renvoyer les échecs",
+  status: { waiting: "En attente", delivered: "Livré", failed: "Abandonné" },
+  retrying: "Nouvelle tentative prévue",
+  undelivered: "Non livrés",
+  allDelivered: "Tout est livré",
+  next: "Prochaine tentative",
+  resendAll: (count) =>
+    plural(count, {
+      one: `Renvoyer ${count.text} événement`,
+      many: `Renvoyer ${count.text} d’événements`,
+      other: `Renvoyer ${count.text} événements`,
+    }),
   resent: "Renvoyé",
   resend: "Renvoyer",
   attempts: "Tentatives",
   noAttempts: "Aucune tentative",
+  number: "Nº",
+  took: "Durée",
+  curl: "Copier en curl",
   answer: "Réponse",
   noAnswer: "Pas de réponse",
   content: "Événement en JSON",
   off: "Désactivé",
+  chosen: "Sélection",
+  count: (count) =>
+    plural(count, {
+      one: `${count.text} événement`,
+      many: `${count.text} d’événements`,
+      other: `${count.text} événements`,
+    }),
+  preview: "Aperçu",
+  never: (count) =>
+    plural(count, {
+      one: `Aucun en ${count.text} jour`,
+      many: `Aucun en ${count.text} de jours`,
+      other: `Aucun en ${count.text} jours`,
+    }),
   usual: "Événements courants",
   everything: "Tous les événements",
   destinations: "Destinations",
@@ -131,6 +160,11 @@ export const hooks: StaffTexts["hooks"] = {
     MailboxChanged: "Boîte aux lettres d’un service modifiée",
     MailboxRemoved: "Boîte aux lettres d’un service supprimée",
     SiteForwardsChanged: "Redirections d’e-mails d’un service modifiées",
+    SiteBackupOrdered: "Sauvegarde d’un service demandée",
+    SiteBackupFailed: "Sauvegarde d’un service échouée",
+    SiteRestoreOrdered: "Restauration d’un service demandée",
+    SiteRestored: "Service restauré à partir d’une sauvegarde",
+    SiteRestoreFailed: "Restauration d’un service échouée",
     UnmatchedMailChanged: "E-mails pour des adresses inconnues d’un service modifiés",
     ServiceEdited: "Service modifié par l’équipe",
     ServiceEntered: "Service saisi à la main",
@@ -217,6 +251,9 @@ export const hooks: StaffTexts["hooks"] = {
     TranslationRemoved: "Traduction d’un article d’aide supprimée",
     IssueTold: "Incident réseau mis à jour",
     FollowingChanged: "Notifications sur le réseau modifiées",
+    NameWatched: "Surveillance d’un domaine commencée",
+    NameUnwatched: "Surveillance d’un domaine arrêtée",
+    WatchedNameFree: "Domaine surveillé disponible",
     IssueFollowed: "Abonnement à un incident réseau",
     IssueUnfollowed: "Désabonnement d’un incident réseau",
     FollowerAdded: "Abonnement d’un visiteur à l’état du réseau",

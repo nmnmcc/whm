@@ -31,7 +31,7 @@ import { DuplicateFilter } from "#domain/Duplicates";
 import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
 import { RequiredStep } from "#domain/Health";
 import { HoldingsDeed } from "#domain/Holdings";
-import { DeliveryFilter, EventArea } from "#domain/Hooks";
+import { EventArea } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
   ActivityId,
@@ -924,12 +924,14 @@ export const StaffRoute = Route.union({
   NewHook: Route.make("/admin/hooks/new"),
   Hook: Route.make("/admin/hooks/:id", {
     params: { id: HookId },
-    /** Whether it was just made as a copy. */
     search: {
-      ...DeliveryFilter.fields,
+      /** Whether what has arrived is listed too. */
+      of: Schema.optionalKey(Schema.Literal("all")),
+      before: Schema.optionalKey(HookDeliveryId),
+      /** Whether it was just made as a copy. */
       copied: Schema.optionalKey(Schema.Literal("yes")),
-      /** The form for another secret, in front of it. */
-      do: Schema.optionalKey(Schema.Literal("secret")),
+      /** The form in front of it: its events and conditions, where it leads, or another secret. */
+      do: Schema.optionalKey(Schema.Literals(["edit", "redirect", "secret"])),
     },
   }),
   HookDelivery: Route.make("/admin/hook-deliveries/:id", { params: { id: HookDeliveryId } }),

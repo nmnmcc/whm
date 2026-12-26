@@ -2,7 +2,7 @@
 import { Array } from "effect";
 
 import { type CustomerNeed, isOnErrand, mayAccess } from "#domain/Access";
-import type { OwnServiceView, ServicePart } from "#domain/Services";
+import { type OwnServiceView, ServicePart } from "#domain/Services";
 import type { CustomerVisit } from "#domain/Site";
 import { isLiveService, isRunningService } from "#domain/Vocabulary";
 
@@ -27,6 +27,7 @@ export const rightsOf = (
     adds: isOpen && productId !== null && may("orders"),
     signsIn: opens && abilities.login,
     mail: opens && abilities.mail,
+    backups: opens && abilities.backups,
     shortcuts: opens ? abilities.shortcuts : [],
     password: opens ? abilities.password : null,
     actions: may("services.change") ? abilities.actions : [],
@@ -44,16 +45,17 @@ export type ServiceRights = ReturnType<typeof rightsOf>;
 
 /** The pages beside the first one that have something to show. */
 export const partsOf = (
-  { changesPlan, ends, mail }: ServiceRights,
+  { backups, changesPlan, ends, mail }: ServiceRights,
   { abilities, cancellation, isMetered, server, space, status }: OwnServiceView,
 ): ReadonlyArray<ServicePart> => {
   const isLive = isLiveService(status);
   const there: Readonly<Record<ServicePart, boolean>> = {
     mail,
+    backups,
     usage: abilities.usage || space !== null || isMetered,
     access: isLive && server !== null,
     plan: changesPlan,
     cancel: ends && cancellation === null,
   };
-  return Array.filter(["mail", "usage", "access", "plan", "cancel"] as const, (part) => there[part]);
+  return Array.filter(ServicePart.literals, (part) => there[part]);
 };

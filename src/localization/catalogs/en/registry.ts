@@ -146,7 +146,6 @@ export const registry = {
     title: (name: string) => `WHOIS: ${name}`,
     unregistered: "Not registered",
     unknown: "No answer from the registry",
-    written: "Answer of the registry",
     registrar: "Registrar",
     registrant: "Registrant",
     hidden: "Not shown",
@@ -156,7 +155,15 @@ export const registry = {
     expiresOn: "Expires on",
     statuses: "Status at the registry",
     nameservers: "Name servers",
-    isSigned: "Signed answers (DNSSEC)",
+    answer: "Raw answer",
+    signed: "Signed",
+    unsigned: "Not signed",
+    /** Where the registrar hears of misuse. */
+    abuse: "Registrar e-mail",
+    askedAt: "Checked at",
+    transfer: "Transfer",
+    /** Whether the domain can go to another registrar today. */
+    movable: { yes: "Possible", locked: "Locked", no: "Not possible yet" },
   },
   /** What was seen of the domain of a hosting service. */
   hosted: {

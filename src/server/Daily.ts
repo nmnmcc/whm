@@ -121,6 +121,7 @@ import { troubleOf } from "./Trouble.ts";
 import * as Upgrades from "./Upgrades.ts";
 import * as Usage from "./Usage.ts";
 import * as Users from "./Users.ts";
+import * as WatchedNames from "./WatchedNames.ts";
 import * as Withdrawals from "./Withdrawals.ts";
 import * as Workbench from "./Workbench.ts";
 
@@ -979,6 +980,12 @@ const looks = atOnce({
   act: operation(Effect.flatMap(Office, ({ settings }) => (settings.lookAtDomains ? Hosted.daily : Effect.succeed(0)))),
 });
 
+/** Names that customers want once they are free. */
+const watchedNames = atOnce({
+  due: Effect.map(WatchedNames.due, (due) => allOf(Array.map(due, ({ customerId }) => ({ customerId })))),
+  act: operation(WatchedNames.daily),
+});
+
 /** Customers for whom nothing runs and nothing is open, and who have not been here for a while. */
 const resting = part({
   find: onlyIf(
@@ -1308,6 +1315,7 @@ const parts = {
   renew: missedRenewals,
   findings: domainFindings,
   look: looks,
+  free_names: watchedNames,
   rest: resting,
   tax_ids: taxIds,
   usage,

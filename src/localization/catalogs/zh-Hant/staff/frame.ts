@@ -16,6 +16,7 @@ export const frame: StaffTexts["frame"] = {
     splittable: "可拆分至",
     bill: (customer: string) => `新帳單，${customer}`,
     creditNote: (number: string) => `貸項通知單 ${number}`,
+    invoices: "帳單變動",
     proposals: "已提出的收費工作將刪除",
     customer: (name: string) => `新客戶 ${name}`,
     renewal: (service: string, day: string) => `${service} 的帳單，${day}`,

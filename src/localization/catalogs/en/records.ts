@@ -241,6 +241,13 @@ export const activity: Messages["activity"] = (format) => ({
   MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
   MailboxRemoved: ({ service, address }) => `Deleted the mailbox ${address} of service ${service}`,
   SiteForwardsChanged: ({ service }) => `Changed the forwarded addresses of service ${service}`,
+  SiteBackupOrdered: ({ service }) => `Ordered a backup of service ${service}`,
+  SiteBackupFailed: ({ service }) => `Backup of service ${service} failed`,
+  SiteRestoreOrdered: ({ madeAt, service }) =>
+    `Ordered service ${service} to be restored from the backup of ${format.moment(madeAt)}`,
+  SiteRestored: ({ madeAt, service }) => `Restored service ${service} from the backup of ${format.moment(madeAt)}`,
+  SiteRestoreFailed: ({ madeAt, service }) =>
+    `Service ${service} was not restored from the backup of ${format.moment(madeAt)}`,
   UnmatchedMailChanged: ({ service }) => `Changed what becomes of mail to unknown addresses of service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
@@ -531,6 +538,9 @@ export const activity: Messages["activity"] = (format) => ({
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   IssueTold: ({ name, status }) => `Network issue “${name}”: ${vocabulary.issueStatus[status]}`,
   FollowingChanged: () => "Changed the notifications about the network",
+  NameWatched: ({ domain }) => `Watched the domain ${format.host(domain)}`,
+  NameUnwatched: ({ domain }) => `Stopped watching the domain ${format.host(domain)}`,
+  WatchedNameFree: ({ domain }) => `The watched domain ${format.host(domain)} is available`,
   IssueFollowed: ({ name }) => `Subscribed to the network issue “${name}”`,
   IssueUnfollowed: ({ name }) => `Unsubscribed from the network issue “${name}”`,
   FollowerAdded: () => "Network status followed by a visitor",

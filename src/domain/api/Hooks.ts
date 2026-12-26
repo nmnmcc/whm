@@ -2,12 +2,15 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
+import { HookConnection } from "../Connections.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import {
   DeliveryEntry,
   DeliveryFilter,
   DeliveryView,
   Destination,
+  EventName,
+  EventPreview,
   HookChoices,
   HookInput,
   HookView,
@@ -16,6 +19,7 @@ import {
   SigningSecret,
 } from "../Hooks.ts";
 import { HookDeliveryId, HookId, SecretId } from "../Ids.ts";
+import { Language } from "../Language.ts";
 import { NotificationChanges, Notifications } from "../Notifications.ts";
 import { Page } from "../Page.ts";
 import { Replacement } from "../Secrets.ts";
@@ -49,10 +53,23 @@ export class HooksApi extends HttpApiGroup.make("hooks")
     HttpApiEndpoint.post("add", "/hooks", { payload: NewHook, success: MadeHook, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
-    /** What the conditions of a hook can name: groups of customers, departments, products and statuses of tickets. */
+    /**
+     * What the conditions of a hook can name: groups of customers, departments, products and statuses of tickets. And
+     * how often each event has happened lately, of those that whoever asks may see.
+     */
     HttpApiEndpoint.get("choices", "/hook-choices", { success: HookChoices, error }),
-    /** A hook: what it waits for, and whom it tells. */
-    HttpApiEndpoint.get("get", "/hooks/:id", { params: hook, success: HookView, error }),
+    /**
+     * What a message about an event says, by the last one within 30 days. It is `null` if there was none, and only for
+     * whoever may see what the event is about.
+     */
+    HttpApiEndpoint.get("preview", "/hook-previews/:event", {
+      params: { event: EventName },
+      query: { language: Language },
+      success: Schema.NullOr(EventPreview),
+      error,
+    }),
+    /** A hook: what it waits for, whom it tells, and how that goes. */
+    HttpApiEndpoint.get("get", "/hooks/:id", { params: hook, success: HookConnection, error }),
     /** Changes a hook. Its secret stays. */
     HttpApiEndpoint.put("edit", "/hooks/:id", { params: hook, payload: HookInput, error })
       .annotate(NeedsOfStaff, "settings.change")
@@ -94,8 +111,8 @@ export class HooksApi extends HttpApiGroup.make("hooks")
       success: Page(DeliveryEntry),
       error,
     }),
-    /** Sends everything again that was given up. */
-    HttpApiEndpoint.post("sendFailed", "/hooks/:id/failed-deliveries", { params: hook, error }).annotate(
+    /** Sends everything now that has not arrived, whether it waits or was given up, in the order in which it happened. */
+    HttpApiEndpoint.post("sendUndelivered", "/hooks/:id/undelivered", { params: hook, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),

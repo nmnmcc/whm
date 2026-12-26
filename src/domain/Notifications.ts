@@ -4,7 +4,7 @@
  */
 import { Array, type Option, Schema } from "effect";
 
-import { EventName } from "./Hooks.ts";
+import { EventCounts, EventName } from "./Hooks.ts";
 import { AdminId, HookId } from "./Ids.ts";
 import { NoticeWay, NoticeWays, StaffNotice } from "./Vocabulary.ts";
 
@@ -77,8 +77,7 @@ export type NotifiedColleague = typeof NotifiedColleague.Type;
 
 /** What there is to know of events beside the hooks that wait for them. */
 export const Notifications = Schema.Struct({
-  /** How often each event has happened within the last 30 days. One that is not named has not. */
-  counts: Schema.Array(Schema.Struct({ event: EventName, count: Schema.Int })),
+  counts: EventCounts,
   /** Whoever asks, and the others if they may see who works here. */
   colleagues: Schema.Array(NotifiedColleague),
 });

@@ -543,6 +543,14 @@ export const mail: Messages["mail"] = {
         "You can manage it here:\n{{link}}",
       ),
     },
+    DomainFree: {
+      subject: "{{domain}} is available",
+      body: letter(
+        "The domain {{domain}}, which was taken when you asked for this message, is available now. Whoever orders it first gets it.",
+        "You can register it here:\n{{link}}",
+        "This is the only message about it. If somebody else is faster, you can have the domain watched again.",
+      ),
+    },
     DomainExpiring: {
       subject: "{{domain}} expires on {{expiresOn}}",
       body: letter(
@@ -1037,6 +1045,7 @@ export const mail: Messages["mail"] = {
     see_differences: "View differences",
     see_dispute: "Open dispute",
     see_domain: "View domain",
+    order_domain: "Register domain",
     see_failures: "View failed work",
     see_invoice: "View invoice",
     see_credit: "View credit",

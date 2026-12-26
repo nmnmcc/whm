@@ -10,7 +10,6 @@ import { Array, DateTime, Effect, HashMap, Option, Predicate, Schema, Stream, St
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
 import { NotFound } from "#domain/Errors";
-import { EventName, needsOfEvent } from "#domain/Hooks";
 import { ActivityId, type AdminId, TicketId, TodoId } from "#domain/Ids";
 import { Matter, RecordId, Related } from "#domain/Matter";
 import { size } from "#domain/Page";
@@ -45,6 +44,7 @@ import { asked, audit, Office, officeWording, operation } from "./Operation.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Search from "./Search.ts";
 import * as Several from "./Several.ts";
+import * as Sight from "./Sight.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 import * as Todos from "./Todos.ts";
@@ -602,7 +602,6 @@ export const settled = Effect.map(standsYet, (stands) => not(stands));
 
 /** What the staff did on a day, the latest first, of what the one who asks may see. */
 export const done = Effect.fn("Workbench.done")(function* ({ adminId, before, day, search }: DoneFilter) {
-  const { permissions } = yield* self;
   const { today } = yield* Office;
   return yield* Logs.activities(
     {
@@ -613,6 +612,6 @@ export const done = Effect.fn("Workbench.done")(function* ({ adminId, before, da
       ...(search === undefined ? {} : { search }),
       ...(before === undefined ? {} : { before: ActivityId.make(before) }),
     },
-    Array.filter(EventName.literals, (event) => grants(permissions, needsOfEvent[event])),
+    yield* Sight.ofDeeds,
   );
 });

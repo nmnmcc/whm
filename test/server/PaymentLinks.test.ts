@@ -206,7 +206,7 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         const { enclosures: files, text } = yield* Post.letterTo(office);
         assert.include(text, payer.note);
         assert.lengthOf(files, 1);
-        const [url] = Option.getOrThrow(String.match(/https:\/\/my\.example\/pay\/\w[\w-]*/u)(text));
+        const [url] = Option.getOrThrow(String.match(/https:\/\/my\.example\/pay\/[\w-]+/u)(text));
         yield* World.liveThrough("2025-02-14");
         yield* pay(tokenOf({ url }));
         const ordered = yield* inquiry(ofAccount(customerId)(Orders.view(order.id)));

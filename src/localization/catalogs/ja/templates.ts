@@ -72,6 +72,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainTransferred: "ドメイン移管の完了",
     DomainTransferFailed: "ドメイン移管の失敗",
     DomainRenewed: "ドメイン更新の完了",
+    DomainFree: "待っていたドメインの登録が可能に",
     DomainExpiring: "ドメインの期限が近いお知らせ",
     DomainExpired: "ドメインの期限切れ",
     DomainEnded: "ドメインの更新不可",

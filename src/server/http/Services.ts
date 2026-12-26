@@ -26,6 +26,7 @@ import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
+import * as SiteBackups from "../SiteBackups.ts";
 import * as SiteMail from "../SiteMail.ts";
 import * as Transitions from "../Transitions.ts";
 import * as Upgrades from "../Upgrades.ts";
@@ -101,6 +102,10 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
       wished((customerId) => SiteMail.changeForwards({ customerId, id }, payload)),
     setUnmatched: ({ params: { id }, payload }) =>
       wished((customerId) => SiteMail.setUnmatched({ customerId, id }, payload)),
+    backups: ({ params: { id } }) => wished((customerId) => SiteBackups.view({ customerId, id })),
+    makeBackup: ({ params: { id } }) => wished((customerId) => SiteBackups.make({ customerId, id })),
+    restoreBackup: ({ params: { backup, id }, payload }) =>
+      wished((customerId) => SiteBackups.restore({ customerId, id }, backup, payload)),
     signIn: ({ params: { id }, query }) =>
       wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
     setPassword: ({ params: { id }, payload }) =>

@@ -2,8 +2,10 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 
+import * as Connections from "../Connections.ts";
 import * as Hooks from "../hooks/Hooks.ts";
 import * as Notifications from "../hooks/Notifications.ts";
+import * as Preview from "../hooks/Preview.ts";
 import { inquiry, operation } from "../Operation.ts";
 
 export const HooksLive = HttpApiBuilder.group(Api, "hooks", (handlers) =>
@@ -13,7 +15,8 @@ export const HooksLive = HttpApiBuilder.group(Api, "hooks", (handlers) =>
     list: () => inquiry(Hooks.list),
     add: ({ payload }) => operation(Hooks.add(payload)),
     choices: () => inquiry(Hooks.choices),
-    get: ({ params }) => inquiry(Hooks.view(params.id)),
+    preview: ({ params, query }) => inquiry(Preview.of(params.event, query.language)),
+    get: ({ params }) => inquiry(Connections.hook(params.id)),
     edit: ({ params, payload }) => operation(Hooks.edit(params.id, payload)),
     remove: ({ params }) => operation(Hooks.remove(params.id)),
     redirect: ({ params, payload }) => operation(Hooks.redirect(params.id, payload)),
@@ -22,7 +25,7 @@ export const HooksLive = HttpApiBuilder.group(Api, "hooks", (handlers) =>
     replaceSecret: ({ params, payload }) => operation(Hooks.replaceSecret(params.id, payload)),
     endSecret: ({ params }) => operation(Hooks.endSecret(params.id, params.secret)),
     deliveries: ({ params, query }) => inquiry(Hooks.deliveryList(params.id, query)),
-    sendFailed: ({ params }) => operation(Hooks.sendFailed(params.id)),
+    sendUndelivered: ({ params }) => operation(Hooks.sendUndelivered(params.id)),
     delivery: ({ params }) => inquiry(Hooks.deliveryView(params.id)),
     sendAgain: ({ params }) => operation(Hooks.sendAgain(params.id)),
   }),

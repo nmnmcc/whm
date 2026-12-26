@@ -546,6 +546,14 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciá-lo aqui:\n{{link}}",
       ),
     },
+    DomainFree: {
+      subject: "{{domain}} está disponível",
+      body: letter(
+        "O domínio {{domain}}, que estava em uso quando você pediu este aviso, agora está disponível. Fica com ele quem fizer o pedido primeiro.",
+        "Você pode registrá-lo aqui:\n{{link}}",
+        "Este é o único aviso sobre ele. Se outra pessoa for mais rápida, você pode pedir o monitoramento de novo.",
+      ),
+    },
     DomainExpiring: {
       subject: "O domínio {{domain}} expira em {{expiresOn}}",
       body: letter(
@@ -1026,6 +1034,7 @@ export const mail: Messages["mail"] = {
     see_differences: "Ver diferenças",
     see_dispute: "Abrir disputa",
     see_domain: "Ver domínio",
+    order_domain: "Registrar domínio",
     see_failures: "Ver tarefas com falha",
     see_invoice: "Ver fatura",
     see_credit: "Ver crédito",

@@ -22,7 +22,7 @@ import { hrefOf } from "./Address.ts";
 import { LookButton } from "./Deeds.ts";
 import { planOf } from "./Frame.ts";
 import { OpenPanel } from "./OpenPanel.ts";
-import { GetMail } from "./Queries.ts";
+import { GetBackups, GetMail } from "./Queries.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { sizeOf } from "./Used.ts";
 
@@ -53,6 +53,28 @@ const MailboxCount = Html.component({
     },
   })
   .pipe(Component.provide(GetMail.layer));
+
+/** When the last backup was made, as soon as the panel has said that. */
+const LastBackup = Html.component({
+  name: "LastBackup",
+  props: Schema.Struct({ id: ServiceId }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words },
+  queries: { backups: { query: GetBackups, args: ({ props: { id } }) => ({ params: { id } }) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) =>
+      h.span.attr("aria-live", "polite").children(
+        AsyncResult.value(h.queries.backups).pipe(
+          Option.flatMap(({ backups }) => Array.head(backups)),
+          Option.match({ onNone: () => "–", onSome: ({ madeAt }) => h.reads.words.format.moment(madeAt) }),
+        ),
+      ),
+  })
+  .pipe(Component.provide(GetBackups.layer));
 
 const Piece = Schema.TaggedUnion({
   Domain: {},
@@ -91,7 +113,7 @@ export const Pieces = Html.component({
       Piece.cases.Hosting.make({}),
       ...(seen === null ? [] : [Piece.cases.Certificate.make({})]),
       ...(Array.contains(parts, "mail") ? [Piece.cases.Mail.make({})] : []),
-      ...(Array.contains(rights.shortcuts, "backups") ? [Piece.cases.Backups.make({})] : []),
+      ...(rights.backups || Array.contains(rights.shortcuts, "backups") ? [Piece.cases.Backups.make({})] : []),
       ...Array.map(addons, (_, index) => Piece.cases.Addon.make({ index })),
     ];
     const addonIn = ({ index }: Extract<Piece, { readonly _tag: "Addon" }>) =>
@@ -125,7 +147,7 @@ export const Pieces = Html.component({
         },
         Certificate: () => seen !== null && seen.certificate._tag === "Shown" && seen.certificate.issuer,
         Mail: () => (rights.mail ? MailboxCount(h, { props: { id } }) : null),
-        Backups: () => null,
+        Backups: () => (rights.backups ? LastBackup(h, { props: { id } }) : null),
         Addon: (which) => {
           const addon = addonIn(which);
           return (
@@ -192,7 +214,10 @@ export const Pieces = Html.component({
           may("services.change") &&
           LookButton(h, { props: { subject: id, label: own.check, look: "text", success: own.checked } }),
         Mail: () => link(own.show, hrefOf(service, "mail"), piece),
-        Backups: () => OpenPanel(h, { props: { id, to: "backups", label: own.open, look: "text" } }),
+        Backups: () =>
+          rights.backups
+            ? link(own.show, hrefOf(service, "backups"), piece)
+            : OpenPanel(h, { props: { id, to: "backups", label: own.open, look: "text" } }),
         Addon: () => null,
       });
 

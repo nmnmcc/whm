@@ -87,6 +87,34 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
     }).pipe(Effect.scoped),
   );
 
+  it.effect("send what has not arrived again, and show a message before it is ever sent", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/connections?kind=hook");
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Orders and tickets", exact: true }).click());
+      yield* asked(() => page.getByRole("heading", { name: "Orders and tickets", level: 1 }).waitFor());
+
+      // Its events are chosen in front of the page, with how often each has happened and what a message says.
+      yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).click());
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByText(/^Selected · \d+$/u).waitFor());
+      yield* asked(() => front.getByRole("heading", { name: /^Preview: /u }).waitFor());
+      yield* asked(() => front.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+
+      yield* asked(() => page.getByRole("button", { name: "Send test", exact: true }).click());
+      yield* seen(page, "Test sent");
+      yield* asked(() =>
+        page.getByRole("navigation", { name: "Deliveries" }).getByRole("link", { name: "All" }).click(),
+      );
+      yield* asked(() => page.getByRole("row").nth(1).getByRole("link").first().click());
+      yield* asked(() => page.getByRole("heading", { name: "Attempts", exact: true }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are told of the events that a table ticks for them, as colleagues are", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

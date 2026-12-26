@@ -969,6 +969,7 @@ const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
 const none: PanelAbilities = {
   login: false,
   mail: false,
+  backups: false,
   shortcuts: [],
   usage: false,
   password: null,
@@ -994,6 +995,7 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
         return {
           login: panel.login !== undefined,
           mail: panel.mail !== undefined && Predicate.isNotNull(service.domain),
+          backups: panel.backups !== undefined,
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
           usage: panel.usage !== undefined,
           password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",

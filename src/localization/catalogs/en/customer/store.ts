@@ -96,6 +96,19 @@ export const store = {
     lengths: (extension: string, shortest: number, longest: number): string =>
       `Names with ${extension} have ${shortest} to ${longest} characters before it`,
     whois: "WHOIS",
+    whoisWays: {
+      register: (price: string): string => `Register ${price}`,
+      transfer: (price: string): string => `Transfer ${price}`,
+    },
+    /** Of a name that somebody else has. A mail tells of the first day on which it is free. */
+    watch: {
+      start: "Notify when free",
+      stop: "Stop notification",
+      started: "E-mail follows on the day the domain is free",
+      title: "Watched domains",
+      since: "Since",
+      end: "Stop",
+    },
     price: "Price",
     term: (price: string, n: Count): string =>
       plural(n, { one: `${price} for ${n.text} year`, other: `${price} for ${n.text} years` }),

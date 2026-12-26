@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
-import { Domain } from "@nmnmcc/wsctl/plugin";
+import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Received, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Option, Predicate, Schema } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Schema, String } from "effect";
 
 import { enhance } from "../src/Enhance.ts";
 
@@ -120,6 +120,28 @@ const open = (answers: Readonly<Record<string, Answer>>) =>
 const placed = { ...account, data: { orgId: customer, subscriptionId: "42" } };
 
 const page = "offset=0&limit=100";
+
+const backupsOf = ({ backups }: Panel.Panel) =>
+  backups === undefined ? Effect.die("There are no backups.") : Effect.succeed(backups);
+
+/** The website of the subscription, beside that of another one, and where its backups are. */
+const sites = {
+  [`GET /api/orgs/${customer}/websites`]: listing([
+    site("other.example", { id: "0d6b9f24-8a1e-4c37-b5f2-7e3a9c1d4b60", subscriptionId: 41 }),
+    site("example.com"),
+  ]),
+};
+const shelf = `/api/orgs/${customer}/websites/${website}/backups`;
+const status = `/api/orgs/${customer}/websites/${website}/status/backup`;
+/** What goes on there now. */
+const going = (action: string) => json({ id: 1, websiteId: website, startedAt: "2025-01-15T12:00:00Z", action });
+const make = (answers: Readonly<Record<string, Answer>>) =>
+  Effect.gen(function* () {
+    const { panel, requests } = yield* open({ ...sites, ...answers });
+    const backups = yield* backupsOf(panel);
+    return { made: backups.make?.(placed) ?? Effect.die("No backup can be made."), requests };
+  });
+const one = { id: 7, startedAt: "2025-01-14T02:00:00Z", finishedAt: "2025-01-14T02:03:00Z", size: 314572800 };
 
 layer(database())("Enhance", (it) => {
   it.effect("asks the API of the control panel with the token of the main organization", () =>
@@ -482,6 +504,87 @@ layer(database())("Enhance", (it) => {
       assert.deepStrictEqual(packages, [
         { name: "Basic", limits: { disk: 10240, traffic: null, websites: 1, mailboxes: 5, databases: undefined } },
       ]);
+    }),
+  );
+
+  it.effect("tells the backups of the website of a subscription, without those that came to nothing", () =>
+    Effect.gen(function* () {
+      const { panel, requests } = yield* open({
+        ...sites,
+        [`GET ${shelf}`]: json({
+          items: [
+            { ...one, homeDirStatus: "successful", mysqlDbsStatus: "successful", emailsStatus: "failed" },
+            { ...one, id: 8, homeDirStatus: "failed" },
+            { ...one, id: 9, finishedAt: undefined, homeDirStatus: "started" },
+          ],
+        }),
+      });
+      assert.deepStrictEqual<unknown>(yield* (yield* backupsOf(panel)).all(placed), {
+        backups: [
+          {
+            id: "7",
+            madeAt: DateTime.makeUnsafe("2025-01-14T02:00:00Z"),
+            parts: ["files", "databases"],
+            megabytes: 300,
+          },
+        ],
+        most: null,
+      });
+      assert.deepStrictEqual(yield* requests, [[`GET /api/orgs/${customer}/websites?${page}`], [`GET ${shelf}`]]);
+      const empty = yield* open({ [`GET /api/orgs/${customer}/websites`]: listing([]) });
+      const failure = yield* failureOf((yield* backupsOf(empty.panel)).all(placed));
+      assert.strictEqual(failure.reason, "Refused");
+    }),
+  );
+
+  it.effect("makes a backup with the mail, and goes on if that takes longer than anybody waits", () =>
+    Effect.gen(function* () {
+      const usual = yield* make({ [`POST ${shelf}`]: none(200) });
+      yield* usual.made;
+      assert.deepStrictEqual(Array.drop(yield* usual.requests, 1), [[`POST ${shelf}?includeEmails=true`, "{}"]]);
+      const long = yield* make({ [`POST ${shelf}`]: none(504), [`GET ${status}`]: going("backup") });
+      yield* long.made;
+      const other = yield* make({ [`POST ${shelf}`]: none(504), [`GET ${status}`]: going("restore") });
+      assert.strictEqual((yield* failureOf(other.made)).reason, "Unreachable");
+      const nothing = yield* make({ [`POST ${shelf}`]: none(504) });
+      assert.strictEqual((yield* failureOf(nothing.made)).reason, "Unreachable");
+    }),
+  );
+
+  it.effect("brings back files or all mailboxes of a backup, and tells what has become of it", () =>
+    Effect.gen(function* () {
+      const answers = {
+        ...sites,
+        [`GET ${shelf}/7`]: json({ ...one, emails: ["info@example.com", "jo@example.com"] }),
+        [`PUT ${shelf}/7`]: none(204),
+      };
+      const { panel, requests } = yield* open(answers);
+      const backups = yield* backupsOf(panel);
+      yield* backups.restore(placed, "7", ["files", "databases"]);
+      yield* backups.restore(placed, "7", ["databases", "mail"]);
+      assert.deepStrictEqual(
+        Array.filter(yield* requests, ([line = ""]) => String.startsWith("PUT")(line)),
+        [
+          [`PUT ${shelf}/7`, '{"restoreFiles":true,"restoreEmails":[]}'],
+          [`PUT ${shelf}/7`, '{"restoreFiles":false,"restoreEmails":["info@example.com","jo@example.com"]}'],
+        ],
+      );
+      const since = DateTime.makeUnsafe("2025-01-15T12:00:00Z");
+      const outcome = (answer: Reply) =>
+        Effect.gen(function* () {
+          const asked = yield* open({ ...answers, [`GET ${shelf}/7/restore_status`]: answer });
+          return yield* (yield* backupsOf(asked.panel)).restored(placed, "7", since);
+        });
+      const ran = {
+        startedAt: "2025-01-15T12:00:05Z",
+        finishedAt: "2025-01-15T12:04:00Z",
+        homeDirStatus: "successful",
+      };
+      assert.strictEqual(yield* outcome(json(ran)), "done");
+      assert.strictEqual(yield* outcome(json({ ...ran, mysqlDbsStatus: "failed" })), "failed");
+      assert.strictEqual(yield* outcome(json({ ...ran, finishedAt: undefined })), "running");
+      assert.strictEqual(yield* outcome(json({ ...ran, startedAt: "2025-01-10T12:00:00Z" })), "running");
+      assert.strictEqual(yield* outcome(none(404)), "running");
     }),
   );
 });

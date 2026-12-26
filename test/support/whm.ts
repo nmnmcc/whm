@@ -6,7 +6,7 @@
 import { createServer } from "node:https";
 
 import { NodeHttpServer } from "@effect/platform-node";
-import { Array, Context, Effect, HashMap, Layer, Option, Ref, String } from "effect";
+import { Array, Context, DateTime, Effect, HashMap, Layer, Option, Ref, String } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse, UrlParams } from "effect/http";
 
 import { refused } from "#server/modules/ModuleError";
@@ -21,16 +21,18 @@ interface Kept {
   readonly forwards: ReadonlyArray<{ readonly dest: string; readonly forward: string }>;
   /** What becomes of mail to other addresses, in cPanel's own words. */
   readonly unmatched: string;
+  /** The day that the account went back to last, and when that was, in seconds since 1970. */
+  readonly restored: { readonly day: string; readonly finished: number } | null;
 }
 
-/** The mail of an account as cPanel makes it. */
-const freshMail = { mailboxes: [], forwards: [], unmatched: '":fail: No Such User Here"' };
+/** What cPanel makes with an account. */
+const fresh = { mailboxes: [], forwards: [], unmatched: '":fail: No Such User Here"', restored: null };
 
 /** The accounts that somebody has made there by hand. */
 const byHand: HashMap.HashMap<string, Kept> = HashMap.make([
   "toechter",
   {
-    ...freshMail,
+    ...fresh,
     domain: "toechter.example",
     email: "lena@example.com",
     suspended: false,
@@ -70,7 +72,7 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
   const change = (user: string, how: (kept: Kept) => Kept) => Ref.update(accounts, HashMap.modify(user, how));
   /** What cPanel's own API does with the mail of an account. */
   const mailing = Effect.fnUntraced(function* (owner: string, name: string, said: (key: string) => string) {
-    const kept = Option.getOrElse(HashMap.get(yield* Ref.get(accounts), owner), () => freshMail);
+    const kept = Option.getOrElse(HashMap.get(yield* Ref.get(accounts), owner), () => fresh);
     const address = `${said("email")}@${said("domain")}`;
     switch (name) {
       case "list_pops_with_disk":
@@ -124,6 +126,7 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
   return Effect.fnUntraced(function* (name: string, said: (key: string) => string) {
     const user = said("user") || said("username");
     const known = HashMap.get(yield* Ref.get(accounts), user);
+    const now = yield* DateTime.now;
     switch (name) {
       case "version":
         return { version: "11.130.0" };
@@ -143,7 +146,7 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
         if (!Array.some(packages, (each) => each.name === said("plan"))) {
           return yield* refused(`The package “${said("plan")}” does not exist.`);
         }
-        const kept: Kept = { ...freshMail, domain: said("domain"), email: said("contactemail"), suspended: false };
+        const kept: Kept = { ...fresh, domain: said("domain"), email: said("contactemail"), suspended: false };
         return yield* Effect.as(Ref.update(accounts, HashMap.set(user, kept)), {});
       }
       case "removeacct":
@@ -160,6 +163,39 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
         );
       case "accountsummary":
         return { acct: Option.isSome(known) ? [{ diskused: "412M", disklimit: "10240M" }] : [] };
+      // It makes a backup of each account every night, and keeps five of them.
+      case "backup_set_list": {
+        const days = Array.makeBy(5, (index) => DateTime.formatIsoDateUtc(DateTime.subtract(now, { days: 5 - index })));
+        return {
+          backup_set: Array.map(Array.fromIterable(HashMap.keys(yield* Ref.get(accounts))), (each) => ({
+            user: each,
+            backup_date: days,
+          })),
+        };
+      }
+      // Going back to one takes it no time.
+      case "restore_queue_add_task": {
+        const restored = { day: said("restore_point"), finished: Math.ceil(DateTime.toEpochMillis(now) / 1000) };
+        return yield* Effect.as(
+          change(user, (kept) => ({ ...kept, restored })),
+          {},
+        );
+      }
+      case "restore_queue_state":
+        return { active: [], completed: [], is_active: 0, pending: [] };
+      case "restore_queue_list_completed":
+        return {
+          restore_job: Array.flatMap(HashMap.toEntries(yield* Ref.get(accounts)), ([each, { restored }]) =>
+            restored === null
+              ? []
+              : [
+                  {
+                    restore_job: { user: each, restore_point: `${restored.day}T00:00:00.000Z` },
+                    status_info: { finished: `${restored.finished}`, result: 1 },
+                  },
+                ],
+          ),
+        };
       case "list_integration_links":
         return { links: [] };
       case "uapi_cpanel":

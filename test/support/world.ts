@@ -82,6 +82,7 @@ import { Fingerprint, type ShownCertificate } from "#domain/Servers";
 import { PanelWork, type PasswordChange, type StaffSuspension, type Usage } from "#domain/Services";
 import { deviceOf } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
+import type { SiteBackup } from "#domain/SiteBackups";
 import type { SiteMail } from "#domain/SiteMail";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
@@ -231,6 +232,12 @@ export class Outside extends Context.Service<
     readonly accounts: Ref.Ref<HashMap.HashMap<string, PanelAccount>>;
     /** The mail of those accounts in which something of it was changed. */
     readonly siteMails: Ref.Ref<HashMap.HashMap<string, SiteMail>>;
+    /** The backups of every account there, how many are kept, and what has become of the one that was gone back to. */
+    readonly backups: Ref.Ref<{
+      readonly backups: ReadonlyArray<SiteBackup>;
+      readonly most: number | null;
+      readonly restored: Panel.RestoreState;
+    }>;
     /** The packages of the server. */
     readonly packages: Ref.Ref<ReadonlyArray<PanelPackage>>;
     readonly domains: Ref.Ref<HashMap.HashMap<HostName, RegisteredDomain>>;
@@ -272,6 +279,11 @@ export class Outside extends Context.Service<
     Effect.all({
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
       siteMails: Ref.make(HashMap.empty<string, SiteMail>()),
+      backups: Ref.make<{
+        readonly backups: ReadonlyArray<SiteBackup>;
+        readonly most: number | null;
+        readonly restored: Panel.RestoreState;
+      }>({ backups: [], most: null, restored: "running" }),
       packages: Ref.make<ReadonlyArray<PanelPackage>>([]),
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
       costs: Ref.make<ReadonlyArray<ExtensionCosts>>(priceList),
@@ -356,6 +368,16 @@ const changeMail = (outside: Outer, call: string, account: Panel.Held, how: (mai
     yield* Ref.update(outside.siteMails, HashMap.set(account.username, how(mail)));
   });
 
+/** What an account of the panel goes back to. It makes backups and brings them back only when a test says so. */
+const backupsAt = (outside: Outer): Panel.PanelBackups => ({
+  always: ["databases"],
+  all: () => Effect.andThen(asked(outside, "backups"), Ref.get(outside.backups)),
+  make: ({ domain }) => called(outside, `backup ${domain}`),
+  restore: ({ domain }, id, parts) => called(outside, `restore ${domain} ${id} ${Array.join(parts, ",")}`),
+  restored: () =>
+    Effect.map(Effect.andThen(asked(outside, "restored"), Ref.get(outside.backups)), Struct.get("restored")),
+});
+
 /** A panel that keeps its accounts outside, with the plan of the product unless an option chooses another. */
 const played = (outside: Outer, plan: string): Panel.Panel => ({
   create: (account) =>
@@ -388,6 +410,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
     ),
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
+  backups: backupsAt(outside),
   mail: {
     mailboxes: (account) => Effect.map(mailAt(outside, account), ({ mailboxes }) => mailboxes),
     forwards: (account) => Effect.map(mailAt(outside, account), ({ forwards }) => forwards),
@@ -764,6 +787,9 @@ const jobs = ({ waiting }: Outer) =>
               Array.append(all, { id: options?.id, occasion, job: asJob(asText(job)) }),
         ),
       ),
+    // Whatever waits is done when a test says so.
+    due: () => Effect.succeed([]),
+    hurry: () => Effect.void,
     backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
     drop: (keys) =>
       Ref.update(waiting, (all) =>

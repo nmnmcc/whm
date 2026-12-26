@@ -7,9 +7,12 @@ import { LinkButton } from "./Button.ts";
 import { Find } from "./Find.ts";
 import { IconName } from "./Icon.ts";
 import { Page } from "./Page.ts";
+import { Head } from "./Record.ts";
 import { Words } from "./Words.ts";
 
 const WaysOn = Schema.Struct({
+  /** The address that was asked for. */
+  path: Schema.String,
   /** The likeliest first. */
   links: Schema.Array(Schema.Struct({ label: Schema.String, icon: IconName, href: Schema.String })),
   /** Where to look for what was meant, if there is such a place, beginning with what the address tells of it. */
@@ -41,11 +44,11 @@ export const Missing = Html.component({
       props: { title, isPrivate: true },
       view: (page) =>
         h.section
-          .class("stack")
+          .class("stack stack-l")
           .children(
-            page.title(h.h1),
-            h.div.class("row").children(...Array.map(ways.links, (link) => LinkButton(h, { ...link }).key(link.href))),
+            Head(h, { title: page.title(h.h1.class("display")), about: h.code(ways.path) }),
             ways.search !== null && Find(h, words, ways.search),
+            h.div.class("row").children(...Array.map(ways.links, (link) => LinkButton(h, { ...link }).key(link.href))),
           ),
     });
   },
