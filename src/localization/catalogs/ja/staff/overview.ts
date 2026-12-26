@@ -13,6 +13,7 @@ export const overview: StaffTexts["overview"] = {
     customers: (count) => `顧客${count.text}名`,
     byCustomer: "顧客別の期限超過請求書",
     byOrder: "注文を順に確認",
+    permissions: "権限の申請",
     assign: "担当者を設定",
     plan: "期限を変更",
     planHint: "未指定の場合：それぞれ本来の期限",

@@ -24,6 +24,7 @@ import type {
   ProjectMessageId,
   RoleId,
   SavedViewId,
+  ServerId,
   StaffNoteId,
   StaffNoteVersionId,
   TicketReplyId,
@@ -37,6 +38,7 @@ import { HandWork } from "#domain/Todos";
 import { QueueKind } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";
+import { servers } from "./catalog.ts";
 import { customerNotes } from "./customers.ts";
 import { projectMessages } from "./projects.ts";
 import { ticketReplies } from "./support.ts";
@@ -136,6 +138,10 @@ export const calendarEvents = snakeCase.table(
     endsAt: text().$type<ClockTime>(),
     repeats: repetition(),
     until: day(),
+    /** The server at which something is done. */
+    serverId: uuid()
+      .$type<ServerId>()
+      .references(() => servers.id, { onDelete: "set null" }),
   },
   (t) => [
     check(
@@ -144,6 +150,7 @@ export const calendarEvents = snakeCase.table(
         and (${t.endsAt} is null or (${t.startsAt} is not null and (${t.endsOn} > ${t.startsOn} or ${t.endsAt} > ${t.startsAt})))`,
     ),
     index().on(t.startsOn),
+    index().on(t.serverId),
   ],
 );
 

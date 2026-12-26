@@ -1116,6 +1116,10 @@ export const setup: StaffTexts["setup"] = {
     usualAddress: "Endereço da conta de e-mail",
   },
   admins: {
+    asked: "Pedido de permissões",
+    asks: "Pedido",
+    askedAt: "Pedido em",
+    decline: "Recusar",
     add: "Nova conta de administrador",
     edit: "Editar a conta de administrador",
     email: "E-mail",

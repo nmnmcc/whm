@@ -17,9 +17,8 @@ import { Languages } from "#components/Languages";
 import { AskAgain, Leave } from "#components/Leave";
 import { Menu, MenuButton, MenuLink, MenuPart } from "#components/Menu";
 import { Ways } from "#components/Missing";
-import { Page, titledBy } from "#components/Page";
+import { titledBy } from "#components/Page";
 import { Around, Path } from "#components/Place";
-import { Figures } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { SessionOver } from "#components/SessionOver";
 import { Sign } from "#components/Sign";
@@ -33,11 +32,11 @@ import type { SharedMessages } from "#localization/Messages";
 import * as Answering from "./Answering.ts";
 import { commands, outside, portraitAt } from "./Client.ts";
 import { Side } from "./CustomerBar.ts";
+import { Forbidden } from "./Forbidden.ts";
 import { going } from "./Going.ts";
 import * as Navigation from "./Navigation.ts";
 import { Notices } from "./Notices.ts";
 import { show } from "./Pages.ts";
-import { neededName } from "./Permissions.ts";
 import { needsOf, StaffRoute, usualOn } from "./routes.ts";
 import { FindEverything, SearchField } from "./Search.ts";
 import { SetupColumn } from "./SetupColumn.ts";
@@ -66,7 +65,7 @@ const Message = UiSchema.TaggedEnum({
 });
 
 /** Somebody has pressed the button in what was told. */
-const takeBack = (id: string) => Message.TookBack({ id });
+const takingBack = { pressed: (id: string) => Message.TookBack({ id }), hasKey: true };
 
 /** The page is made with what was true when it was opened, so this is asked for once it is there. */
 class GetSurroundings extends UiHttpApi.QueryService<GetSurroundings>()("staff/GetSurroundings", {
@@ -171,7 +170,7 @@ const Frame = Html.component({
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
 
     if (session === null) {
-      return Telling(h, words, takeBack, () =>
+      return Telling(h, words, takingBack, () =>
         h.div
           .class("entrance")
           .children(
@@ -394,7 +393,8 @@ const Frame = Html.component({
                     .children(texts.settings.section.maintenance),
               ),
           Rights(h, {
-            props: { granted: session.permissions, usual: usualOn(route) },
+            // Asking for a page takes no permission.
+            props: { granted: session.permissions, usual: isOpenToThem ? usualOn(route) : null },
             view: () =>
               Around(h, {
                 props: { shared: isOpenToThem ? Navigation.sharedBy(texts, here, route, session) : null },
@@ -402,29 +402,19 @@ const Frame = Html.component({
                   Ways(h, {
                     props: waysOn,
                     view: () =>
-                      main.class(hasColumn && "content-setup").children(
-                        Path(h, words, Navigation.above(texts, here, route)),
-                        hasColumn && SetupColumn(h, { props: { route } }),
-                        isOpenToThem
-                          ? show(h, words, route)
-                          : Page(h, {
-                              key: "forbidden",
-                              props: { title: common.forbiddenPage },
-                              view: (page) =>
-                                h.section.class("stack stack-l").children(
-                                  page.title(h.h1),
-                                  Figures(h, [
-                                    [
-                                      frame.forbidden.needed,
-                                      words.format.list(
-                                        Array.map(needsOf(route._tag), (needed) => neededName(texts, needed)),
-                                      ),
-                                    ],
-                                    [frame.forbidden.address, path],
-                                  ]),
-                                ),
-                            }),
-                      ),
+                      main
+                        .class(hasColumn && "content-setup")
+                        .children(
+                          Path(
+                            h,
+                            words,
+                            isOpenToThem ? Navigation.above(texts, here, route) : Navigation.placeOf(texts, route),
+                          ),
+                          hasColumn && SetupColumn(h, { props: { route } }),
+                          isOpenToThem
+                            ? show(h, words, route)
+                            : Forbidden(h, { key: "forbidden", props: { needs: needsOf(route._tag), path } }),
+                        ),
                   }),
               }),
           }),
@@ -442,7 +432,7 @@ const Frame = Html.component({
         Confirm(h, { props: { realm: "staff" } }),
         SessionOver(h, { props: { door: StaffRoute.SignIn.href({ search: { next: StaffRoute.print(route) } }) } }),
       );
-    return Telling(h, words, takeBack, office);
+    return Telling(h, words, takingBack, office);
   },
 });
 

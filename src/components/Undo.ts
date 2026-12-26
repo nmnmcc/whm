@@ -3,7 +3,7 @@ import { Context, Effect, Layer, PubSub, Schema, Stream } from "effect";
 import { Command, Subscription } from "effect/ui";
 import { Toaster } from "effect/ui/kit";
 
-import { offering } from "./Toasts.ts";
+import { reversible } from "./Toasts.ts";
 import type { Wording } from "./Words.ts";
 
 /** Carries a press on the button from the edge of the window to the part of the page that knows what to take back. */
@@ -24,7 +24,7 @@ export class Undo extends Command.Service<Undo>()("Undo", { args: { id: Schema.S
 
 /** Tells what was done, and offers to take it back. */
 export const undoable = ({ messages: { common } }: Wording, id: string, message = common.saved) =>
-  offering(id, message, common.undo);
+  reversible(id, message, common.undo);
 
 /** Hears of the button. Once nobody would hear of it any more, what was told goes away. */
 export const undone = <M>(id: string, message: () => M) =>

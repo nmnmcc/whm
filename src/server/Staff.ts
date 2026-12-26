@@ -10,7 +10,7 @@ import type { StaffSession } from "#domain/Access";
 import { addDays, ofInstant } from "#domain/CalendarDate";
 import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, LetInId, RoleId, SessionId } from "#domain/Ids";
-import { common, covers, grants, type Permission } from "#domain/Permission";
+import { common, covers, grants, lacking, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { Replacement } from "#domain/Secrets";
 import {
@@ -113,11 +113,34 @@ export const addRole = Effect.fn("Staff.addRole")(function* (input: RoleInput) {
   return id;
 });
 
+/** Ends what administrators ask for and may do by now. */
+const settleRequests = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const writer = yield* Writer;
+  const asking = yield* read.query.admins.findMany({
+    where: { request: { isNotNull: true } },
+    columns: { id: true, request: true },
+    with: { role: { columns: { permissions: true } } },
+  });
+  yield* Effect.forEach(
+    asking,
+    ({ id, request, role }) => {
+      const needs = lacking(role.permissions, request?.needs ?? []);
+      return writer
+        .update(admins)
+        .set({ request: request === null || Array.isReadonlyArrayEmpty(needs) ? null : { ...request, needs } })
+        .where(eq(admins.id, id));
+    },
+    { discard: true },
+  );
+});
+
 export const editRole = Effect.fn("Staff.editRole")(function* (id: RoleId, input: RoleInput) {
   const writer = yield* Writer;
   yield* roleOf(id);
   yield* requireOwn(input.permissions);
   yield* writer.update(roles).set(input).where(eq(roles.id, id));
+  yield* settleRequests;
   yield* roleSaved(input.name);
 });
 
@@ -268,6 +291,7 @@ export const edit = Effect.fn("Staff.edit")(function* (id: AdminId, { department
   const before = yield* managed(id);
   yield* roleOf(values.roleId);
   yield* writer.update(admins).set(values).where(eq(admins.id, id));
+  yield* settleRequests;
   yield* assign(id, departments);
   yield* adminSaved(values.name);
   const person = personOf(id);

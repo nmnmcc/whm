@@ -34,15 +34,16 @@ export const CustomerMails = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerMails", ({ id }) =>
         h.div.class("stack").children(
-          h.div.children(
-            h.a
-              .class("button")
-              .attr("href", StaffRoute.WriteMail.href({ search: { customer: id } }))
-              .children(texts.customers.customer.write),
-          ),
+          visit.sees("WriteMail") &&
+            h.div.children(
+              h.a
+                .class("button")
+                .attr("href", StaffRoute.WriteMail.href({ search: { customer: id } }))
+                .children(texts.customers.customer.write),
+            ),
           Loaded(h, words, h.queries.mails, (mails) =>
             h.div.class("stack").children(
               Array.isReadonlyArrayNonEmpty(mails.entries)

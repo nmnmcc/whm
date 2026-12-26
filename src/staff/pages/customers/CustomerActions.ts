@@ -57,7 +57,8 @@ export const CustomerActions = Html.component({
       const search = { customer: id };
       const isOpen = status !== "closed";
 
-      const page = (tag: StaffRoute["_tag"], entry: More.Entry) => isOpen && visit.sees(tag) && entry;
+      const page = (entry: Extract<More.Entry, { readonly href: string }>) =>
+        isOpen && visit.opens(entry.href) && entry;
       const bills = isOpen && visit.may("billing.change");
       const ends = visit.may("customers.delete");
       const canAct = isOpen && visit.may("customers.act");
@@ -69,43 +70,43 @@ export const CustomerActions = Html.component({
           label: own.act,
           icon: "switch",
         },
-        page("NewService", {
+        page({
           href: StaffRoute.NewService.href({ params }),
           label: titles.NewService,
           icon: "server",
           group: sell,
         }),
-        page("NewDomain", {
+        page({
           href: StaffRoute.NewDomain.href({ params }),
           label: titles.NewDomain,
           icon: "domain",
           group: sell,
         }),
-        page("NewQuote", {
+        page({
           href: StaffRoute.NewQuote.href({ search }),
           label: titles.NewQuote,
           icon: "file",
           group: sell,
         }),
-        page("NewInvoice", {
+        page({
           href: StaffRoute.NewInvoice.href({ params }),
           label: titles.NewInvoice,
           icon: "invoice",
           group: bill,
         }),
-        page("NewBillable", {
+        page({
           href: StaffRoute.NewBillable.href({ params }),
           label: titles.NewBillable,
           icon: "add",
           group: bill,
         }),
-        page("NewTransaction", {
+        page({
           href: StaffRoute.NewTransaction.href({ params }),
           label: titles.NewTransaction,
           icon: "payment",
           group: bill,
         }),
-        page("Renewals", {
+        page({
           href: StaffRoute.Renewals.href({ params }),
           label: titles.Renewals,
           icon: "renew",
@@ -123,7 +124,7 @@ export const CustomerActions = Html.component({
           icon: "payment",
           group: bill,
         },
-        page("NewTicket", {
+        page({
           href: StaffRoute.NewTicket.href({ search }),
           label: titles.NewTicket,
           icon: "ticket",
@@ -135,7 +136,7 @@ export const CustomerActions = Html.component({
           icon: "phone",
           group: support,
         },
-        page("Mailings", {
+        page({
           href: StaffRoute.WriteMail.href({ search }),
           label: own.write,
           icon: "mail",

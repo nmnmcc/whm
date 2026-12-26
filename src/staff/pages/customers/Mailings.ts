@@ -19,6 +19,7 @@ import type { FollowUpEntry } from "#domain/FollowUps";
 import { queries } from "../../Client.ts";
 import { type MailingView, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { ConditionsLine, conditionLayers, GetChoices } from "./Conditions.ts";
 import { CampaignBadge } from "./Progress.ts";
 
@@ -48,7 +49,7 @@ export const Mailings = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Mailings"]) }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     campaigns: {
       query: ListCampaigns,
@@ -83,7 +84,7 @@ export const Mailings = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { campaigns: own, setup, titles } = texts;
       const { format } = words;
       const { before, search, view } = h.props.route.search;
@@ -102,13 +103,15 @@ export const Mailings = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
-                LinkButton(h, { label: own.add, icon: "add", look: "main", href: StaffRoute.NewCampaign.href() }),
-                LinkButton(h, {
-                  label: own.followUps.add,
-                  icon: "add",
-                  look: "side",
-                  href: StaffRoute.NewFollowUp.href(),
-                }),
+                visit.sees("NewCampaign") &&
+                  LinkButton(h, { label: own.add, icon: "add", look: "main", href: StaffRoute.NewCampaign.href() }),
+                visit.sees("NewFollowUp") &&
+                  LinkButton(h, {
+                    label: own.followUps.add,
+                    icon: "add",
+                    look: "side",
+                    href: StaffRoute.NewFollowUp.href(),
+                  }),
               ],
             }),
             Views(h, titles.Mailings, [

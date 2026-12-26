@@ -630,6 +630,44 @@ export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Her
 /** Whether a page has a link in the menu, or beside one that has. */
 const isListed = ({ page: one }: Here, path: string) => Array.some([one, ...one.beside], ({ href }) => href() === path);
 
+/** The way through the menu to a page, with the entry of the page itself if it is asked for. */
+const wayTo = (
+  texts: StaffTexts,
+  { area, page: one }: Here,
+  route: StaffRoute,
+  hasItself: boolean,
+): ReadonlyArray<Step> => {
+  const path = StaffRoute.printPath(route);
+  // The address of one can begin like that of another, so the longest is the nearest.
+  const near = Array.reduce<Entry, Entry>(
+    Array.filter(one.beside, (each) => currentFor(each, path) !== undefined),
+    one,
+    (nearest, each) => (each.href().length > nearest.href().length ? each : nearest),
+  );
+  const under = Array.findFirst(
+    one.below,
+    (each) => (hasItself || each.href() !== path) && currentFor(each, path) !== undefined,
+  );
+  const group = area === "setup" ? setupOf(route) : Option.none();
+  const steps = [
+    ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
+    { label: texts.titles[near.tag], href: near.href() },
+    ...Array.map(Option.toArray(under), ({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
+    ...Array.flatMap(Option.toArray(group), ({ group: name, place: at }) => [
+      { label: texts.setup.hub.groups[name], href: `${StaffRoute.Setup.href()}#${name}` },
+      ...(at.tag === route._tag && !hasItself ? [] : [{ label: placeName(texts, at), href: at.href() }]),
+    ]),
+  ];
+  // An area is often called like its first page.
+  return Array.dedupeWith(steps, (first, second) => first.label === second.label);
+};
+
+/** Where a page is that is not for whoever is signed in. Their menu does not have it, and nothing there is a way for them. */
+export const placeOf = (texts: StaffTexts, route: StaffRoute): ReadonlyArray<Step> => {
+  const there = hereIn(all, route);
+  return there === null ? [] : Array.map(wayTo(texts, there, route, true), ({ label }) => ({ label, href: null }));
+};
+
 /** The pages above one that is not in the menu itself. */
 export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): ReadonlyArray<Step> => {
   const path = StaffRoute.printPath(route);
@@ -641,27 +679,7 @@ export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): 
       Array.map(({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
     );
   }
-  if (isListed(here, path)) return [];
-  const { area, page: one } = here;
-  // The address of one can begin like that of another, so the longest is the nearest.
-  const near = Array.reduce<Entry, Entry>(
-    Array.filter(one.beside, (each) => currentFor(each, path) !== undefined),
-    one,
-    (nearest, each) => (each.href().length > nearest.href().length ? each : nearest),
-  );
-  const under = Array.findFirst(one.below, (each) => each.href() !== path && currentFor(each, path) !== undefined);
-  const group = area === "setup" ? setupOf(route) : Option.none();
-  const parents = [
-    ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
-    { label: texts.titles[near.tag], href: near.href() },
-    ...Array.map(Option.toArray(under), ({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
-    ...Array.flatMap(Option.toArray(group), ({ group: name, place: at }) => [
-      { label: texts.setup.hub.groups[name], href: `${StaffRoute.Setup.href()}#${name}` },
-      ...(at.tag === route._tag ? [] : [{ label: placeName(texts, at), href: at.href() }]),
-    ]),
-  ];
-  // An area is often called like its first page.
-  return Array.dedupeWith(parents, (first, second) => first.label === second.label);
+  return isListed(here, path) ? [] : wayTo(texts, here, route, false);
 };
 
 /** The place that a page shares with others: one of the menu, or that of whoever is signed in. */

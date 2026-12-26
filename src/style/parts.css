@@ -2876,6 +2876,16 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   text-underline-offset: 0.25em;
   cursor: pointer;
 }
+.toast-action > kbd {
+  margin-inline-start: 0.5rem;
+  color: var(--ink);
+}
+/* A key says nothing to whoever has only a finger. */
+@media (hover: none) {
+  .toast-action > kbd {
+    display: none;
+  }
+}
 @media (width < 600px) {
   .toasts {
     inset-block-end: 1rem;

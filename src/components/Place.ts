@@ -9,7 +9,8 @@ import type { Wording } from "./Words.ts";
 
 export interface Step {
   readonly label: string;
-  readonly href: string;
+  /** Where it leads, unless whoever reads it cannot go there. */
+  readonly href: string | null;
   /** The language of the label, if it is not that of the page. */
   readonly lang?: string | undefined;
 }
@@ -23,7 +24,9 @@ export const Path = <M>(h: Html.H<M>, words: Wording, above: ReadonlyArray<Step>
     .children(
       h.ol(
         // The first page of an area has the address of the area, so that addresses are no keys here.
-        ...Array.map(above, ({ href, label, lang }) => h.li(h.a.attrs({ href, lang }).children(label))),
+        ...Array.map(above, ({ href, label, lang }) =>
+          h.li(href === null ? label : h.a.attrs({ href, lang }).children(label)),
+        ),
       ),
     );
 

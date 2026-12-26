@@ -35,7 +35,7 @@ import * as Site from "./Site.ts";
 
 type UserPerson = Extract<Person, { readonly _tag: "User" }>;
 
-const { consents, contacts, customers, identities, tokens, users } = tables;
+const { admins, consents, contacts, customers, identities, tokens, users } = tables;
 
 /** How someone signs in. */
 export const view = (person: Person) =>
@@ -70,10 +70,15 @@ export const voidLinks = Effect.fnUntraced(function* (person: Person) {
   yield* SignIns.endAll(person);
 });
 
-/** Shuts someone out: ends their sessions and voids the links that would let them in again. */
+/**
+ * Shuts someone out: ends their sessions, voids the links that would let them
+ * in again, and ends the address at which calendar programs read as them.
+ */
 export const shutOut = Effect.fn("Credentials.shutOut")(function* (person: Person) {
+  const writer = yield* Writer;
   yield* Sessions.endAll(person);
   yield* voidLinks(person);
+  if (person._tag === "Admin") yield* writer.update(admins).set({ calendarId: null }).where(eq(admins.id, person.id));
 });
 
 /** Changes one's own password, and signs out wherever else one is signed in. */

@@ -38,6 +38,7 @@ import { Money } from "./Money.ts";
 import { FailureCause } from "./Payments.ts";
 import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
+import { Need } from "./Permission.ts";
 import { Rate } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
@@ -599,6 +600,9 @@ export const Activity = Schema.TaggedUnion({
   ApiKeyReplaced: { name: Text, until: CalendarDate },
   /** Staff put a new key into the place of all with which wsctl signs for other programs. */
   SigningKeyReplaced: {},
+  /** An administrator has made an address at which calendar programs read their calendar, or ended it. */
+  CalendarShared: {},
+  CalendarUnshared: {},
   PhonePinMade: {},
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },
@@ -627,6 +631,10 @@ export const Activity = Schema.TaggedUnion({
   /** A colleague whose departure was planned stays after all. */
   ColleagueStays: { name: Text },
   ColleagueReturned: { name: Text },
+  /** An administrator asked for what their role does not let them do. */
+  AccessRequested: { needs: Schema.Array(Need) },
+  /** What a colleague asked for was declined. */
+  AccessDeclined: { name: Text },
   /** An administrator has begun to look at everything as a role does. */
   LookedAsRole: { name: Text },
   /** Something that waits for the staff was given to an administrator, or taken from one. */

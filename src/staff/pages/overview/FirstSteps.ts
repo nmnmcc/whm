@@ -27,7 +27,7 @@ import { CompanyStep, MailStep, PaymentStep } from "./StepForms.ts";
 
 interface Place {
   readonly icon: IconName;
-  /** Whoever may not open this page has nothing to do there either. */
+  /** The page that has what comes of the step. Whoever may not open it has nothing to do in the step either. */
   readonly tag: StaffRoute["_tag"];
   /** Where the step is done, or, once it is, where there is what came of it. */
   readonly href: (isDone: boolean) => string;
@@ -83,6 +83,7 @@ const places: Readonly<Record<Step, Place>> = {
 /** Whoever may open a page. */
 interface Seeing {
   readonly sees: (tag: StaffRoute["_tag"]) => boolean;
+  readonly opens: (address: string) => boolean;
 }
 
 /** A line for each step, which leads to where it is done and says whether it is. */
@@ -98,11 +99,12 @@ const Steps = <M>(
     label,
     Array.map(steps, ({ isDone, step }) => {
       const { href, icon, tag } = places[step];
+      const address = href(isDone);
       return {
         key: step,
         name: own.step[step],
         icon,
-        href: visit.sees(tag) ? href(isDone) : undefined,
+        href: visit.sees(tag) && visit.opens(address) ? address : undefined,
         end: isDone ? Status(h, "good", own.done) : isRequired(step) && Status(h, "warn", own.open),
       };
     }),

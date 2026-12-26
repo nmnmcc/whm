@@ -1112,6 +1112,10 @@ export const setup = {
     usualAddress: "Address of the mail account",
   },
   admins: {
+    asked: "Permission request",
+    asks: "Requested",
+    askedAt: "Requested at",
+    decline: "Decline",
     add: "New administrator",
     edit: "Edit administrator",
     email: "E-mail address",
