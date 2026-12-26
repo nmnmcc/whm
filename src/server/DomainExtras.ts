@@ -54,22 +54,26 @@ const offered = Effect.fnUntraced(function* (domain: Domains.Domain) {
   const extension = yield* Pricing.findExtension(buyer, domain.extension);
   const period = { start: today, end: domain.nextDue };
   const taxed = { taxable: settings.taxDomains };
+  const sold = yield* Pricing.extrasAt(domain.registrar, extension);
   return yield* Effect.forEach(
-    Array.filter(
-      yield* Pricing.extrasAt(domain.registrar, extension),
-      ({ extra }) => !Array.some(domain.extras, (held) => held.extra === extra && isKept(held)),
-    ),
-    Effect.fnUntraced(function* ({ extra, price }) {
+    Array.filter(sold, ({ extra }) => !Array.some(domain.extras, (held) => held.extra === extra && isKept(held))),
+    Effect.fnUntraced(function* ({ extra, price }: (typeof sold)[number]) {
       const held = Array.findFirst(domain.extras, (one) => one.extra === extra);
       const yearly = charged(price, buyer.terms, taxed);
+      const rest = Proration.shares(yearly, "annually", domain.nextDue, CalendarDate.dayOfMonth(domain.nextDue), today);
       // What is about to end is paid until then. The domain may be invoiced for longer.
       const now = Option.isSome(held)
         ? Amount.times(
             due(held.value.recurringAmount, buyer.terms, taxed),
             Math.max(0, Domains.yearsOwed(held.value.endsOn ?? domain.nextDue, domain.nextInvoice)),
           )
-        : Proration.remaining(yearly, "annually", domain.nextDue, CalendarDate.dayOfMonth(domain.nextDue), today);
-      const line = yield* Pricing.extraLine(buyer.wording, { extra, name: domain.name, period }, now);
+        : Proration.sum(rest);
+      const line = {
+        ...(yield* Pricing.extraLine(buyer.wording, { extra, name: domain.name, period }, now)),
+        parts: Option.isSome(held)
+          ? []
+          : Proration.explained(Proration.named(buyer.wording.messages.vocabulary.domainExtra[extra], rest)),
+      };
       return {
         extra,
         price,

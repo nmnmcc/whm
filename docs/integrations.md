@@ -1238,7 +1238,8 @@ out yet and each dispute that holds money, with the fee and a link to it in wsct
 of those only the reference.
 
 A restricted key of Stripe has to be able to read the balance, its transactions, its settings and disputes. Without the
-first there is no balance at all, and without one of the others only what comes from it is missing.
+first there is no balance at all, and without one of the others only what comes from it is missing. To know what Stripe
+[sends to your bank](billing.md#transfers-that-your-bank-tells-of), wsctl has to be able to read the payouts as well.
 PayPal says that a balance can take up to three hours to appear, and tells it only to an app that may use its Transaction
 Search API.
 

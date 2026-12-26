@@ -226,6 +226,7 @@ export const complete = (gateway: Gateway): Required<Processor> => ({
   accept: missing,
   disputesPage: new URL("https://pay.example/disputes"),
   balance: missing(),
+  settlements: missing,
   ...gateway,
 });
 

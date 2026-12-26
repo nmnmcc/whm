@@ -16,6 +16,7 @@ import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { BankEntryState, type BankEntryView } from "#domain/BankEntries";
 import { BankEntryId } from "#domain/Ids";
+import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -46,6 +47,9 @@ const Message = UiSchema.TaggedEnum({
   Chosen: { ids: Schema.Array(BankEntryId) },
   Settled: {},
 });
+
+/** Whether it is in the books. What is there is put right on the page of its payment. */
+const isBooked = ({ payment }: BankEntryView): boolean => payment !== null;
 
 export const BankEntries = Html.component({
   name: "BankEntries",
@@ -88,7 +92,7 @@ export const BankEntries = Html.component({
         onNone: () => [],
         onSome: Struct.get("entries"),
       });
-      const chosen = Array.filter(shown, ({ id, state }) => state !== "matched" && Array.contains(model.chosen, id));
+      const chosen = Array.filter(shown, (entry) => !isBooked(entry) && Array.contains(model.chosen, entry.id));
 
       const tab = (state: BankEntryState | undefined, label: string, count: Option.Option<number>) => ({
         label,
@@ -100,7 +104,10 @@ export const BankEntries = Html.component({
       });
 
       /** What became of it. The payment in the books says all the rest. */
-      const stateOf = ({ payment, state }: BankEntryView) => {
+      const stateOf = ({ payment, settlement, state }: BankEntryView) => {
+        if (settlement !== null) {
+          return Status(h, "good", document.moved(moduleName(settlement.gateway, words.naming), settlement.reference));
+        }
         if (payment === null) return Status(h, state === "ignored" ? "quiet" : "warn", own.states[state]);
         const numbers = Array.map(payment.invoices, ({ number }) => number ?? billing.invoices.draft);
         return h.a
@@ -140,7 +147,7 @@ export const BankEntries = Html.component({
                   chosen,
                   onChosen: (rows: ReadonlyArray<BankEntryView>) =>
                     Message.Chosen({ ids: Array.map(rows, Struct.get("id")) }),
-                  isOff: ({ state }: BankEntryView) => state === "matched",
+                  isOff: isBooked,
                   areAlike: (one: BankEntryView, other: BankEntryView) =>
                     one.state === other.state && one.amount.currency.code === other.amount.currency.code,
                   name: ({ party, text }: BankEntryView) => (party === "" ? text : party),

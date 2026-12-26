@@ -58,7 +58,7 @@ export const changeMany = HttpApiEndpoint.post("changeMany", "/domains/many", {
   payload: Schema.Struct({ ids: ManyDomains, change: DomainsChange }),
   success: Schema.Array(DomainOutcome),
   error,
-});
+}).middleware(Confirmed);
 
 /** What the registrar does with one domain. */
 export const registrarWork = [
@@ -67,7 +67,7 @@ export const registrarWork = [
     params,
     payload: Schema.Struct({ nameservers: Schema.NullOr(Delegation) }),
     error,
-  }),
+  }).middleware(Confirmed),
   /** Locks it against transfers to other registrars, or unlocks it. */
   HttpApiEndpoint.put("setLock", "/domains/:id/lock", {
     params,
@@ -77,20 +77,32 @@ export const registrarWork = [
   /** Has the registrar send the mail again in which the owner of a domain confirms their address. */
   HttpApiEndpoint.post("resendVerification", "/domains/:id/verification", { params, error }),
   /** Makes these the records of the domain. Others of the same kinds are gone then. */
-  HttpApiEndpoint.put("setRecords", "/domains/:id/records", { params, payload: ZoneInput, error }),
+  HttpApiEndpoint.put("setRecords", "/domains/:id/records", { params, payload: ZoneInput, error }).middleware(
+    Confirmed,
+  ),
   /** Puts records in the place of others, and leaves all that it does not name. */
-  HttpApiEndpoint.post("changeRecords", "/domains/:id/records/changes", { params, payload: ZoneChange, error }),
+  HttpApiEndpoint.post("changeRecords", "/domains/:id/records/changes", {
+    params,
+    payload: ZoneChange,
+    error,
+  }).middleware(Confirmed),
   /** Makes these the forwards of the domain. Others are gone then. */
-  HttpApiEndpoint.put("setForwards", "/domains/:id/forwards", { params, payload: ForwardsInput, error }),
+  HttpApiEndpoint.put("setForwards", "/domains/:id/forwards", { params, payload: ForwardsInput, error }).middleware(
+    Confirmed,
+  ),
   /** Puts forwards in the place of others, and leaves all that it does not name. */
-  HttpApiEndpoint.post("changeForwards", "/domains/:id/forwards/changes", { params, payload: ForwardsChange, error }),
+  HttpApiEndpoint.post("changeForwards", "/domains/:id/forwards/changes", {
+    params,
+    payload: ForwardsChange,
+    error,
+  }).middleware(Confirmed),
   /** Registers one, or gives it other addresses. */
-  HttpApiEndpoint.put("setHost", "/domains/:id/hosts", { params, payload: HostInput, error }),
+  HttpApiEndpoint.put("setHost", "/domains/:id/hosts", { params, payload: HostInput, error }).middleware(Confirmed),
   /** Deletes a name server that has its name in the domain itself, unless domains of the account use it. */
   HttpApiEndpoint.delete("removeHost", "/domains/:id/hosts/:label", {
     params: { ...params, label: HostLabel },
     error,
-  }),
+  }).middleware(Confirmed),
 ] as const;
 
 /** Changes who holds it. Where the operator looks after all domains, customers only change the registrant. */
@@ -98,7 +110,7 @@ export const setContacts = HttpApiEndpoint.put("setContacts", "/domains/:id/cont
   params,
   payload: ContactsInput,
   error,
-});
+}).middleware(Confirmed);
 
 /** Gives a domain of the United Kingdom to the registrar that has this tag. */
 export const release = HttpApiEndpoint.post("release", "/domains/:id/release", {

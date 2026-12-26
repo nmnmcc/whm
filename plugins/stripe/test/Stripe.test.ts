@@ -1595,6 +1595,75 @@ layer(database())("The balance at Stripe", (it) => {
   );
 });
 
+/** What Stripe sends to a bank account, on the 9th of October. */
+const payout = (changes: { readonly [key: string]: Schema.Json }): string =>
+  json({
+    object: "payout",
+    id: "po_1",
+    amount: 2890,
+    currency: "usd",
+    arrival_date: 1_759_968_000,
+    automatic: true,
+    statement_descriptor: null,
+    status: "paid",
+    ...changes,
+  });
+
+layer(database())("What Stripe sends to the bank", (it) => {
+  it.effect("has the payments that are in it, and what the bank writes beside it", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(stripe, settings, {
+        "GET /v1/payouts": [
+          ok(
+            listed(
+              [payout({}), payout({ id: "po_2", status: "failed" }), payout({ id: "po_3", status: "canceled" })],
+              true,
+            ),
+          ),
+          ok(
+            listed([
+              payout({
+                id: "po_4",
+                automatic: false,
+                statement_descriptor: "HOSTING",
+                status: "in_transit",
+                currency: "eur",
+              }),
+            ]),
+          ),
+        ],
+        "GET /v1/balance_transactions": [
+          ok(
+            listed(
+              [
+                moved({ type: "payout", source: { id: "po_1" } }),
+                moved({}),
+                moved({ type: "refund", source: { id: "re_1", payment_intent: "pi_0" } }),
+              ],
+              true,
+            ),
+          ),
+          ok(listed([moved({ id: "txn_9", type: "payment", source: { id: "py_1", payment_intent: "pi_2" } })])),
+        ],
+      });
+      const day = Domain.CalendarDate.make("2025-10-09");
+      assert.deepStrictEqual(yield* gateway.settlements(Domain.CalendarDate.make("2025-10-01")), [
+        { reference: "po_1", day, amount: money(2890, "USD", 2), statement: "Stripe", payments: ["pi_1", "pi_2"] },
+        { reference: "po_4", day, amount: money(2890, "EUR", 2), statement: "HOSTING", payments: [] },
+      ]);
+      assert.deepStrictEqual(yield* calls, [
+        ["GET /v1/payouts", { limit: "100", "arrival_date[gte]": "1759276800" }],
+        ["GET /v1/payouts", { limit: "100", "arrival_date[gte]": "1759276800", starting_after: "po_3" }],
+        ["GET /v1/balance_transactions", { limit: "100", payout: "po_1", "expand[]": "data.source" }],
+        [
+          "GET /v1/balance_transactions",
+          { limit: "100", payout: "po_1", "expand[]": "data.source", starting_after: "txn_1" },
+        ],
+      ]);
+    }),
+  );
+});
+
 /** Any amount, in currencies of every kind, with any number of decimals that an operator may choose. */
 const AnyMoney = Schema.Struct({
   amount: Schema.Int.check(Schema.isBetween({ minimum: -1e12, maximum: 1e12 })),
