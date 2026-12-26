@@ -741,6 +741,7 @@ Domain extensions**.
 | DNS records ([an extra](billing.md#extras-of-domains))                         | A, AAAA, CNAME, MX, TXT, redirects and frames | A, AAAA, CNAME, MX, TXT             | A, AAAA, CNAME, MX, TXT, SRV                      |
 | E-mail forwarding ([an extra](billing.md#extras-of-domains))                   | yes                                           | up to 5 targets per address         | no                                                |
 | Name servers of its own below a domain                                         | one IPv4 address each                         | yes                                 | yes                                               |
+| [DNSSEC](#dnssec)                                                              | only on its own website                       | yes                                 | only on its own website                           |
 | Handing over domains of the UK                                                 | no                                            | no                                  | yes                                               |
 | Deleting a domain                                                              | no                                            | no                                  | yes                                               |
 | Names that the registry wants more for                                         | yes, for US dollars                           | no                                  | yes                                               |
@@ -807,11 +808,28 @@ If a registration or a transfer comes to nothing, **Operations → Status → He
 that the registrar gives, and the customer of a transfer gets a mail with it. Remove the cause, such as a lock at the
 previous registrar, and choose **Try again** there.
 
+### DNSSEC
+
+Name servers can sign what they answer, so that nobody on the way can send visitors of a domain elsewhere. That is
+checked only if the registry of the domain knows the keys, and then a wrong key makes the domain unreachable. So wsctl
+asks the name servers of the domain for their keys, and has the registry know just those with which they sign at that
+moment. Customers switch it on under **Security** of the domain, and staff on its page. The page shows the number and
+the digest of each key, which the provider of the name servers shows as well: whoever compares them knows that
+nobody has come between.
+
+- If the name servers do not sign, there is nothing to switch on. Switch signing on there first, such as in the settings
+  of the DNS provider, and look at the page again.
+- If the name servers change their keys, the page has both and offers **Use keys of the name servers**. Do that while they
+  still sign with the old one as well, which they do for some days.
+- As long as it is on, a domain is only led to name servers that sign with the same key. Otherwise switch it off first,
+  and change the name servers a day later: others remember the key for that long.
+
 ### Contacts
 
 A registry keeps four contacts of a domain: the registrant, and those who look after its administration, its technology and its
 bills. The registrant is whoever has the account, unless somebody else is entered at the checkout. Customers change all
-four at the domain later. What they see there is what the registry has at that moment.
+four at the domain later. What they see there is what the registry has at that moment. Under **Also for** they tick other
+domains of theirs that get the same contacts. The page then says for each whether it was changed.
 
 If you would rather look after the domains yourself, enter **Settings → Domains → Contact for all domains**. Then you
 are the other three contacts of every domain that is registered or transferred from then on, and customers only see and

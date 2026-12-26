@@ -64,6 +64,7 @@ import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
+import * as Closure from "./Closure.ts";
 import * as Comparison from "./Comparison.ts";
 import * as Connections from "./Connections.ts";
 import * as Content from "./Content.ts";
@@ -1175,6 +1176,13 @@ const mergers = part({
 });
 
 /** Accounts in which nobody has paid anything for as long as the operator keeps them. */
+const closures = part({
+  find: Closure.due(),
+  about: ({ id }) => ({ customerId: id }),
+  act: ({ id }) => withAccount(id)(Closure.carryOut),
+  made: Array.map(({ id }) => ({ customerId: id })),
+});
+
 const erasures = part({
   find: Erasure.forgettable(),
   about: ({ id }) => ({ customerId: id }),
@@ -1208,6 +1216,7 @@ const outdated = Effect.gen(function* () {
   const {
     digestEntries,
     domainFindings: findings,
+    domainOffers,
     fieldValues,
     formerFiles,
     formerSettings,
@@ -1254,6 +1263,7 @@ const outdated = Effect.gen(function* () {
     // What nothing names any more is removed from its store afterwards.
     [formerFiles, lt(formerFiles.keptUntil, now)],
     [postponements, lte(postponements.until, today)],
+    [domainOffers, lt(domainOffers.until, today)],
     [leases, lt(leases.until, sql`now()`)],
     // A payment that began on the last day may take some weeks, and its receipt goes where the link says.
     [paymentLinks, lt(paymentLinks.until, CalendarDate.addDays(today, -60))],
@@ -1395,6 +1405,7 @@ const parts = {
   statement: statements,
   figures: monthlyFigures,
   delete: leftovers,
+  close: closures,
   erase: erasures,
   sweep: unusedFiles,
   move: strayFiles,

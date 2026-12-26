@@ -6,12 +6,27 @@
  * it that wsctl holds: in the log, in jobs, in mails that were sent, in what hooks were told. Nothing on servers is
  * ended, and no registrar or panel is asked.
  */
-import { and, eq, getTableName, inArray, isNotNull, isNull, notExists, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  getTableName,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  not,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { type PgColumn, type PgTable } from "drizzle-orm/pg-core";
-import { Array, Effect, Predicate, Struct } from "effect";
+import { Array, Effect, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Closure } from "#domain/Closing";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { Email } from "#domain/Text";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
@@ -22,7 +37,7 @@ import * as Finality from "./Finality.ts";
 import { together } from "./Holders.ts";
 import * as Invitations from "./Invitations.ts";
 import * as Invoices from "./Invoices.ts";
-import { forget, Jobs } from "./Jobs.ts";
+import { forget, Jobs, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { isProven, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
@@ -66,11 +81,12 @@ export const forgetCopies = Effect.fn("Erasure.forgetCopies")(function* (keys: R
     discard: true,
   });
   // Who wrote or was offered something without an account is known by nothing but the address.
-  const { followers, paymentLinks, quotes, stockWaits, tickets } = tables;
+  const { domainOffers, followers, paymentLinks, quotes, stockWaits, tickets } = tables;
   yield* writer.delete(tickets).where(sql`${tickets.guestEmail} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(quotes).where(sql`mentions(${quotes.prospect}, ${named})`);
   yield* writer.delete(followers).where(sql`${followers.email} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(stockWaits).where(sql`${stockWaits.email} = any(${sql.param([...keys])}::text[])`);
+  yield* writer.delete(domainOffers).where(sql`${domainOffers.email} = any(${sql.param([...keys])}::text[])`);
   // A link of somebody else stays good, though nobody knows any more whom it was sent to.
   const without = (address: PgColumn) =>
     sql`case when ${address} = any(${sql.param([...keys])}::text[]) then null else ${address} end`;
@@ -164,27 +180,34 @@ export const atRest = {
   },
 };
 
-/** The accounts that the settings have erased today, as nothing was paid in them for long, or one if it is among them. */
+const paidAfter = (day: CalendarDate.CalendarDate) => ({ paidOn: { gt: day } });
+
+/** Accounts that nobody uses any more, and in which nothing was paid after a day. */
+const isForgotten = (after: CalendarDate.CalendarDate) => ({
+  status: { in: ["inactive" as const, "closed" as const] },
+  NOT: { OR: [{ invoices: paidAfter(after) }, { transactions: paidAfter(after) }] },
+});
+
+/**
+ * The accounts that are erased today, or one if it is among them: those that have closed and whose day has come, and
+ * those that the settings have erased, as nothing was paid in them for long.
+ */
 export const forgettable = Effect.fnUntraced(function* (id?: CustomerId) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
   const months = settings.eraseAccountsAfter;
-  if (months === null) return [];
-  const paid = { paidOn: { gt: CalendarDate.addMonths(today, -months, CalendarDate.dayOfMonth(today)) } };
   return yield* read.query.customers.findMany({
     columns: { id: true },
     where: {
       ...(id === undefined ? {} : { id }),
-      status: { in: ["inactive", "closed"] },
       credit: Amount.zero,
-      AND: [
-        atRest,
-        {
-          NOT: {
-            OR: [{ invoices: paid }, { transactions: paid }, { disputes: isDisputed }, { payoutRequests: isWaiting }],
-          },
-        },
+      OR: [
+        { status: "closed", RAW: ({ closing }) => sql`${closing} ->> 'erasesOn' <= ${today}` },
+        ...(months === null
+          ? []
+          : [isForgotten(CalendarDate.addMonths(today, -months, CalendarDate.dayOfMonth(today)))]),
       ],
+      AND: [atRest, { NOT: { OR: [{ disputes: isDisputed }, { payoutRequests: isWaiting }] } }],
     },
   });
 });
@@ -229,21 +252,56 @@ const end = Effect.fnUntraced(function* () {
     .where(and(eq(orders.customerId, customerId), eq(orders.status, "pending")));
 });
 
+/** How an account closes if its customer wants it. */
+export const wished: Omit<Closure, "closesOn"> = { cause: "wish", erasesOn: null, isMailed: true };
+
 /**
- * Closes the account: its unpaid invoices are cancelled, and its services,
+ * Closes the account today: its unpaid invoices are cancelled, and its services,
  * domains and orders end without anything on servers being ended. Credit
- * stays. Nobody gets into the account any more.
+ * stays. Nobody gets into the account any more, which its customer gets a mail
+ * about if they are to have one.
  */
-export const close = Effect.fn("Erasure.close")(function* () {
+export const close = Effect.fn("Erasure.close")(function* (closing: Omit<Closure, "closesOn">) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
+  const { today } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
   yield* end();
-  yield* writer.update(customers).set({ status: "closed" }).where(eq(customers.id, customer.id));
+  yield* writer
+    .update(customers)
+    .set({ status: "closed", closing: { ...closing, closesOn: today } })
+    .where(eq(customers.id, customer.id));
+  if (closing.isMailed) yield* mailCustomer(customer.id, { _tag: "AccountClosed", customerId: customer.id });
   const others = yield* writer.select({ id: contacts.id }).from(contacts).where(eq(contacts.customerId, customer.id));
   yield* Effect.forEach(others, ({ id }) => Invitations.withdraw(id), { discard: true });
   return yield* auditAccount({ _tag: "AccountClosed" });
 });
+
+/** The people in the account who are in no other one. */
+export const leaving = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { id } = customer;
+  const mine = read.select({ id: contacts.userId }).from(contacts).where(eq(contacts.customerId, id));
+  const others = (table: typeof customers | typeof contacts, account: PgColumn, person: PgColumn) =>
+    exists(
+      read
+        .select()
+        .from(table)
+        .where(and(eq(person, users.id), ne(account, id))),
+    );
+  return yield* read
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(
+      and(
+        or(sql`${users.id} = ${customer.ownerId}`, inArray(users.id, mine)),
+        not(others(customers, customers.id, customers.ownerId)),
+        not(others(contacts, contacts.customerId, contacts.userId)),
+      ),
+    )
+    .orderBy(users.email);
+}).pipe(Effect.withSpan("Erasure.leaving"));
 
 /**
  * Erases the account. What it has and owes ends as if it were closed. Credit
@@ -271,15 +329,13 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
   });
   if (isOwed !== undefined) return yield* Ledger.refuse("account_has_payouts");
   yield* together((holder) => holder.erase(customerId));
-  const people = yield* writer
-    .select({ userId: contacts.userId })
-    .from(contacts)
-    .where(eq(contacts.customerId, customerId));
+  const lone = withUsers ? yield* leaving : [];
   // From here on the database lets go of what it keeps only while an account is there.
   yield* writer
     .update(customers)
     .set({
       status: "erased",
+      closing: null,
       ownerId: null,
       email: null,
       name: "",
@@ -305,13 +361,7 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
     .select({ id: sql<string>`gone.id` })
     .from(sql`sweep_account(${customerId}, ${kept}::text[]::regclass[]) as gone(id)`);
   const trimmed = yield* trim(customerId);
-  const lone = withUsers
-    ? yield* loneUsers([
-        customer.ownerId,
-        ...Array.filter(Array.map(people, Struct.get("userId")), Predicate.isNotNull),
-      ])
-    : [];
-  yield* forgetUsers(lone);
+  yield* forgetUsers(Array.map(lone, Struct.get("id")));
   yield* forgetCopies([customerId, ...Array.map(gone, Struct.get("id")), ...trimmed]);
   return yield* auditAccount({ _tag: "CustomerErased" });
 });
@@ -323,22 +373,6 @@ export const forgetAccount = Effect.fn("Erasure.forgetAccount")(function* () {
   const found = yield* forgettable(customer.id);
   if (Array.isReadonlyArrayNonEmpty(found)) yield* erase(settings.eraseLoneUsers);
   return found;
-});
-
-/** Those among some people who are in no account. */
-const loneUsers = Effect.fnUntraced(function* (ids: ReadonlyArray<UserId>) {
-  const writer = yield* Writer;
-  const found = yield* writer
-    .select({ id: users.id })
-    .from(users)
-    .where(
-      and(
-        inArray(users.id, [...ids]),
-        notExists(writer.select().from(customers).where(eq(customers.ownerId, users.id))),
-        notExists(writer.select().from(contacts).where(eq(contacts.userId, users.id))),
-      ),
-    );
-  return Array.map(found, Struct.get("id"));
 });
 
 /**

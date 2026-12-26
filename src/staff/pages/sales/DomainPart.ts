@@ -37,7 +37,7 @@ export const DomainPart = Html.component({
               page.title(h.h1),
               h.p(h.a.attr("href", StaffRoute.Domain.href({ params: { id } })).children(host)),
               {
-                contacts: () => Contacts(h, { key: part, props: { id } }),
+                contacts: () => Contacts(h, { key: part, props: { id, beside: [] } }),
                 records: () => Records(h, { key: part, props: { id, name } }),
                 forwards: () => Forwards(h, { key: part, props: { id, name } }),
                 hosts: () => Hosts(h, { key: part, props: { id, name } }),

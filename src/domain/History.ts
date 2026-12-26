@@ -79,6 +79,9 @@ export const needsOfHistory = {
   AutoRenewChanged: "domains",
   DomainExtraOrdered: "domains",
   DomainExtraEnded: "domains",
+  DomainOffered: "domains",
+  DomainOfferWithdrawn: "domains",
+  DomainOfferDeclined: "domains",
 } as const satisfies Partial<Record<Activity["_tag"], ContactPermission>>;
 
 export const HistoryKind = Schema.Literals(Struct.keys(needsOfHistory));

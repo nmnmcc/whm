@@ -16,6 +16,7 @@ const shape: Readonly<Record<Shape, string>> = {
   whole_account: "Tout, certains droits portant sur l’ensemble du compte",
   whole_member_state: "Taux publiés uniquement pour les États membres entiers de l’Union européenne",
   cart_filled: "Rien à commander",
+  erased_after: "Avant la fermeture du compte",
   cart_small: "Plus que ce qu’une commande peut contenir",
   clock_time: "Format : 14:30",
   confirmed: "Confirmation requise",
@@ -39,6 +40,7 @@ const shape: Readonly<Record<Shape, string>> = {
   bucket: "Lettres, chiffres, points, tirets et tirets bas",
   host_key: "Format : SHA256:…, tel qu’affiché par ssh-keygen -l",
   certificate_fingerprint: "SHA-256 : 32 paires de 0–9 et A–F, séparées par des deux-points",
+  key_digest: "40 à 128 caractères parmi 0–9 et A–F",
   file_extension: "Format : .pdf",
   file_size: "Fichier trop volumineux",
   file_type: "Type de fichier non accepté",
@@ -313,6 +315,7 @@ export const common: Common = {
     price: "Prix",
     start: "Début",
     billed: "Facturé",
+    nextInvoice: "Prochaine facture",
     progress: (done: string, tasks: Count): string =>
       plural(tasks, {
         one: `${done} tâche terminée sur ${tasks.text}`,

@@ -5,6 +5,7 @@ import { Address, addressIn, Whereabouts } from "./Address.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
+import { Closure } from "./Closing.ts";
 import { OpenRequest, PermissionGrant, Rights, RightsForm } from "./ContactRights.ts";
 import { FirstKey } from "./Credentials.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
@@ -170,6 +171,8 @@ export const CustomerView = Schema.Struct({
   /** The lines of the address in the order of its country, as on a letter. */
   postal: Schema.Array(Schema.String),
   status: CustomerStatus,
+  /** When the account is to close or has closed, if it is. */
+  closing: Schema.NullOr(Closure),
   /** For whoever may see billing. */
   money: Schema.optionalKey(
     Schema.Struct({
@@ -232,6 +235,8 @@ export const CustomerTotals = Schema.Struct({
 export type CustomerTotals = typeof CustomerTotals.Type;
 
 export const AccountErasure = Schema.Struct({
+  /** The name of the account as it stands there, so that a wrong ID erases nobody. */
+  name: Line,
   /** Whether people who can get into no other account are erased too. */
   withUsers: Schema.Boolean,
 });

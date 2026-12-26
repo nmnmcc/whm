@@ -1,11 +1,14 @@
 /** The contacts of a domain, as the registry has them and as they shall be. */
 import { Array, Equal, Option, Schema, Struct } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
 import { Address } from "#domain/Address";
+import { DomainOutcome } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { ContactsInput, type Registrant, Role } from "#domain/Registrant";
+import { HostName } from "#domain/Text";
 
 import { WrittenAddress } from "../Address.ts";
 import { type Effect, Effects } from "../Effects.ts";
@@ -16,7 +19,9 @@ import { Part } from "../Record.ts";
 import { RegistrantFields } from "../Registrant.ts";
 import { asked, told } from "../RegistrarClient.ts";
 import { Table } from "../Table.ts";
+import * as Toasts from "../Toasts.ts";
 import { type Wording, Words } from "../Words.ts";
+import { ChangeMany, Outcomes } from "./Outcomes.ts";
 
 class GetContacts extends UiHttpApi.QueryService<GetContacts>()("registrar/GetContacts", {
   ...asked,
@@ -27,11 +32,30 @@ class SetContacts extends UiHttpApi.CommandService<SetContacts>()("registrar/Set
   endpoint: "setContacts",
 }) {}
 
+const Wanted = Schema.Struct({
+  contacts: ContactsInput,
+  /** The other domains that get the same ones. */
+  also: Schema.Array(DomainId),
+});
+
+/** One domain needs fewer rights than several at once, and says by itself why it was refused. */
+const Give: Form.Sender<
+  typeof Wanted.Type & { readonly id: DomainId },
+  ReadonlyArray<DomainOutcome> | void,
+  ChangeMany | SetContacts
+> = {
+  success: Schema.Union([ChangeMany.success, SetContacts.success]),
+  make: ({ also, contacts, id }) =>
+    Array.isReadonlyArrayEmpty(also)
+      ? SetContacts.make({ params: { id }, payload: contacts })
+      : ChangeMany.make({ payload: { ids: [id, ...also], change: { _tag: "Contacts", contacts } } }),
+};
+
 const ContactsForm = Form.about("ContactsForm", DomainId, {
-  input: ContactsInput,
-  command: SetContacts,
+  input: Wanted,
+  command: Give,
   needs: "services.commands",
-  args: (payload, id) => ({ params: { id }, payload }),
+  args: (wanted, id) => ({ ...wanted, id }),
 });
 
 const others = Role.pick(["admin", "tech", "billing"]).literals;
@@ -87,44 +111,60 @@ const consequencesOf = ({ messages }: Wording, before: Written, after: Written):
       ];
 };
 
+const Message = UiSchema.TaggedEnum({ Sent: { outcomes: Schema.Array(DomainOutcome) } });
+
 export const Contacts = Html.component({
   name: "DomainContacts",
-  props: Schema.Struct({ id: DomainId }),
-  model: Schema.Null,
-  message: Schema.Never,
+  props: Schema.Struct({
+    id: DomainId,
+    /** Other domains of the same customer that can get the same contacts. */
+    beside: Schema.Array(Schema.Struct({ id: DomainId, name: HostName })),
+  }),
+  /** How it went with each, if any of several was refused. */
+  model: Schema.Struct({ outcomes: Schema.Array(DomainOutcome) }),
+  message: Message,
   reads: { words: Words },
   queries: { contacts: { query: GetContacts, args: ({ props: { id } }) => ({ params: { id } }) } },
 })
   .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
+    init: () => ({ outcomes: [] }),
+    update: {
+      Sent: ($, { outcomes }) =>
+        Array.some(outcomes, ({ refused }) => refused !== null)
+          ? { outcomes }
+          : $.set({ outcomes: [] }).send(ToastProvider, Toasts.told($.reads.words.messages.registry.contacts.saved)),
+    },
+    view: (h, { outcomes }) => {
       const { words } = h.reads;
+      const { beside, id } = h.props;
       const { registry } = words.messages;
       const own = registry.contacts;
       return Loaded(h, words, h.queries.contacts, ({ contacts, hasOthers }) =>
         ContactsForm(h, {
-          props: { subject: h.props.id, initial: contacts, success: own.saved },
+          props: { subject: id, initial: { contacts, also: [] }, success: null },
+          onEmit: { Sent: ({ result }) => Message.Sent({ outcomes: result ?? [] }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const { registrant } = form.whole.value;
-            const effects = consequencesOf(words, form.known.registrant, registrant);
+            const wanted = fields.cell("contacts");
+            const { registrant } = wanted.value;
+            const before = form.known.contacts.registrant;
+            const effects = consequencesOf(words, before, registrant);
             return fields.beside(
               h.div.class("form form-sheet form-pairs").children(
                 fields.group(
                   "who",
                   { label: own.role.registrant },
-                  RegistrantFields(h, words, fields, fields.cell("registrant")),
+                  RegistrantFields(h, words, fields, Form.at(wanted, "registrant")),
                 ),
                 hasOthers &&
                   fields.group(
                     "others",
                     { label: own.others },
                     ...Array.map(others, (role) => {
-                      const cell = fields.cell(role);
+                      const cell = Form.at(wanted, role);
                       return fields.checkbox(
                         {
-                          path: `${role}.isOther`,
+                          path: `${cell.path}.isOther`,
                           value: cell.value !== null,
                           set: (isOther) => cell.set(isOther ? registrant : null),
                         },
@@ -133,7 +173,7 @@ export const Contacts = Html.component({
                     }),
                   ),
                 ...Array.map(others, (role) => {
-                  const cell = fields.cell(role);
+                  const cell = Form.at(wanted, role);
                   const contact = cell.value;
                   return (
                     contact !== null &&
@@ -144,18 +184,30 @@ export const Contacts = Html.component({
                     )
                   );
                 }),
+              ),
+              h.aside.class("stack stack-l sum").children(
+                h.div.attr("role", "status").children(outcomes.length > 0 && Outcomes(h, words, outcomes)),
+                Differences(h, words, before, registrant),
+                beside.length > 0 &&
+                  h.div
+                    .class("card")
+                    .children(
+                      fields.group(
+                        "also",
+                        { label: own.also },
+                        ...Array.map(beside, (other) =>
+                          fields.member(fields.cell("also"), other.id, { label: words.format.host(other.name) }),
+                        ),
+                      ),
+                    ),
+                Array.isReadonlyArrayNonEmpty(effects) && Effects(h, words, effects),
+                // In a narrow window all of this stands below the fields, and is to be read before.
                 fields.save(),
               ),
-              h.aside
-                .class("stack stack-l")
-                .children(
-                  Differences(h, words, form.known.registrant, registrant),
-                  Array.isReadonlyArrayNonEmpty(effects) && Effects(h, words, effects),
-                ),
             );
           },
         }),
       );
     },
   })
-  .pipe(Component.provide([GetContacts.layer, SetContacts.layer]));
+  .pipe(Component.provide([GetContacts.layer, SetContacts.layer, ChangeMany.layer]));

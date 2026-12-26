@@ -35,6 +35,7 @@ export const ScheduledTask = DailyTask.pick([
   "notice",
   "renew",
   "follow_up",
+  "close",
   "erase",
 ]);
 export type ScheduledTask = typeof ScheduledTask.Type;
@@ -50,6 +51,7 @@ export const isGrave = Schema.is(
     "withdraw",
     "expire",
     "extra_end",
+    "close",
     "erase",
   ]),
 );

@@ -43,19 +43,22 @@ import { Actor, asCustomer } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
+import { NameServers } from "./modules/NameServers.ts";
 import { inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
+import * as Signing from "./Signing.ts";
 
 /** Has the registrar lead a domain elsewhere, or with nothing to its own name servers. */
 export const applyNameservers = (subject: Subject, nameservers: Delegation | null) =>
   perform(subject, {
     name: "nameservers",
-    begin: ({ name }) => Effect.succeed(name),
-    ask: (registrar, name) =>
+    begin: ({ name }) => Effect.map(NameServers, (servers) => ({ name, servers })),
+    ask: (registrar, { name, servers }) =>
       Effect.gen(function* () {
+        yield* Signing.staysSigned(registrar, servers, name, nameservers);
         yield* registrar.setNameservers(name, nameservers ?? []);
         if (Predicate.isNotNull(nameservers)) return nameservers;
         // Which ones are its own is for the registrar to say.
@@ -140,13 +143,16 @@ export const applyContacts = (subject: Subject, input: InRoles<PlacedRegistrant>
 const placedOrNone = (contact: Registrant | null) =>
   contact === null ? Effect.succeed(null) : verifyRegistrant(contact);
 
-export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {
-  const kept = yield* Effect.all({
-    registrant: verifyRegistrant(input.registrant),
-    admin: placedOrNone(input.admin),
-    tech: placedOrNone(input.tech),
-    billing: placedOrNone(input.billing),
+const placed = ({ admin, billing, registrant, tech }: ContactsInput) =>
+  Effect.all({
+    registrant: verifyRegistrant(registrant),
+    admin: placedOrNone(admin),
+    tech: placedOrNone(tech),
+    billing: placedOrNone(billing),
   });
+
+export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {
+  const kept = yield* placed(input);
   const { registrar } = yield* domainAt(subject);
   yield* Predicate.isNull(registrar)
     ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: kept.registrant }))
@@ -406,12 +412,14 @@ const changeOne = (subject: Subject, change: DomainsChange) =>
  * it went with each. What one registrar refuses does not keep the others from
  * being changed.
  */
-export const changeMany = (
+export const changeMany = Effect.fn("Management.changeMany")(function* (
   domains: ReadonlyArray<Subject & { readonly name: HostName }>,
   change: DomainsChange,
   said: <A, E, R>(effect: Effect.Effect<A, E | ModuleError, R>) => Effect.Effect<A, E | Refused, R>,
-) =>
-  Effect.forEach(
+) {
+  // An address that is wrong is so for all of them, so none is changed before it is right.
+  if (change._tag === "Contacts") yield* placed(change.contacts);
+  return yield* Effect.forEach(
     domains,
     ({ name, ...subject }) =>
       said(changeOne(subject, change)).pipe(
@@ -422,3 +430,4 @@ export const changeMany = (
     // A registrar answers a few questions at once, and not a hundred.
     { concurrency: 4 },
   );
+});

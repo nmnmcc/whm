@@ -165,7 +165,9 @@ export const view = Effect.fn("PaymentLinks.view")(function* (token: Redacted.Re
       const { currency, customer } = yield* Account;
       const invoices = yield* read.query.invoices.findMany({
         where: { customerId, jointPayments: { id } },
-        with: { items: ofPurchase },
+        with: {
+          items: { ...ofPurchase, columns: { ...ofPurchase.columns, amount: true, taxable: true } },
+        },
         orderBy: { dueOn: "asc", id: "asc" },
       });
       const unpaid = Array.filter(invoices, ({ status }) => status === "unpaid");
@@ -200,6 +202,7 @@ export const view = Effect.fn("PaymentLinks.view")(function* (token: Redacted.Re
           einvoice: invoice.electronic?.format ?? null,
         })),
         balance,
+        shares: yield* Billing.sharesOf(unpaid),
         ways,
         transfer: pipe(
           Array.findFirst(unpaid, ({ hold }) =>

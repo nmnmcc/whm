@@ -4,13 +4,12 @@
  * may be done, the registrar is asked outside of any, and a second one records
  * what came of it.
  */
-import { Array, Effect, Predicate, Schema } from "effect";
+import { Array, Effect, Predicate } from "effect";
 
 import type { Activity, DomainAction } from "#domain/Activity";
 import type { Refused } from "#domain/Errors";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import type { DomainJob } from "#domain/Job";
-import { Ability } from "#domain/Modules";
 
 import { Actor, asCustomer } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
@@ -21,7 +20,7 @@ import * as Modules from "./Modules.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
 import type { Nature, Registrar } from "./modules/Registrar.ts";
 import { auditAccount, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
-import { abilitiesOf, registrarOf } from "./plugins/Registry.ts";
+import { registrarOf } from "./plugins/Registry.ts";
 
 /** A domain and whose it is. One that belongs to someone else is not found. */
 export interface Subject {
@@ -56,9 +55,8 @@ export const allow = (action: DomainAction) =>
       return yield* refuse("only_staff");
     }
     yield* inState(action)(domain);
-    if (!Schema.is(Ability)(action)) return undefined;
-    const abilities = yield* abilitiesOf(domain.registrar);
-    return abilities === null || !Array.contains(abilities, action) ? yield* refuse("module_unavailable") : undefined;
+    const isOffered = yield* Domains.offeredAt(domain.registrar);
+    return isOffered(action) ? undefined : yield* refuse("module_unavailable");
   });
 
 interface Action<P, A, E1, R1, E2, R2> {

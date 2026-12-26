@@ -35,6 +35,7 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} übergibt das Konto von {{customer}}",
     OfferDeclined: "{{invited}} übernimmt das Konto von {{customer}} nicht",
     AccountClosed: "Konto von {{customer}} geschlossen",
+    AccountCloses: "Konto von {{customer}} schließt am {{day}}",
     SignatureWanted: "Zu unterschreiben: {{file}}",
     OrderConfirmation: "Bestellung {{order}}, {{total}}",
     OrderCancelled: "Bestellung {{order}} storniert",
@@ -80,6 +81,8 @@ export const letters: LetterWords = {
     DomainTransferFailed: "Transfer von {{domain}} fehlgeschlagen",
     DomainRenewed: "{{domain}}, verlängert{{#expiresOn}} bis {{expiresOn}}{{/expiresOn}}",
     DomainFree: "{{domain}}, verfügbar",
+    DomainOffered: "{{customer}} übergibt die Domain {{domain}}",
+    DomainOfferDeclined: "{{invited}} übernimmt {{domain}} nicht",
     DomainExpiring: "{{domain}}, läuft am {{expiresOn}} ab",
     DomainExpired: "{{domain}}, am {{expiresOn}} abgelaufen",
     DomainEnded: "{{domain}}, nicht mehr verlängerbar",
@@ -163,6 +166,8 @@ export const letters: LetterWords = {
   },
   label: {
     account: "Konto",
+    closesOn: "Schließt am",
+    erasedOn: "Löschen der Daten am",
     actor: "Von",
     amount: "Betrag",
     answer: "Antwort",
@@ -275,6 +280,8 @@ export const letters: LetterWords = {
       "Bis dahin kann sich von dort niemand mit einem Passwort anmelden. Wenn das weder Sie noch jemand aus dem Team war, sperren Sie das Netz länger.",
     closed:
       "Niemand kann sich mehr im Konto anmelden, und es wird nichts mehr abgebucht. {{company}} kann es wieder öffnen.",
+    closes:
+      "Bis dahin können Sie sich anmelden und Ihre Rechnungen und Dateien herunterladen. Danach ist keine Anmeldung in diesem Konto mehr möglich.",
     code_by_mail: "Das Konto bleibt, wie es ist. Ein Code für die Anmeldung kommt per E-Mail an diese Adresse.",
     credit_back: "Der Betrag steht im Konto wieder zur Verfügung.",
     deleted: "Mit dem Ende wird der Dienst mit allen Daten gelöscht.",

@@ -37,6 +37,8 @@ export const registry = {
       billing: "Other billing contact",
     },
     others: "Other contacts",
+    /** Before the other domains that get the same contacts. */
+    also: "Also for",
     changes: { title: "Changes", field: "Field", before: "Before", after: "After" },
     /** What a registry may do before it takes somebody else. */
     effects: { consent: "Consent, if asked for", lock: "Transfer lock", lockedFor: "up to 60 days" },
@@ -106,6 +108,29 @@ export const registry = {
     removal: "Delete name server",
     noList: "No list from the registrar",
     removed: "Name server deleted",
+  },
+  unanswered: "No answer from the registrar",
+  signing: {
+    title: "DNSSEC",
+    on: (domain: string) => `DNSSEC of ${domain} switched on`,
+    off: (domain: string) => `DNSSEC of ${domain} switched off`,
+    stateName: "Status",
+    state: {
+      on: "Active",
+      off: "Off",
+      broken: "Registry and name servers with different keys; domain out of reach for many",
+      silent: "No answer from the name servers",
+      unsigned: "Not signed by the name servers",
+    },
+    registered: "Key at the registry",
+    published: "Key of the name servers",
+    /** Puts the keys of the name servers in the place of those at the registry. */
+    renew: "Use keys of the name servers",
+    renewed: "Keys at the registry replaced",
+    keyTag: "Key tag",
+    algorithm: "Algorithm",
+    digestType: "Digest type",
+    digest: "Digest",
   },
   release: {
     title: "Transfer to another provider",

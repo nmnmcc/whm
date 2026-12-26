@@ -499,6 +499,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "发送到期通知",
     renew: "重新提交续费",
     follow_up: "发送跟进邮件",
+    close: "关闭账户",
     erase: "清除账户",
   },
   dailyTask: {
@@ -547,7 +548,8 @@ export const vocabulary: Messages["vocabulary"] = {
     figures: "记录当月数据",
     merge: "完成账户合并",
     delete: "删除旧记录",
-    erase: "清除不活跃的账户",
+    close: "关闭账户",
+    erase: "清除账户",
     sweep: "删除不再使用的文件",
     move: "继续移动文件",
     backup: "安排备份",

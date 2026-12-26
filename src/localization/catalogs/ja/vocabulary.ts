@@ -505,6 +505,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notice: "有効期限のお知らせ",
     renew: "更新の再依頼",
     follow_up: "フォローアップメールの送信",
+    close: "アカウントの閉鎖",
     erase: "アカウントの消去",
   },
   dailyTask: {
@@ -553,7 +554,8 @@ export const vocabulary: Messages["vocabulary"] = {
     figures: "月の数値の記録",
     merge: "アカウント統合の確定",
     delete: "古い記録の削除",
-    erase: "利用のないアカウントの消去",
+    close: "アカウントの閉鎖",
+    erase: "アカウントの消去",
     sweep: "使われていないファイルの削除",
     move: "ファイル移動の再開",
     backup: "バックアップの依頼",

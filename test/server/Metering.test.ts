@@ -526,7 +526,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       yield* World.setDay("2025-03-01");
       const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-05", 10);
-      yield* World.onAccount(machine.customerId, Erasure.close());
+      yield* World.onAccount(machine.customerId, Erasure.close(Erasure.wished));
       yield* World.liveThrough("2025-04-01");
       assert.isEmpty(yield* billed(machine.customerId));
     }),

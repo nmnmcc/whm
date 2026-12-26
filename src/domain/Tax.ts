@@ -1,5 +1,5 @@
 /** The taxes of an invoice: up to two, added to the prices or contained in them. */
-import { Array, pipe, Schema, Struct } from "effect";
+import { Array, pipe, Record, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import * as Rate from "./Rate.ts";
@@ -136,4 +136,30 @@ export const charges = (
     Array.map((charged) => ({ ...charged, name: translate(charged.name) })),
     Array.filter((charged) => charged.name !== "" && charged.base > 0),
   );
+};
+
+const amountIn = (all: ReadonlyArray<Charged>, part: "amount" | "base"): Amount.Amount =>
+  Amount.sumAll(Array.map(all, Struct.get(part)));
+
+/** What of a sum is net, and which taxes are a part of it. */
+export const Shares = Schema.Struct({
+  subtotal: Amount.Amount,
+  taxes: Schema.Array(Charged),
+  /** Whether the prices contain the taxes. */
+  taxInclusive: Schema.Boolean,
+});
+export type Shares = typeof Shares.Type;
+
+/** The same of several sums together. Null if some contain their taxes and others do not, as no reader could follow that. */
+export const together = (all: Array.NonEmptyReadonlyArray<Shares>): Shares | null => {
+  const [{ taxInclusive }] = all;
+  if (Array.some(all, (other) => other.taxInclusive !== taxInclusive)) return null;
+  const charged: ReadonlyArray<Charged> = Array.flatMap(all, ({ taxes }) => taxes);
+  const taxes = pipe(
+    charged,
+    Array.groupBy((tax) => `${tax.rate} ${tax.name}`),
+    Record.values,
+    Array.map((alike) => ({ ...alike[0], base: amountIn(alike, "base"), amount: amountIn(alike, "amount") })),
+  );
+  return { subtotal: Amount.sumAll(Array.map(all, Struct.get("subtotal"))), taxes, taxInclusive };
 };

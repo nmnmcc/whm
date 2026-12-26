@@ -93,7 +93,7 @@ export const gatewayOf = ({ catalog }: Pick<Ground, "catalog">, name: string | u
 
 /** The customers, with those who sign in to their accounts. Who owns several of them is one person. */
 export const customers = Effect.fn("People.customers")(function* (ground: Ground, files: Tables) {
-  const { now, settings } = yield* Office;
+  const { now, settings, today } = yield* Office;
   const random = yield* SecureRandom.SecureRandom;
   const { catalog, people, taken } = ground;
   const isTaken = new Set(Array.map(taken.emails, Struct.get("name")));
@@ -138,6 +138,9 @@ export const customers = Effect.fn("People.customers")(function* (ground: Ground
             groupId: group?.id ?? null,
             currency: currency.code,
             status: record.status ?? "active",
+            // When an account closed there is not told, nor why.
+            closing:
+              record.status === "closed" ? { closesOn: today, erasesOn: null, cause: "other", isMailed: false } : null,
             email,
             name: record.name,
             company: record.company ?? "",

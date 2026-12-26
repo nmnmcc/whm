@@ -284,8 +284,11 @@ export const StaffRoute = Route.union({
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
     search: {
-      /** With `look` and `act` there is how staff get into the account, to see it or to change something. */
-      form: Schema.optionalKey(Schema.Literals(["due", "call", "erase", "look", "act"])),
+      /**
+       * With `look` and `act` there is how staff get into the account, to see it or to change something. With `erase` the
+       * customer is erased, and with `erasing` that gets a day.
+       */
+      form: Schema.optionalKey(Schema.Literals(["due", "call", "erase", "erasing", "look", "act"])),
       /** The member as whom they do. */
       as: Schema.optionalKey(ContactId),
     },
@@ -295,6 +298,8 @@ export const StaffRoute = Route.union({
     /** The other one, if it is known already. */
     search: { other: Schema.optionalKey(CustomerId) },
   }),
+  /** On which day the account closes, and what is still open in it. */
+  EndCustomer: Route.make("/admin/customers/:id/end", { params: { id: CustomerId } }),
   CustomerProfile: Route.make("/admin/customers/:id/profile", {
     params: { id: CustomerId },
     search: { edit: Schema.optionalKey(ProfilePart) },
@@ -1143,6 +1148,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewCustomer: "customers.change",
   Customer: "customers",
   MergeCustomers: ["customers.delete", "customers.access"],
+  EndCustomer: ["customers", "customers.close"],
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
@@ -1367,6 +1373,7 @@ const isOfCustomer = Schema.is(
   StaffRoute.subset([
     "Customer",
     "MergeCustomers",
+    "EndCustomer",
     "CustomerProfile",
     "CustomerContacts",
     "CustomerCredit",

@@ -55,7 +55,6 @@ export const domains = {
     title: "Settings",
     protection: "Protection",
     lock: "Transfer lock",
-    unknown: "No answer from the registrar",
     locked: (domain: string) => `${domain} is locked`,
     unlocked: (domain: string) => `${domain} is unlocked`,
     isProtected: (domain: string) => `Registrant of ${domain} hidden`,
@@ -197,5 +196,30 @@ export const domains = {
     records: "DNS records end",
     forwards: "Mail forwards end",
     renewal: "Renewal here ends",
+    handover: {
+      title: "Hand over",
+      email: "E-mail address of the customer",
+      hint: (days: string) => `Goes over with DNS, contact details and paid time once accepted, within ${days} days`,
+      send: "Hand over",
+      sent: (email: string) => `Offer sent to ${email}`,
+      until: "Open until",
+      withdraw: "Withdraw offer",
+    },
+  },
+  /** Domains of other customers that somebody can take over. */
+  offered: {
+    title: "Offered domains",
+    giver: "Offered by",
+    until: "Open until",
+    /** The account into which it comes. */
+    into: "Account",
+    renewal: "Price of renewal",
+    from: "Billed from",
+    registrant: "Registrant unchanged; editable under Contacts",
+    accept: "Take over",
+    decline: "Decline",
+    declineQuestion: (domain: string) => `Decline ${domain}`,
+    declineConsequence: "The customer who has it is told",
+    none: (email: string) => `No domain offered to ${email}`,
   },
 };

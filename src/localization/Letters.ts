@@ -23,8 +23,10 @@ const others = {
   begin: "at",
   changedBy: "amount",
   chargedOn: "day",
+  closesOn: "day",
   dated: "day",
   endsAt: "until",
+  erasedOn: "until",
   expectedEnd: "until",
   firstDue: "dueOn",
   key: "description",
@@ -140,6 +142,7 @@ export type Said =
   | "beyond"
   | "blocked"
   | "closed"
+  | "closes"
   | "code_by_mail"
   | "credit_back"
   | "deleted"
@@ -303,7 +306,8 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   AccountsSplit: [rows("account", "other", "email"), say("split"), say("unknown")],
   AccountOffered: [rows("account", "owner", "openUntil"), link],
   OfferDeclined: [rows("invited", "account")],
-  AccountClosed: [rows("account"), say("closed"), say("unknown")],
+  AccountCloses: [rows("account", "closesOn", maybe("erasedOn")), say("closes"), say("unknown"), link],
+  AccountClosed: [rows("account", maybe("erasedOn")), say("closed"), say("unknown")],
   SignatureWanted: [rows("file", maybe("dueOn")), link],
   OrderConfirmation: [cost, link],
   OrderCancelled: [message, link],
@@ -363,6 +367,8 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainTransferFailed: [rows("domain", maybe("reason")), say("transfer_again"), link],
   DomainRenewed: [rows("domain", maybe("expiresOn")), link],
   DomainFree: [rows("domain"), say("first_come"), link],
+  DomainOffered: [rows("domain", maybe("expiresOn"), "openUntil"), link],
+  DomainOfferDeclined: [rows("invited", "domain")],
   DomainExpiring: [
     rows("domain", "expiresOn", "renewal", maybe("invoice"), maybe("balance"), maybe("dueOn"), "renewableUntil"),
     link,

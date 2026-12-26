@@ -306,8 +306,40 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => link("Contacts").click());
       yield* asked(() => main.getByRole("textbox", { name: "E-mail address" }).fill("office@example.com"));
       yield* asked(() => main.getByText("Consent, if asked for").nth(1).waitFor());
+      yield* asked(() => main.locator("label", { hasText: "schmidt-und-toechter.org" }).click());
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
       yield* asked(() => shop.getByText("Contacts saved").waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("has a domain signed with the keys that its name servers have", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const problems = listenTo(page);
+      const shop = page.frameLocator("iframe[title=Customer]");
+      const link = (name: string) => shop.getByRole("link", { name, exact: true });
+      const main = shop.locator("main");
+
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asCustomer(page);
+      yield* asked(() => link("Products").click());
+      yield* asked(() => shop.getByRole("navigation", { name: "Type" }).getByRole("link", { name: "Domains" }).click());
+      yield* asked(() => link("toechter.de").click());
+      yield* asked(() => link("Security").click());
+      const signing = main.locator("section", { has: shop.getByRole("heading", { name: "DNSSEC" }) });
+      yield* asked(() => signing.getByText("Off", { exact: true }).waitFor());
+      yield* asked(() => signing.getByRole("heading", { name: "Key of the name servers" }).waitFor());
+
+      const turn = main.getByRole("switch", { name: "DNSSEC" });
+      yield* asked(() => turn.click());
+      yield* asked(() => signing.getByText("Active", { exact: true }).waitFor());
+      yield* asked(() => signing.getByRole("heading", { name: "Key at the registry" }).waitFor());
+      assert.isTrue(yield* asked(() => turn.isChecked()));
+
+      yield* asked(() => turn.click());
+      yield* asked(() => signing.getByText("Off", { exact: true }).waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

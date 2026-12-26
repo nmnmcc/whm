@@ -35,6 +35,7 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} transfere a conta de {{customer}}",
     OfferDeclined: "{{invited}} não assume a conta de {{customer}}",
     AccountClosed: "Conta de {{customer}} encerrada",
+    AccountCloses: "Conta de {{customer}} será encerrada em {{day}}",
     SignatureWanted: "Para assinar: {{file}}",
     OrderConfirmation: "Pedido {{order}}, {{total}}",
     OrderCancelled: "Pedido {{order}} cancelado",
@@ -80,6 +81,8 @@ export const letters: LetterWords = {
     DomainTransferFailed: "Transferência de {{domain}} com falha",
     DomainRenewed: "{{domain}}, renovado{{#expiresOn}} até {{expiresOn}}{{/expiresOn}}",
     DomainFree: "{{domain}}, disponível",
+    DomainOffered: "{{customer}} transfere o domínio {{domain}}",
+    DomainOfferDeclined: "{{invited}} não assume {{domain}}",
     DomainExpiring: "{{domain}}, expira em {{expiresOn}}",
     DomainExpired: "{{domain}}, expirou em {{expiresOn}}",
     DomainEnded: "{{domain}}, sem possibilidade de renovação",
@@ -163,6 +166,8 @@ export const letters: LetterWords = {
   },
   label: {
     account: "Conta",
+    closesOn: "Encerramento em",
+    erasedOn: "Dados eliminados em",
     actor: "Por",
     amount: "Valor",
     answer: "Resposta",
@@ -274,6 +279,8 @@ export const letters: LetterWords = {
     blocked:
       "Até lá, ninguém pode entrar com senha a partir de lá. Se não foi você nem alguém da equipe, bloqueie a rede por mais tempo.",
     closed: "Ninguém mais pode entrar na conta, e nada é cobrado. A {{company}} pode reabri-la.",
+    closes:
+      "Até lá, você pode entrar e baixar suas faturas e seus arquivos. Depois disso, ninguém mais poderá entrar na conta.",
     code_by_mail: "A conta continua como está. Um código de acesso chega por e-mail a este endereço.",
     credit_back: "O valor está disponível novamente na conta.",
     deleted: "No término, o serviço é excluído com todos os seus dados.",

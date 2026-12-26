@@ -397,6 +397,10 @@ export const activity: Messages["activity"] = (format) => ({
   TransferPrepared: ({ domain }) => `Code de transfert de ${format.host(domain)} ajouté`,
   DomainEntered: ({ domain }) => `Domaine ${format.host(domain)} saisi à la main`,
   DomainHandedOver: ({ domain, from, to }) => `Domaine ${format.host(domain)} transféré de ${from} à ${to}`,
+  DomainOffered: ({ domain, to, until }) =>
+    `Domaine ${format.host(domain)} proposé à ${to} jusqu’au ${format.day(until)}`,
+  DomainOfferWithdrawn: ({ domain, to }) => `Retrait de la proposition du domaine ${format.host(domain)} à ${to}`,
+  DomainOfferDeclined: ({ domain, to }) => `Reprise du domaine ${format.host(domain)} refusée : ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Enregistrement du domaine ${format.host(domain)}`,
@@ -413,6 +417,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `Modification de la redirection d’e-mails du domaine ${format.host(domain)}`,
       idProtection: `Réglage de la protection des données du titulaire du domaine ${format.host(domain)}`,
       hosts: `Modification des serveurs de noms sous le domaine ${format.host(domain)}`,
+      sign: `Activation de DNSSEC pour ${format.host(domain)}`,
+      unsign: `Désactivation de DNSSEC pour ${format.host(domain)}`,
       release: `Remise du domaine ${format.host(domain)} à un autre bureau d’enregistrement`,
       removal: `Suppression du domaine ${format.host(domain)} demandée`,
     })[action],
@@ -535,6 +541,13 @@ export const activity: Messages["activity"] = (format) => ({
   TicketReopened: ({ ticket }) => `Réouverture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
   AccountClosed: () => "Fermeture du compte",
+  ClosurePlanned: ({ closesOn, erasesOn }) =>
+    erasesOn === null
+      ? `Fermeture du compte prévue le ${format.day(closesOn)}`
+      : `Fermeture du compte prévue le ${format.day(closesOn)} ; effacement des données le ${format.day(erasesOn)}`,
+  ClosureWithdrawn: () => "Abandon de la fermeture du compte",
+  ErasurePlanned: ({ day }) =>
+    day === null ? "Date d’effacement du client retirée" : `Effacement du client prévu le ${format.day(day)}`,
   CustomerErased: () => "Effacement du client ; comptabilité conservée",
   CustomersMerged: ({ from }) => `Fusion du compte ${from} dans celui-ci`,
   CustomersSplit: ({ from }) => `Compte de nouveau séparé de ${from}`,

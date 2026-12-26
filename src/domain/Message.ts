@@ -174,7 +174,9 @@ export const Message = Schema.TaggedUnion({
   AccountOffered: { customerId: CustomerId, until: CalendarDate },
   /** A member does not want to own the account. */
   OfferDeclined: { customerId: CustomerId, name: Schema.String },
-  /** The owner has closed the account. */
+  /** Staff have said on which day the account closes. */
+  AccountCloses: { customerId: CustomerId },
+  /** The account has closed: its owner wanted that, or its day has come. */
   AccountClosed: { customerId: CustomerId },
   /** Staff want the customer to sign a file. */
   SignatureWanted: { fileId: CustomerFileId },
@@ -251,6 +253,10 @@ export const Message = Schema.TaggedUnion({
   DomainRenewed: { domainId: DomainId },
   /** Somebody else had it, and the customer wanted to know of this day. */
   DomainFree: { name: HostName },
+  /** Another customer hands a domain over to whoever reads the mails of an address. */
+  DomainOffered: { domainId: DomainId, until: CalendarDate },
+  /** Nobody there wants it. */
+  DomainOfferDeclined: { domainId: DomainId, invited: Schema.String },
   /** Before a domain expires, after it has, and when nobody can renew it any more. */
   DomainExpiring: { domainId: DomainId },
   DomainExpired: { domainId: DomainId },
@@ -486,6 +492,7 @@ const mails = {
   OwnerChanged: ["general", "customers"],
   AccountsMerged: ["general", "customers"],
   AccountsSplit: ["general", "customers"],
+  AccountCloses: ["general", "customers"],
   AccountClosed: ["general", "customers"],
   SignatureWanted: ["general", "customers"],
   AccountOffered: ["general", "customers"],
@@ -534,6 +541,8 @@ const mails = {
   DomainTransferFailed: ["domain", "services"],
   DomainRenewed: ["domain", "services"],
   DomainFree: ["domain", "services"],
+  DomainOffered: ["domain", "services"],
+  DomainOfferDeclined: ["domain", "services"],
   DomainExpiring: ["domain", "services"],
   DomainExpired: ["domain", "services"],
   DomainEnded: ["domain", "services"],

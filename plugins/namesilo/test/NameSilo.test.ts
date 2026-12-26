@@ -912,6 +912,41 @@ layer(database())("NameSilo", (it) => {
     }),
   );
 
+  it.effect("has the registry know the keys of a domain, and forget them", () =>
+    Effect.gen(function* () {
+      const digest = "3A7F91C40E5BD28644AF17E9B0C358D16E02B7D9F4138CA5570B2E61C98D4AF3";
+      const { calls, registrar } = yield* open({
+        dnsSecListRecords: ok(`
+          <ds_record>
+            <digest>${String.toLowerCase(digest)}</digest><digest_type>2</digest_type>
+            <algorithm>13</algorithm><key_tag>41702</key_tag>
+          </ds_record>`),
+        dnsSecAddRecord: ok(),
+        dnsSecDeleteRecord: ok(),
+      });
+      const { add, list, remove } = extra(registrar.signing);
+      const held = { keyTag: 41_702, algorithm: 13, digestType: 2, digest };
+      assert.deepStrictEqual(yield* list(name), [held]);
+      yield* add(name, held);
+      yield* remove(name, held);
+      const named = { domain: name, digest, keyTag: "41702", digestType: "2", alg: "13" };
+      assert.deepStrictEqual(Array.drop(yield* calls, 1), [
+        ["dnsSecAddRecord", named],
+        ["dnsSecDeleteRecord", named],
+      ]);
+    }),
+  );
+
+  it.effect("does not take a domain for one without keys whose keys nobody can read", () =>
+    Effect.gen(function* () {
+      const { registrar } = yield* open({
+        dnsSecListRecords: ok("<ds_record><digest>none</digest><key_tag>41702</key_tag></ds_record>"),
+      });
+      const { reason } = yield* Effect.flip(extra(registrar.signing).list(name));
+      assert.strictEqual(reason, "Unreachable");
+    }),
+  );
+
   it.effect("tells what each extension costs, in US dollars", () =>
     Effect.gen(function* () {
       const { registrar } = yield* open({

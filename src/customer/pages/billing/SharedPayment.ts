@@ -17,6 +17,7 @@ import { isReceived } from "#domain/Electronic";
 import type { SharedInvoice, SharedPayment as Shared } from "#domain/PaymentLinks";
 import { addressIn } from "#domain/Site";
 import { purchasesName } from "#localization/Purchases";
+import { owedOf } from "#localization/Sums";
 
 import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -182,7 +183,7 @@ export const SharedPayment = Html.component({
                         { name: document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
                         { name: document.balance, cell: ({ balance: left }) => format.money(left), isNumber: true },
                       ],
-                      sums: [{ label: document.balance, value: format.money(balance), isTotal: true }],
+                      sums: owedOf(shared, words),
                     }),
                   ),
                   note !== null &&

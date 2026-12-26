@@ -101,7 +101,7 @@ export const Project = Html.component({
       const { search } = h.props.route;
       const mayAnswer = visit.session !== null && mayAccess(visit.session, "projects");
       return LoadedPage(h, words, h.queries.project, (project) => {
-        const { draft, dueOn, fee, files, id, service, status, tasks, tickets, time, title } = project;
+        const { draft, dueOn, fee, files, id, invoicedOn, service, status, tasks, tickets, time, title } = project;
         const back = CustomerRoute.Project.href({ params: { id } });
         const answering = (task: ProjectTaskId) =>
           CustomerRoute.Project.href({ params: { id }, search: { do: "accept", task } });
@@ -171,7 +171,7 @@ export const Project = Html.component({
                 ]),
                 timeline: steps.length > 1 && Course(h, steps),
                 aside: [
-                  fee !== null && FeePart(h, texts, words, fee),
+                  fee !== null && FeePart(h, texts, words, fee, invoicedOn),
                   files !== null &&
                     Part(
                       h,

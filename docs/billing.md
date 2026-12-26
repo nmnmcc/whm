@@ -767,7 +767,8 @@ the provider otherwise.
 Customers with more than one unpaid invoice pay all of them with one click, on their first page or above their invoices, or
 tick in the list which. They pay the sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed:
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
-another way meanwhile, only the rest is asked for, and what arrives too much becomes credit.
+another way meanwhile, only the rest is asked for, and what arrives too much becomes credit. The page shows the net sum and
+each tax of all of them, as long as nothing of any was paid or corrected.
 
 Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
 that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
@@ -2024,6 +2025,33 @@ with **Delete record**, unless an invoice that is open or paid names it. The add
 
 ## Another customer takes over
 
+### A domain that a customer hands over
+
+Customers hand a domain over by themselves under **Transfer** on its page: they enter an e-mail address below **Hand over**.
+Whoever reads the mails there gets one, with the domain, who hands it over, and until when it can be accepted: 14 days. The
+customer sees that the offer is open, can withdraw it, and offers the domain to somebody else by offering it anew.
+
+Whoever signs in with that address finds the domain above their own ones in **Domains**. It says who offers it, until when it
+is registered, what the next renewal costs them, taxes included, from which day on they pay for it, and whether it is renewed by
+itself. With **Take over** it goes at once into the account that they have open, for which they need the permission to order.
+If the price has changed since the page was opened, nothing happens, and they read the new one first. With **Decline** it
+stays, and its customer gets a mail.
+
+- It is the same as when staff move it: the renewals that are unpaid go along, the price is the one that was agreed with the
+  discount of the group of whoever pays now, and records, forwards and extras stay as they are.
+- The registrar learns nothing. Whoever takes it over sees the contacts of the domain and changes them under **Contacts**.
+- Whoever has no account yet makes one with that address. The customer is not told whether there is one, and once the domain is
+  taken over they get a mail that does not name the account to which it went.
+- Both accounts must have the same currency, and nothing about the domain but renewals may be unpaid.
+- It takes the permission to give domains away, a [confirmed address](security.md#whose-an-address-is), and that somebody
+  [shows once more who they are](security.md#before-what-weighs-much). Staff who
+  [act for a customer](security.md#staff-in-the-account-of-a-customer) neither offer nor take over a domain there.
+- The offer ends sooner if whoever made it leaves the account or may give no domains away any more, and once they
+  [choose a new password or sign out everywhere else](security.md#how-long-and-where).
+- Within a day an address gets ten such mails at most, and an account can send 20 an hour.
+
+### What staff move
+
 Staff can give services and domains to another customer with **Move to another customer** on the page of any of them, for
 example when a company is sold. The form lists what has the same domain, and the tickets about it. All that is ticked goes
 at once, or nothing of it if one cannot go. A service takes its add-ons and options along, and everything takes the time
@@ -2106,17 +2134,36 @@ by themselves or becomes its owner, invoices are written to the account again, a
 
 ## Closing an account
 
-**Close account** on the page of a customer is for whoever leaves. All who are in it are signed out and cannot get in
-any more. Its unpaid invoices are cancelled, and its services, domains and pending orders end in wsctl. **Nothing is
-ended on servers or at registrars**, so end there first what shall not go on. Credit, invoices, tickets and mails stay.
-**Reopen account** lets them in again, but what has ended stays ended.
+**Close account** in the menu of a customer is for whoever leaves. The page lists what is still open: services and domains
+with the day on which each ends, orders, invoices and disputes, with a way to each, and what the customer wrote when they
+cancelled something. Beside it you choose the **Closing day**, the reason, and whether the customer gets a mail.
+
+The account can close once the last service and the last domain in it are over, so the first day that you can choose is
+the last one for which something is paid. If you want it sooner, end that first. If nothing runs, it closes at once when
+you choose today. Otherwise
+
+- each service that would go on ends when the time that is paid for ends, on its server too, and no domain is renewed any
+  more. Whoever does that needs the permission to change services as well,
+- the customer is told the day, so that they can save what they need,
+- the page of the customer says when it closes, and **Keep open** takes that back. What was to end by then still ends,
+  unless you take that back at the service or the domain,
+- the [daily work](operating.md#the-daily-work) closes it on the day. If something still runs, such as a service that the
+  server did not delete yet or one that was ordered since, it waits until that is over.
+
+When it closes, all who are in it are signed out and cannot get in any more, and its unpaid invoices and pending orders
+are cancelled. Credit, invoices, tickets and mails stay. The page of the customer then says when it closed and what comes
+next, and **Reopen account** lets them in again, but what has ended stays ended.
+
+**Erase data on** has the customer [erased](security.md#erasing-a-customer) on a later day by itself, 30 days after the
+closing day unless you say otherwise. It is there for whoever may delete customers. Leave it empty to do that by hand, or
+never. Once the account has closed, **Day of erasing** in the menu changes it.
 
 Owners close their account themselves in **Profile**, once nothing is left in it: no service or domain that runs, no order
 or invoice that waits, no credit, no payout on its way and no open dispute about a payment. Until then the page lists what
 is still there, with the day on which it ends if that is set, and leads to each. They confirm that it is them, and get a
 mail that it is closed. Nothing of theirs is cancelled for them by that, and only staff reopen the account.
 
-To forget a customer for good, [erase](security.md#erasing-a-customer) the account.
+To forget a customer for good, [erase](security.md#erasing-a-customer) them once the account has closed.
 
 ## Two accounts of one customer
 

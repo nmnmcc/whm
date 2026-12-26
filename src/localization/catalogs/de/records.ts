@@ -390,6 +390,9 @@ export const activity: Messages["activity"] = (format) => ({
   TransferPrepared: ({ domain }) => `Transfercode von ${format.host(domain)} eingetragen`,
   DomainEntered: ({ domain }) => `Domain ${format.host(domain)} von Hand eingetragen`,
   DomainHandedOver: ({ domain, from, to }) => `Domain ${format.host(domain)} von ${from} auf ${to} übertragen`,
+  DomainOffered: ({ domain, to, until }) => `Domain ${format.host(domain)} bis ${format.day(until)} ${to} angeboten`,
+  DomainOfferWithdrawn: ({ domain, to }) => `Angebot der Domain ${format.host(domain)} an ${to} zurückgenommen`,
+  DomainOfferDeclined: ({ domain, to }) => `Übernahme der Domain ${format.host(domain)} abgelehnt: ${to}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Domain ${format.host(domain)} registriert`,
@@ -406,6 +409,8 @@ export const activity: Messages["activity"] = (format) => ({
       forwards: `E-Mail-Weiterleitung der Domain ${format.host(domain)} geändert`,
       idProtection: `Inhaberschutz der Domain ${format.host(domain)} gesetzt`,
       hosts: `Nameserver unterhalb der Domain ${format.host(domain)} geändert`,
+      sign: `DNSSEC für ${format.host(domain)} eingeschaltet`,
+      unsign: `DNSSEC für ${format.host(domain)} ausgeschaltet`,
       release: `Domain ${format.host(domain)} an einen anderen Registrar übergeben`,
       removal: `Löschung der Domain ${format.host(domain)} beantragt`,
     })[action],
@@ -524,6 +529,15 @@ export const activity: Messages["activity"] = (format) => ({
   TicketReopened: ({ ticket }) => `Anfrage ${ticket} wieder geöffnet`,
   AccountCreated: () => "Konto angelegt",
   AccountClosed: () => "Konto geschlossen",
+  ClosurePlanned: ({ closesOn, erasesOn }) =>
+    erasesOn === null
+      ? `Schließen des Kontos am ${format.day(closesOn)} festgelegt`
+      : `Schließen des Kontos am ${format.day(closesOn)} festgelegt; Löschen der Daten am ${format.day(erasesOn)}`,
+  ClosureWithdrawn: () => "Schließen des Kontos zurückgenommen",
+  ErasurePlanned: ({ day }) =>
+    day === null
+      ? "Tag für das Löschen der Kundendaten aufgehoben"
+      : `Löschen der Kundendaten am ${format.day(day)} festgelegt`,
   CustomerErased: () => "Kundendaten gelöscht; Buchungen bleiben",
   CustomersMerged: ({ from }) => `Konto ${from} mit diesem zusammengeführt`,
   CustomersSplit: ({ from }) => `Wieder von Konto ${from} getrennt`,

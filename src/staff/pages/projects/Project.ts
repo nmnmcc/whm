@@ -9,7 +9,6 @@ import { Beside } from "#components/Record";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words, type Wording } from "#components/Words";
 import type { ProjectView } from "#domain/Projects";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { projectStatusName } from "#localization/Statuses";
 
 import { CustomerBeside } from "../../CustomerBar.ts";
@@ -31,11 +30,7 @@ import { billableIn, ProjectSums } from "./Sums.ts";
 const most = 2;
 
 /** The work that is due next, the last that was done, and when the project is due and billed. */
-const eventsOf = (
-  { format, messages: { common }, today }: Wording,
-  { projects: { project: own } }: StaffTexts,
-  project: ProjectView,
-): ReadonlyArray<Event> => {
+const eventsOf = ({ format, messages: { common }, today }: Wording, project: ProjectView): ReadonlyArray<Event> => {
   const { billing, dueOn, startsOn, tasks } = project;
   const done = Array.last(
     Array.sort(
@@ -58,7 +53,7 @@ const eventsOf = (
     ...Array.take(ahead, most),
     [common.project.dueOn, dueOn],
     [
-      own.nextInvoice,
+      common.project.nextInvoice,
       Array.isReadonlyArrayNonEmpty(billableIn(project)) && billing !== null ? billing.nextInvoiceOn : null,
     ],
   ];
@@ -112,7 +107,7 @@ export const Project = Html.component({
         });
         const form = search.form === "link" && customer === null ? undefined : search.form;
         return h.div.class("stack stack-l").children(
-          Timeline(h, words, status.meaning === "done" ? null : now, eventsOf(words, texts, project)),
+          Timeline(h, words, status.meaning === "done" ? null : now, eventsOf(words, project)),
           Beside(
             h,
             [

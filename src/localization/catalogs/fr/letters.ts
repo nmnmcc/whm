@@ -35,6 +35,7 @@ export const letters: LetterWords = {
     AccountOffered: "{{owner}} transfère le compte de {{customer}}",
     OfferDeclined: "{{invited}} ne reprend pas le compte de {{customer}}",
     AccountClosed: "Compte de {{customer}} fermé",
+    AccountCloses: "Compte de {{customer}} fermé à partir du {{day}}",
     SignatureWanted: "À signer : {{file}}",
     OrderConfirmation: "Commande {{order}}, {{total}}",
     OrderCancelled: "Commande {{order}} annulée",
@@ -80,6 +81,8 @@ export const letters: LetterWords = {
     DomainTransferFailed: "Transfert de {{domain}} en échec",
     DomainRenewed: "{{domain}}, renouvelé{{#expiresOn}} jusqu’au {{expiresOn}}{{/expiresOn}}",
     DomainFree: "{{domain}}, disponible",
+    DomainOffered: "{{customer}} cède le domaine {{domain}}",
+    DomainOfferDeclined: "{{invited}} ne reprend pas {{domain}}",
     DomainExpiring: "{{domain}}, expire le {{expiresOn}}",
     DomainExpired: "{{domain}}, expiré le {{expiresOn}}",
     DomainEnded: "{{domain}}, renouvellement devenu impossible",
@@ -163,6 +166,8 @@ export const letters: LetterWords = {
   },
   label: {
     account: "Compte",
+    closesOn: "Fermeture le",
+    erasedOn: "Données effacées le",
     actor: "Par",
     amount: "Montant",
     answer: "Réponse",
@@ -274,6 +279,8 @@ export const letters: LetterWords = {
     blocked:
       "Jusque-là, personne ne peut se connecter avec un mot de passe depuis ce réseau. Si ce n’était ni vous ni un membre de l’équipe, bloquez le réseau plus longtemps.",
     closed: "Plus personne ne peut se connecter au compte, et rien n’est prélevé. {{company}} peut le rouvrir.",
+    closes:
+      "D’ici là, vous pouvez vous connecter et télécharger vos factures et vos fichiers. Ensuite, plus personne ne pourra se connecter au compte.",
     code_by_mail: "Le compte reste tel quel. Un code de connexion arrive par e-mail à cette adresse.",
     credit_back: "Le montant est de nouveau disponible sur le compte.",
     deleted: "À sa fin, le service est supprimé avec toutes ses données.",

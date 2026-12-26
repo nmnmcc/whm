@@ -886,6 +886,11 @@ fieldset:has([value="sharp"]) > .radios {
 
     &:has([aria-current]) {
       background: var(--key);
+
+      /* Dim words cannot be read on this ground. */
+      & .lines-about {
+        color: inherit;
+      }
     }
   }
 }

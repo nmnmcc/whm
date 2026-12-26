@@ -11,6 +11,7 @@ import type { Cost } from "#domain/Costs";
 import { Information } from "#domain/Domains";
 import { Contacts } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
+import { SigningKey } from "#domain/Signing";
 import { CurrencyCode, Extension, HostName } from "#domain/Text";
 import { isComingDomain } from "#domain/Vocabulary";
 import { Forward, Host, ZoneRecord } from "#domain/Zone";
@@ -34,6 +35,7 @@ export const RegisteredDomain = Schema.Struct({
   records: Schema.Array(ZoneRecord),
   forwards: Schema.Array(Forward),
   hosts: Schema.Array(Host),
+  keys: Schema.Array(SigningKey),
 });
 export type RegisteredDomain = typeof RegisteredDomain.Type;
 
@@ -126,6 +128,7 @@ export const play = ({ costs, get, heard, isTaken, journey, put }: Play) => {
       records: [],
       forwards: [],
       hosts: [],
+      keys: [],
     });
   });
 
@@ -207,6 +210,15 @@ export const play = ({ costs, get, heard, isTaken, journey, put }: Play) => {
       remove: (name: HostName, host: HostName) =>
         Effect.flatMap(find(name), ({ hosts }) =>
           change("unhost", name, { hosts: Array.filter(hosts, (one) => one.name !== host) }),
+        ),
+    },
+    signing: {
+      list: (name: HostName) => Effect.map(find(name), Struct.get("keys")),
+      add: (name: HostName, key: SigningKey) =>
+        Effect.flatMap(find(name), ({ keys }) => change(`sign with ${key.keyTag}`, name, { keys: [...keys, key] })),
+      remove: (name: HostName, key: SigningKey) =>
+        Effect.flatMap(find(name), ({ keys }) =>
+          change(`forget ${key.keyTag}`, name, { keys: Array.filter(keys, (one) => !Equal.equals(one, key)) }),
         ),
     },
     release: (name: HostName, tag: string) => change(`release ${tag}`, name, { status: "transferred_away" }),

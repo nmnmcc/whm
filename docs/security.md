@@ -35,7 +35,8 @@ An invitation of a member stands only as long as that member could send it: they
 members, and may themselves do what it gives. Once they leave, are removed or lose that, it is over like one whose seven days
 have passed, so that nobody comes back through an address that they invited before. The link of such an invitation shows no more
 than that it is over, and asks for a new one, which is told once, to whoever sent it or to the owner if they manage the members no
-more. In **Members** it is shown as **Invitation expired**.
+more. In **Members** it is shown as **Invitation expired**. A [domain that a member offers](billing.md#a-domain-that-a-customer-hands-over)
+stands in the same way only while they could offer it.
 
 **Staff access** below them has when somebody of the staff [was in the account](#staff-in-the-account-of-a-customer), and why.
 
@@ -123,7 +124,8 @@ is concerned is told.
 The account is offered to a member who has accepted their invitation, for a week unless the owner chooses another day within the
 next 30. Nothing changes until that member accepts, in **Accounts** or behind the mail about it, for which they
 [confirm that it is them](#before-what-weighs-much) as well. Until then the owner takes the offer back at any time. An offer is void as well once it is made to somebody else, once the member does not get in any more,
-and once the account is merged with another one or split from it. Before they send it, owners see what follows from it:
+once the owner [chooses a new password or signs out everywhere else](#how-long-and-where), and once the account is merged with another one or
+split from it. Before they send it, owners see what follows from it:
 
 - The mails about the account go to the new owner, if they went to the address of the owner until then.
 - Payment methods are deleted, here and at the processor. Nobody pays with the card of somebody else.
@@ -184,8 +186,8 @@ order before. Without the confirmation
 - they set up nothing that would let anybody in later or have mails go elsewhere: no passkey and no authenticator, no other service
   and no application, no PIN for the phone, no contact and no other owner, and no other address for the account. They
   follow no invitation that went to another address either. Codes from mails and the mails about their sign-in stay on,
-- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays), no [quote](billing.md#a-quote-that-a-customer-makes) and no settings of a mailbox go to an
-  address that they name. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves,
+- wsctl writes to nobody else for them: no [payment link](billing.md#when-somebody-else-pays), no [quote](billing.md#a-quote-that-a-customer-makes), no settings of a mailbox and no
+  [domain](billing.md#a-domain-that-a-customer-hands-over) go to an address that they name, and they do not see which domains were offered to theirs. Otherwise anybody could have you ask strangers for money. They can copy a link and pass it on themselves,
 - they cannot have a [name watched](billing.md#what-the-search-shows) that somebody else has, as the mail about it would go to an
   address that may be that of a stranger. For the same reason they cannot wait for a
   [product that is sold out](billing.md#products-that-are-sold-out).
@@ -405,12 +407,13 @@ This is so for
 - **customers** who change members and contacts, the address of the account, who gets copies of mails, or the owner, who take an
   account that they are offered, who have money sent to a bank account, or who, at a service, change mailboxes and forwards,
   restore a backup, reinstall a server or cancel,
-- **customers and staff** who see or change the password of a service, who give a domain away, with its registrant, its
+- **customers and staff** who see or change the password of a service, who give a domain away, with an offer to another customer, its registrant, its
   transfer code, its release or its removal, who lead it or its mail elsewhere, with name servers, records and forwards, or
   who change many domains at once,
 - **staff** who have another kept password or their iCal address shown, who change administrators, roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
-  [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who set
+  [merge](billing.md#two-accounts-of-one-customer), [close](billing.md#closing-an-account) or
+  [erase](#erasing-a-customer) accounts or delete a person, who set
   up what wsctl gets into (servers, registrars, payment, mail and storage), who switch [plugins](plugins.md) on or off
   or have wsctl forget what they left, who publish changes of **Sign-in and security**, **Search, statistics,
   scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a customer.
@@ -464,6 +467,17 @@ who has signed in with it, for 400 days. The cookie is sealed, and lets nobody i
 Once somebody is signed out everywhere, by themselves, by you or with a new password, no browser counts as used before:
 somebody else may have been in one of them. So the next time is told from each, also from the one where they stayed
 signed in.
+
+What somebody has given others and nobody has accepted yet ends then as well, and with every new password, as whoever had the
+password could have given it to an address of their own:
+
+- Customers lose the invitations that they sent, the [offer of an account](#who-owns-an-account) and the
+  [domains that they offered](billing.md#a-domain-that-a-customer-hands-over). The log of the account has each offer that was taken
+  back. The link of an invitation says that it is over, and asks for another one with one press.
+- Colleagues whom one of the staff has invited, or whose invitation they had sent to another address, cannot join any more. Invite
+  them again in **Settings → Administrators**.
+
+What was accepted before stays. So look at who is among the **Members** of the account, or among the administrators.
 
 **Networks from which staff get in** are for whoever wants the side of staff to answer only in the office or in a
 VPN. From anywhere else nobody signs in as staff, no session of
@@ -953,7 +967,7 @@ If a customer asks for their data or for its deletion, you have to know this:
   log, each part as you choose. Passwords, the secrets of two-step sign-in, sealed secrets such as the PIN for the phone,
   and the tokens of payment providers are never in it, nor are the files of tickets and of the account, only their names. It needs the
   permission to close accounts, and each download is in the activity log of the customer, with the parts that it had.
-- **Erase account** on the page of a customer forgets them, and keeps the books. [Below](#erasing-a-customer) is what
+- **Erase account** in the menu of a customer whose account has closed forgets them, and keeps the books. [Below](#erasing-a-customer) is what
   goes and what stays.
 - The activity log, the sent mails, the tickets and their attachments are kept until you say otherwise: **Settings →
   Data retention** has an age for each, at which the daily work deletes it. Tickets and attachments go only when the
@@ -975,6 +989,11 @@ Two duties meet when a customer wants to be forgotten. Article 17 of the GDPR gi
 your invoices for years. The same article settles it: the right ends where a law obliges you to keep something (paragraph 3
 (b)). So wsctl erases the person and keeps the books, as they were issued. It needs the permission to **Delete** customers,
 wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
+
+The account has to be [closed](billing.md#closing-an-account) before, so that nobody is erased whose services still run. The
+form then says how much there is of each kind and what becomes of it, until when copies of it are in
+[backups](operating.md#backups-by-wsctl), and who could no longer sign in anywhere. The button works once you have written
+the name of the account. If you chose a day for that when the account closed, the daily work does it by itself.
 
 | What                                                                                                              | What becomes of it                                                  | Why                                                            |
 | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -1005,14 +1024,15 @@ The activity log then has one entry: that the customer was erased, when and by w
 Two things have to be settled first, and wsctl refuses to erase until then. Credit that the account holds is the money of the
 customer, so pay it out. A dispute that is open needs what is known of the payment, as evidence (paragraph 3 (e)).
 
-**Settings → Data retention** can do it by itself: **Erase inactive and closed accounts** erases those in which no
+**Settings → Data retention** can do it by itself for every account: **Erase inactive and closed accounts** erases those in which no
 invoice was paid and no payment was made for as many months as you choose. An account in which nobody ever paid goes in
 the next night. One that holds credit, or in which something runs or is unpaid, stays. It is off until you choose a
-number, and **Erase people who are in no other account** is off as well.
+number, and **Erase people who are in no other account** is off as well. The latter also counts for accounts that you gave a
+day of their own.
 
 ### What erasing does not do
 
-- **It ends nothing on servers and at registrars.** End services and domains first if they shall not go on. What
+- **It ends nothing on servers and at registrars.** That has happened when the account closed. What
   panels, registrars, payment providers, tax authorities, your mail server and other programs keep, you have to delete there.
 - **It does not reach into backups.** A customer who was erased is back if you restore one from before. Choose how long
   [backups](operating.md#backups) are kept, and erase again after you had to restore one.

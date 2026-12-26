@@ -438,7 +438,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* Post.answer(bob.email, "Refused");
       yield* begin(id);
       yield* change(cleo.id, { marketing: "none" });
-      yield* change(dora.id, { status: "closed" });
+      yield* change(dora.id, { status: "closed", closing: World.closed });
       yield* pass(5);
       assert.deepStrictEqual(yield* progressOf(id), ["sent", { waiting: 0, sent: 1, failed: 1, skipped: 2 }]);
       const failed = yield* inquiry(Campaigns.receipts(id, { state: "failed" }));

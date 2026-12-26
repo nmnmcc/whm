@@ -5,9 +5,10 @@ import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { DomainId } from "#domain/Ids";
 import type { OwnDomainView } from "#domain/OwnDomains";
 import type { HostName } from "#domain/Text";
-import { OpenDomainStatus } from "#domain/Vocabulary";
+import { isLiveDomain, OpenDomainStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
+import * as DomainOffers from "./DomainOffers.ts";
 import * as Domains from "./Domains.ts";
 import { Account, asked } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
@@ -22,6 +23,10 @@ export const view = Effect.fn("OwnDomains.view")(function* (session: CustomerSes
     outlook: yield* Outlook.ofDomain(session, id),
     late: yield* Renewals.phases(id),
     website: mayAccess(session, "services") ? yield* OwnServices.websiteOf(domain.name) : null,
+    handover:
+      isLiveDomain(domain.status) && mayAccess(session, "domains.transfer")
+        ? { offer: yield* DomainOffers.ofDomain(id) }
+        : null,
   } satisfies OwnDomainView;
 });
 
