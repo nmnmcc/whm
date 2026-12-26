@@ -42,6 +42,13 @@ export const billing: CustomerTexts["billing"] = {
     tax: "Imposto",
     net: "Valor líquido",
   },
+  sending: {
+    title: "Envio regular",
+    every: "Extrato",
+    never: "Sem envio",
+    about: "Por e-mail com o PDF, assim que o mês ou o trimestre termina",
+    next: (day) => `Próximo extrato por e-mail em ${day}`,
+  },
   taxIdCheck: {
     number: "Número",
     valid: "Válido",

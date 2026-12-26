@@ -270,6 +270,12 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `Erwartete Zahlung für Rechnung ${number} nicht eingetroffen`,
   CreditAdjusted: ({ amount, note }) => `Guthaben um ${format.money(amount)} geändert: ${note}`,
   StatementSent: ({ span }) => `Kontoauszug für ${format.span(span)} gesendet`,
+  StatementSendingChosen: ({ every }) =>
+    every === null
+      ? "Kontoauszüge werden nicht mehr versandt"
+      : every === "monthly"
+        ? "Kontoauszüge werden jeden Monat versandt"
+        : "Kontoauszüge werden jedes Quartal versandt",
   CustomerDataExported: ({ parts }) =>
     `Kontodaten exportiert: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,

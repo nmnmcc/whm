@@ -247,6 +247,8 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `帳單 ${number} 的付款未按時入帳`,
   CreditAdjusted: ({ amount, note }) => `調整餘額 ${format.money(amount)}：${note}`,
   StatementSent: ({ span }) => `寄送 ${format.span(span)} 的對帳單`,
+  StatementSendingChosen: ({ every }) =>
+    every === null ? "停止定期寄送對帳單" : every === "monthly" ? "對帳單改為每月寄送" : "對帳單改為每季寄送",
   CustomerDataExported: ({ parts }) =>
     `匯出帳戶資料：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `儲存付款方式 ${label}`,

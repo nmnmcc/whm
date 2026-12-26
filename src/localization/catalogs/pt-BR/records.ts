@@ -273,6 +273,12 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `Pagamento esperado da fatura ${number} não recebido a tempo`,
   CreditAdjusted: ({ amount, note }) => `Crédito ajustado em ${format.money(amount)}: ${note}`,
   StatementSent: ({ span }) => `Extrato de ${format.span(span)} enviado`,
+  StatementSendingChosen: ({ every }) =>
+    every === null
+      ? "Extratos da conta não são mais enviados"
+      : every === "monthly"
+        ? "Extratos da conta enviados todo mês"
+        : "Extratos da conta enviados todo trimestre",
   CustomerDataExported: ({ parts }) =>
     `Dados da conta exportados: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,

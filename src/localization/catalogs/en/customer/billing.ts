@@ -39,6 +39,14 @@ export const billing = {
     tax: "Tax",
     net: "Net amount",
   },
+  /** Statements of the account that are sent by themselves. */
+  sending: {
+    title: "Regular sending",
+    every: "Statement",
+    never: "Not sent",
+    about: "By e-mail with the PDF, as soon as the month or quarter is over",
+    next: (day: string) => `Next statement by e-mail on ${day}`,
+  },
   /** What an authority said of the tax ID of the buyer. */
   taxIdCheck: {
     number: "Number",

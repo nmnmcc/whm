@@ -335,7 +335,10 @@ export const CustomerRoute = Route.union({
   Credit: Route.make("/credit", {
     search: { ...OwnCreditFilter.fields, form: Schema.optionalKey(Schema.Literals(["add", "payout"])) },
   }),
-  Statement: Route.make("/statement", { search: SpanFilter.fields }),
+  /** With `form` there is in front of it whether and how often it is sent by itself. */
+  Statement: Route.make("/statement", {
+    search: { ...SpanFilter.fields, form: Schema.optionalKey(Schema.Literal("sending")) },
+  }),
   Quotes: Route.make("/quotes", { search: OwnQuoteFilter.fields }),
   /** With `form` there is in front of it what the customer accepts, or what they want to have changed. */
   Quote: Route.make("/quotes/:id", {

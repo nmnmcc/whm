@@ -271,6 +271,12 @@ export const activity: Messages["activity"] = (format) => ({
   PaymentMissing: ({ invoice: number }) => `Paiement attendu pour la facture ${number} non reçu à temps`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
   StatementSent: ({ span }) => `Envoi du relevé de compte pour ${format.span(span)}`,
+  StatementSendingChosen: ({ every }) =>
+    every === null
+      ? "Fin de l’envoi régulier des relevés de compte"
+      : every === "monthly"
+        ? "Envoi d’un relevé de compte chaque mois"
+        : "Envoi d’un relevé de compte chaque trimestre",
   CustomerDataExported: ({ parts }) =>
     `Export des données du compte : ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,

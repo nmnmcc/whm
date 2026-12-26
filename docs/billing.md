@@ -1459,6 +1459,10 @@ owe at its end. What is negative, they have in credit. Customers find it as **St
 last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
 in their language.
 
+With **Regular sending** customers get the statement by themselves, for each month or for each quarter of a year: the daily
+work mails it with the PDF on the first day after that. The page names the day of the next one. A month or quarter in which
+nothing changed and nothing is owed is left out, and so is what was over before they chose it.
+
 It is written from the same entries as the invoices, the payments and the credit, so it always agrees with them:
 
 - An invoice counts from the day on which it is issued, without what it sells of credit, which is paid in advance. A

@@ -42,6 +42,13 @@ export const billing: CustomerTexts["billing"] = {
     tax: "Taxe",
     net: "Montant net",
   },
+  sending: {
+    title: "Envoi régulier",
+    every: "Relevé de compte",
+    never: "Aucun envoi",
+    about: "Par e-mail avec le PDF, dès la fin du mois ou du trimestre",
+    next: (day) => `Prochain relevé par e-mail le ${day}`,
+  },
   taxIdCheck: {
     number: "Numéro",
     valid: "Valide",

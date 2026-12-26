@@ -35,6 +35,13 @@ export const billing: CustomerTexts["billing"] = {
     tax: "税",
     net: "净额",
   },
+  sending: {
+    title: "定期寄送",
+    every: "对账单",
+    never: "不寄送",
+    about: "每月或每季度结束后，通过邮件寄送 PDF",
+    next: (day) => `下一份对账单将于 ${day} 通过邮件寄送`,
+  },
   taxIdCheck: {
     number: "号码",
     valid: "有效",

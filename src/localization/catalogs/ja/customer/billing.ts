@@ -35,6 +35,13 @@ export const billing: CustomerTexts["billing"] = {
     tax: "税金",
     net: "税抜金額",
   },
+  sending: {
+    title: "定期送信",
+    every: "取引明細書",
+    never: "送信しない",
+    about: "月または四半期の終了後すぐに PDF をメールで送信",
+    next: (day) => `次回の取引明細書のメール送信日：${day}`,
+  },
   taxIdCheck: {
     number: "番号",
     valid: "有効",

@@ -548,6 +548,7 @@ export const vocabulary: Messages["vocabulary"] = {
     announce_work: "メンテナンスの予告の送信",
     follow_up: "フォローアップメールの送信",
     affiliate_month: "アフィリエイト月次報告の送信",
+    statement: "定期的な取引明細書の送付",
     figures: "月の数値の記録",
     merge: "アカウント統合の確定",
     delete: "古い記録の削除",

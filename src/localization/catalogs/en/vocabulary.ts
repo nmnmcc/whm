@@ -560,6 +560,7 @@ export const vocabulary: Messages["vocabulary"] = {
     announce_work: "Planned work announced",
     follow_up: "Follow-ups sent",
     affiliate_month: "Monthly affiliate reports sent",
+    statement: "Regular statements of account sent",
     figures: "Figures of the month recorded",
     merge: "Account mergers made final",
     delete: "Old records deleted",
