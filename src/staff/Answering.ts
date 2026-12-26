@@ -8,7 +8,7 @@ import { HtmlSubscription } from "effect/ui/html";
 import { Toaster } from "effect/ui/kit";
 
 import { explain, Failure, isDenial } from "#components/Failure";
-import { offering, told } from "#components/Toasts";
+import { reversible, told } from "#components/Toasts";
 import { undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { above, blankDraft, DraftInput, Drafts, DraftView, Present, Sending, Unsent } from "#domain/Drafts";
@@ -62,7 +62,7 @@ class Tell extends Command.Service<Tell>()("staff/TellOfAnswer", {
       Toaster,
       (toaster) =>
         ({ action, text }) =>
-          toaster.add((action === null ? told(text) : offering(sentId, text, action, waits)).toast),
+          toaster.add((action === null ? told(text) : reversible(sentId, text, action, waits)).toast),
     ),
   );
 }

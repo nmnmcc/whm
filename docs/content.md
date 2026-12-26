@@ -180,6 +180,9 @@ When [a server does not answer](#how-the-servers-are), its page has **New networ
 it does not answer, and since when. Nobody but staff is told anything before you publish it. **Draft for staff only** keeps an
 issue without an update, until its first one is published on its page.
 
+Work that you plan can come from the [calendar](operating.md#calendar) as well: an event at a server is published there, and stays in
+the calendar as this issue.
+
 An issue that is **Scheduled** is over at its end. All others last until you **close** them, or until an update says that they are
 resolved. They ended at the time that you enter there, or right then if you enter none. If wsctl has seen the server come back, it
 suggests that time.

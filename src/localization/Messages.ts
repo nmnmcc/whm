@@ -524,6 +524,9 @@ interface FeedWords {
   readonly network: (company: string) => string;
   /** The planned work, in a calendar. */
   readonly maintenance: (company: string) => string;
+  /** The calendar of an administrator, and what somebody has to do by a day there, such as to answer a ticket. */
+  readonly calendar: (company: string) => string;
+  readonly due: (what: string, name: string) => string;
   /** An entry about the network, with how far it is. */
   readonly issue: (title: string, status: string) => string;
 }

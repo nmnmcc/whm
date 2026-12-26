@@ -27,6 +27,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "Data obrigatória",
   email: "Não é um endereço de e-mail",
   end_after_start: "Término antes do início",
+  once_at_a_server: "Possível apenas para um evento em um servidor, sem repetição",
   one_day: "No máximo um dia",
   extension: "Formato: .com, .jp",
   choice: "Não está entre as opções",

@@ -46,7 +46,7 @@ const sameIn = (route: typeof Listing.Type) =>
       : {};
 
 /** Every kind is called like the page that has all of it. */
-const names = ({ billing, sales, titles }: StaffTexts): Readonly<Record<QueueKind, string>> => ({
+const names = ({ billing, overview, sales, titles }: StaffTexts): Readonly<Record<QueueKind, string>> => ({
   Ticket: titles.Tickets,
   Order: titles.Orders,
   Service: titles.Services,
@@ -56,6 +56,7 @@ const names = ({ billing, sales, titles }: StaffTexts): Readonly<Record<QueueKin
   Dispute: titles.Disputes,
   Payout: billing.payouts.list,
   Quote: titles.Quotes,
+  Permission: overview.queue.permissions,
   Todo: titles.Todos,
   Failure: titles.Failure,
 });
@@ -70,7 +71,7 @@ export const KindChoice = (texts: StaffTexts, value: ListedKind | undefined) =>
   });
 
 /** What should not be there at all has a place only as long as some of it is. */
-const rare: ReadonlyArray<QueueKind> = ["Domain", "Dispute", "Payout", "Quote", "Failure"];
+const rare: ReadonlyArray<QueueKind> = ["Domain", "Dispute", "Payout", "Quote", "Permission", "Failure"];
 
 export const Shelves = Html.component({
   name: "Shelves",

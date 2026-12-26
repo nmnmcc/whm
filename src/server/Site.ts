@@ -7,10 +7,12 @@ import { CustomerRoute, pageAt } from "#customer/routes";
 import type { Realm } from "#domain/Access";
 import { accountInAddress } from "#domain/api/Access";
 import { CustomerSide } from "#domain/api/CustomerSide";
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { Event } from "#domain/Hooks";
 import type {
   AnnouncementId,
   ApiKeyId,
+  CalendarEventId,
   CampaignId,
   ContactId,
   CustomerId,
@@ -226,6 +228,12 @@ export const networkPage = link(() => CustomerRoute.Status.href());
 export const issuePage = (id: NetworkIssueId) => link(() => CustomerRoute.NetworkIssue.href({ params: { id } }));
 export const networkFeed = (language: Language) => call(addresses.content.networkFeed({ query: { language } }));
 
+/** The calendar of an administrator, for calendar programs. */
+export const ownCalendar = (token: Redacted.Redacted) => call(`/api/calendars/staff/${Redacted.value(token)}`);
+
+/** A day of the calendar, or an event of it. */
+export const staffCalendarPage = (search: { readonly day: CalendarDate; readonly edit?: CalendarEventId }) =>
+  link(() => StaffRoute.Calendar.href({ search }));
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));
 export const staffTicketPage = (id: TicketId) => link(() => StaffRoute.Ticket.href({ params: { id } }));
 

@@ -1068,6 +1068,10 @@ export const setup: StaffTexts["setup"] = {
     usualAddress: "メールアカウントのアドレス",
   },
   admins: {
+    asked: "権限の申請",
+    asks: "申請内容",
+    askedAt: "申請日時",
+    decline: "却下",
     add: "管理者の追加",
     edit: "管理者の編集",
     email: "メールアドレス",

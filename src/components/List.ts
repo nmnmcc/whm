@@ -3,9 +3,9 @@
  * can be put in order; the table, the order in the address, the boxes and the
  * keys follow from that. The first column is the way to what the row is about.
  */
-import { Array, Option, Predicate, Schema, type Scope, Struct } from "effect";
-import { Command, Component, UiSchema, type View } from "effect/ui";
-import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html";
+import { Array, Effect, Option, pipe, Predicate, Schema, type Scope, Struct } from "effect";
+import { Command, Component, Renderer, UiSchema, type View } from "effect/ui";
+import { Html, HtmlCommand, HtmlKeyboard, HtmlSubscription } from "effect/ui/html";
 
 import type { Money } from "#domain/Money";
 import type { Sorting } from "#domain/Page";
@@ -20,13 +20,19 @@ import { Totals } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
 const Message = UiSchema.TaggedEnum({
-  /** A row has got the focus. */
+  /** A row has got the focus, or something in it. */
   Reached: { id: Schema.String },
+  /** Someone comes from elsewhere on the page. */
+  Entered: {},
   /** Someone goes on from there. */
   Moved: { to: Schema.Literals(["first", "previous", "next", "last"]) },
   Settled: {},
   /** The row with the focus is chosen, or is not any more. */
   Toggled: {},
+  /** All from the row that was chosen last to the one with the focus are chosen. */
+  Extended: {},
+  /** What is chosen is given to somebody, or the row with the focus if nothing is. */
+  Assigned: {},
   Chose: { ids: Schema.Array(Schema.String) },
   Sorted: { order: Schema.String },
   /** What a row is about is shown beside the list. */
@@ -74,29 +80,59 @@ const keys = HtmlKeyboard.shortcuts([
   { key: "Home", message: Message.Moved({ to: "first" }) },
   { key: "End", message: Message.Moved({ to: "last" }) },
   { key: "x", message: Message.Toggled() },
+  { key: "X", shift: true, message: Message.Extended() },
+  { key: "a", message: Message.Assigned() },
 ]);
+
+const enters = HtmlSubscription.shortcuts([{ key: "j", message: Message.Entered() }]);
+
+/** Leads into the list. Of several lists on a page the first gets there, and the others find somebody in it. */
+const Enter = Command.make(
+  "EnterList",
+  { args: { id: Schema.String } },
+  Effect.fnUntraced(function* ({ id }) {
+    const { lookup } = yield* Renderer.Refs;
+    const row = yield* lookup(Row.at(id));
+    if (Option.isSome(row) && (document.activeElement?.closest(".records") ?? null) === null) row.value.focus();
+    return Message.Settled();
+  }),
+);
 
 /** The rows, with the keys that lead through them. */
 const Rows = Html.component({
   name: "Rows",
   props: Schema.Struct({
     ids: Schema.Array(Schema.String),
+    /** Those that have a box. */
+    choosable: Schema.Array(Schema.String),
+    /** The form in the address that gives to somebody what is chosen. */
+    assign: Schema.optionalKey(Schema.String),
     /** The row that is open beside the list. Without that, nothing opens there. */
     open: Schema.optionalKey(Schema.NullOr(Schema.String)),
     draw: Schema.declare((draw): draw is Draw => Predicate.isFunction(draw)),
   }),
-  model: Schema.Struct({ at: Schema.NullOr(Schema.String) }),
+  /** The row with the focus, and the one that was chosen last. */
+  model: Schema.Struct({ at: Schema.NullOr(Schema.String), from: Schema.NullOr(Schema.String) }),
   message: Message,
   reads: { chosen: Chosen },
 })
   .make({
-    init: () => ({ at: null }),
+    init: () => ({ at: null, from: null }),
     update: ($, message) => {
-      const { ids, open } = $.props;
+      const { assign, choosable, ids, open } = $.props;
       const { chosen } = $.reads;
-      const { at } = $.model;
+      const { at, from } = $.model;
+      const reached = at !== null && Array.contains(choosable, at) ? [at] : [];
       return Message.match(message, {
-        Reached: ({ id }) => ({ at: id }),
+        Reached: ({ id }) => ({ ...$.model, at: id }),
+        Entered: () =>
+          Option.match(
+            Option.orElse(
+              Array.findFirst(ids, (id) => id === at),
+              () => Array.head(ids),
+            ),
+            { onNone: () => $.model, onSome: (id) => $.set($.model).run(Enter.make({ id })) },
+          ),
         Moved: ({ to }) => {
           const last = ids.length - 1;
           const now = Option.getOrElse(
@@ -115,20 +151,50 @@ const Rows = Html.component({
         Opened: ({ id }) => $.run(opening(id)),
         Settled: () => $.model,
         Toggled: () =>
-          chosen === null || at === null || !Array.contains(ids, at)
+          chosen === null || Array.isReadonlyArrayEmpty(reached)
             ? $.model
-            : $.send(
+            : $.set({ ...$.model, from: at }).send(
                 Chosen,
                 Chose({
-                  ids: Array.contains(chosen, at) ? Array.filter(chosen, (id) => id !== at) : [...chosen, at],
+                  ids: Array.contains(chosen, at) ? Array.difference(chosen, reached) : Array.union(chosen, reached),
                 }),
               ),
-        Chose: ({ ids: next }) => $.send(Chosen, Chose({ ids: next })),
+        Extended: () => {
+          if (chosen === null) return $.model;
+          const edges = Array.filter(ids, (id) => id === at || id === from);
+          const between = pipe(
+            ids,
+            Array.dropWhile((id) => !Array.contains(edges, id)),
+            Array.reverse,
+            Array.dropWhile((id) => !Array.contains(edges, id)),
+          );
+          return $.set({ ...$.model, from: at }).send(
+            Chosen,
+            Chose({ ids: Array.union(chosen, Array.intersection(choosable, between)) }),
+          );
+        },
+        Assigned: () => {
+          if (assign === undefined || chosen === null) return $.model;
+          const given = Array.isReadonlyArrayEmpty(chosen) ? reached : chosen;
+          return Array.isReadonlyArrayEmpty(given)
+            ? $.model
+            : $.run(PatchAddress.make({ patch: { form: assign }, isStep: true }).pipe(Command.asNoop)).send(
+                Chosen,
+                Chose({ ids: given }),
+              );
+        },
+        Chose: ({ ids: next }) =>
+          $.set({
+            ...$.model,
+            from: Option.getOrElse(Array.last(Array.difference(next, chosen ?? [])), () => from),
+          }).send(Chosen, Chose({ ids: next })),
         // Another order begins with its first entry.
         Sorted: ({ order }) =>
           $.run(PatchAddress.make({ patch: { order, before: undefined }, isStep: false }).pipe(Command.asNoop)),
       });
     },
+    // Beside a list with an entry that is open, the page itself hears of the keys.
+    subscriptions: ({ props: { open } }) => [open === undefined && enters],
     view: (h) =>
       h.div.class("records").on("keydown", keys, { preventDefault: true }).children(h.props.draw(h, h.reads.chosen)),
   })
@@ -170,6 +236,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
   {
     about,
     add,
+    assign,
     canChoose = () => true,
     columns: possible,
     empty,
@@ -197,6 +264,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly href: (row: A) => string | null;
     /** Whether something can be done with it in the bar. Without that it has no box. */
     readonly canChoose?: (row: A) => boolean;
+    /** The form in the address that gives to somebody what is chosen. A key opens it. */
+    readonly assign?: string;
     /** The column of the names. */
     readonly first: Pick<Column<A, By>, "by" | "name">;
     /**
@@ -295,6 +364,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
               return within.tr
                 .key(row.id)
                 .class(isChosen && "row-chosen", row.id === open && "row-open")
+                .on("focusin", () => Message.Reached({ id: row.id }))
                 .children(
                   chosen !== null &&
                     within.td.class("tick").children(
@@ -314,7 +384,6 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                       : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
                           .ref(Row.at(row.id))
                           .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
-                          .on("focus", () => Message.Reached({ id: row.id }))
                           .children(title(row)),
                     ...(about?.(within, row) ?? []),
                   ),
@@ -347,5 +416,14 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
           Totals(within, words, columns.length + (chosen === null ? 1 : 2), total, totalName),
       );
   // Several lists may stand on a page, each with a name of its own.
-  return Rows(h, { key: label, props: { ids, draw, ...(open === undefined ? {} : { open }) } });
+  return Rows(h, {
+    key: label,
+    props: {
+      ids,
+      choosable,
+      draw,
+      ...(open === undefined ? {} : { open }),
+      ...(assign === undefined ? {} : { assign }),
+    },
+  });
 };

@@ -186,7 +186,7 @@ export const walk = (
   Effect.gen(function* () {
     const seen = yield* Ref.make(HashMap.empty<string, HashSet.HashSet<string>>());
     const problems = yield* Ref.make<ReadonlyArray<string>>([]);
-    const offering = yield* Ref.make(HashSet.empty<string>());
+    const offering = yield* Ref.make(HashMap.empty<string, string>());
     const isNew = (address: string) =>
       Option.match(side.parse(address), {
         onNone: () => Effect.succeedNone,
@@ -205,18 +205,21 @@ export const walk = (
     // Only so many pages are open at once, however many lead on from one another: a page that waits its turn has its
     // time to load still before it.
     const turns = yield* Semaphore.make(4);
-    const visit = ({ address, tag }: { readonly address: string; readonly tag: string }): Effect.Effect<void> =>
+    const visit = (
+      { address, tag }: { readonly address: string; readonly tag: string },
+      before: string,
+    ): Effect.Effect<void> =>
       Effect.gen(function* () {
         const found = yield* turns.withPermits(1)(isWanted(tag) ? look(context, address) : pass(context, address));
         yield* Ref.update(problems, Array.appendAll(Array.map(found.problems, (problem) => `${address}: ${problem}`)));
-        if (found.offers) yield* Ref.update(offering, HashSet.add(tag));
-        yield* visitAll(found.links);
+        if (found.offers) yield* Ref.update(offering, HashMap.set(tag, `${tag}: ${address}, from ${before}`));
+        yield* visitAll(found.links, address);
       });
-    const visitAll = (addresses: ReadonlyArray<string>) =>
+    const visitAll = (addresses: ReadonlyArray<string>, before: string) =>
       Effect.flatMap(Effect.map(Effect.forEach(addresses, isNew), Array.getSomes), (unseen) =>
-        Effect.forEach(unseen, visit, { concurrency: "unbounded", discard: true }),
+        Effect.forEach(unseen, (one) => visit(one, before), { concurrency: "unbounded", discard: true }),
       );
-    yield* visitAll(from);
+    yield* visitAll(from, "the beginning");
     const tags = HashSet.fromIterable(
       Array.map(Array.fromIterable(HashMap.keys(yield* Ref.get(seen))), (kind) =>
         Array.headNonEmpty(String.split(kind, "?")),
@@ -224,8 +227,8 @@ export const walk = (
     );
     return {
       problems: yield* Ref.get(problems),
-      /** The pages on which something can be changed. */
-      offering: Array.sort(Array.fromIterable(yield* Ref.get(offering)), String.Order),
+      /** The pages on which something can be changed, each with where that was, and which page led there. */
+      offering: yield* Ref.get(offering),
       unseen: Array.filter(Record.keys(side.routes), (tag) => isWanted(tag) && !HashSet.has(tags, tag)),
     };
   });

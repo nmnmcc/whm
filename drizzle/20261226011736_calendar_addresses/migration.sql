@@ -1,0 +1,1 @@
+ALTER TABLE "admins" ADD COLUMN "calendar_id" uuid;

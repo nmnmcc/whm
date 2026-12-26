@@ -5,7 +5,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { AdminId, ApiKeyId, DepartmentId, PortraitId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
-import { Permission } from "./Permission.ts";
+import { Need, Permission } from "./Permission.ts";
 import { Email, Line, Notes, ZoneName } from "./Text.ts";
 import { AfterAnswer, DigestHour, NoticeWays, QueueKind } from "./Vocabulary.ts";
 
@@ -118,6 +118,10 @@ export const AdminView = Schema.Struct({
 });
 export type AdminView = typeof AdminView.Type;
 
+/** What administrators ask for whose role does not let them do it, until it does or somebody declines. */
+export const AccessRequest = Schema.Struct({ needs: Schema.Array(Need), askedAt: Schema.DateTimeUtc });
+export type AccessRequest = typeof AccessRequest.Type;
+
 /** The same with how much hangs on them. */
 export const AdminDetail = Schema.Struct({
   ...AdminView.fields,
@@ -125,6 +129,8 @@ export const AdminDetail = Schema.Struct({
   work: Schema.Record(WorkKind, Schema.Int),
   /** How many API keys act for them. */
   keys: Schema.Int,
+  /** What they ask for, if they do. */
+  request: Schema.NullOr(AccessRequest),
   /** What becomes of it when they leave, if that is planned. */
   departure: Schema.NullOr(Departure),
 });

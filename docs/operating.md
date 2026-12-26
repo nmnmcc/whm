@@ -186,12 +186,13 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - services whose order is accepted and that have to be set up by hand,
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
 - quotes about which a customer has written, as long as nobody has answered,
+- [permissions that a colleague asks for](security.md#asking-for-a-permission),
 - invoices that are late, as one entry for each colleague who looks after some,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
 What is due first comes first, and then what waits longest. An entry comes by itself, and goes once the thing is done, so
 nobody has to put anything into the list. It leads to the page on which it is done. Above the list each kind has a view of its
-own with how many there are, and disputes, failed work and what registrars say have one only while there are some. The list
+own with how many there are, and disputes, requests of colleagues, failed work and what registrars say have one only while there are some. The list
 renews itself while it is open, and the number beside **Workbench** is what waits for you.
 
 In a window that has room for it, **List with preview** at the top of the page puts the page of an entry beside the list, so that
@@ -297,6 +298,10 @@ events and notes. Below stands what is there already and is only entered: a paym
 pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
 one after the other, such as `N` and then `T` for a ticket. `Ctrl+/`, or `⌘/` on a Mac, lists all keys.
 
+In every list `J` and `K` lead to the next row and the one before, `X` selects a row, and with the shift key all rows from the one that you
+selected last. `A` gives what is selected to a colleague, in **To do** and in the table of tickets. What was done and can be undone tells so
+for some seconds, and `Z` undoes it.
+
 ## Changing the settings
 
 What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
@@ -330,11 +335,36 @@ ask for, and what [another program](api.md) saves, which makes a version as well
 
 The other pages of **Workbench** are for the staff themselves. Everyone who can sign in as staff has them:
 
-- **Calendar** shows a month, a week or a day: the events that you write down, the [to-dos](#to-dos) with a day, and the services, add-ons
-  and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
-  with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
-  shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
+- **[Calendar](#calendar)** has the events that you write down, and what else happens or has to be done on a day.
 - **[Notes](#notes)** are what you write down for yourself, for a role or for everyone.
+
+### Calendar
+
+**Workbench → Calendar** shows a month or a week. Beside the month stands everything that the chosen day has. What is
+shown is up to you, by the ticks beside it:
+
+- **Events** that the staff write down, and [planned work](content.md#network-status) at the servers.
+- **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day. Invoices that are late are not
+  there, as they are in the queue by customer.
+- **Automatic tasks**: what the [daily work](#the-daily-work) has done on a day, and what it will do in the next 14 days. That is
+  told by what is known now, so it changes as customers pay and order.
+- **Renewals and expiry** of services and domains. They are only there once you tick them, and only for who may see services.
+
+An **event** takes a day or several, with times or without, and can come again from every day to every year. What begins on the 31st
+begins on the last day of a shorter month. The times are on the clocks of the operator, and all staff see and change the same
+events. In a week you drag an event to another day or time, and can take that back for a moment. One that comes again is changed
+in its form, with all of its repetitions.
+
+An event at a server can be **published under "Network status"**, if you may change issues. It is planned work from then on: customers
+read of it, get a mail if you say so, and it is changed on its page under **Operations → Network issues**. In the calendar it stays where it
+was.
+
+Other calendar programs, on a phone say, get the calendar at your **iCal address**, which **Show** makes under **Subscribe**
+beside the month. It has the events, the planned work and what waits for you by a day, from a month ago to a year ahead. Whoever has the
+address reads that without signing in, so give it to nobody. **Revoke address** ends it, and the next one is another.
+
+The address answers only in the [networks from which staff get in](security.md#how-long-and-where). If you have entered some, a
+calendar service that fetches it from its own servers gets nothing. A program on a computer or phone in one of these networks does.
 
 ### Notes
 

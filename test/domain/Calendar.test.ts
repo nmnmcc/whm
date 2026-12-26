@@ -2,8 +2,9 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Option, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { CalendarEventInput, CalendarWindow, occurrence, type Repetition } from "#domain/Calendar";
+import { CalendarEventInput, CalendarWindow, movedTo, occurrence, type Repetition } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
+import { ClockTime } from "#domain/ClockTime";
 import * as Cycle from "#domain/Cycle";
 import * as Proration from "#domain/Proration";
 
@@ -150,8 +151,57 @@ const isRight = (values: Partial<typeof CalendarEventInput.Encoded>) =>
     endsAt: null,
     repeats: null,
     until: null,
+    serverId: null,
+    publish: null,
     ...values,
   });
+
+/** When something is, by its days and the times on them. */
+const at = (from: string, startsAt: string | null, until: string, endsAt: string | null) => ({
+  startsOn: on(from),
+  startsAt: startsAt === null ? null : ClockTime.make(startsAt),
+  endsOn: on(until),
+  endsAt: endsAt === null ? null : ClockTime.make(endsAt),
+});
+
+describe("An event that is moved", () => {
+  it("takes as long as before", () => {
+    const evening = at("2026-01-05", "21:00", "2026-01-06", "01:30");
+    assert.deepStrictEqual(
+      movedTo(evening, on("2026-01-09"), ClockTime.make("08:15")),
+      at("2026-01-09", "08:15", "2026-01-09", "12:45"),
+    );
+    // What ends at midnight ends on the next day.
+    assert.deepStrictEqual(
+      movedTo(at("2026-01-05", "09:00", "2026-01-05", "10:00"), on("2026-01-05"), ClockTime.make("23:00")),
+      at("2026-01-05", "23:00", "2026-01-06", "00:00"),
+    );
+  });
+
+  it("stays without an end or a time if it has none", () => {
+    assert.deepStrictEqual(
+      movedTo(at("2026-01-05", "09:00", "2026-01-05", null), on("2026-01-07"), ClockTime.make("10:00")),
+      at("2026-01-07", "10:00", "2026-01-07", null),
+    );
+    assert.deepStrictEqual(
+      movedTo(at("2026-01-30", null, "2026-02-01", null), on("2026-02-27"), null),
+      at("2026-02-27", null, "2026-03-01", null),
+    );
+  });
+});
+
+describe("An event that is published", () => {
+  const serverId = "0190b5f0-7f6e-7cc3-9b1a-0f3e9c1d2a4b";
+  const publish = { isMailed: true };
+
+  it("is done once at a server, and says something", () => {
+    assert.isTrue(isRight({ text: "New disks", serverId, publish }));
+    assert.isFalse(isRight({ text: " ", serverId, publish }));
+    assert.isFalse(isRight({ text: "New disks", serverId: null, publish }));
+    assert.isFalse(isRight({ text: "New disks", serverId, publish, repeats: "weekly" }));
+    assert.isTrue(isRight({ serverId, repeats: "weekly" }));
+  });
+});
 
 describe("An event", () => {
   it("takes place on all its days, and not beside them", () => {

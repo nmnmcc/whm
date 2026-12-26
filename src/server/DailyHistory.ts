@@ -1,5 +1,5 @@
 /** What the daily work has done each time, and when it is done again, for the staff. */
-import { and, count, desc, eq, gte, inArray, isNull, sql, sum } from "drizzle-orm";
+import { and, between, count, desc, eq, gte, inArray, isNull, sql, sum } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, HashMap, Number, Option, Predicate, Result, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
@@ -17,7 +17,7 @@ import {
   DailyTask,
   type DailyTaskHistory,
 } from "#domain/DailyWork";
-import type { CustomerId, DailyRunId, DomainId, InvoiceId, OrderId, ServiceId } from "#domain/Ids";
+import type { CustomerId, DailyEntryId, DailyRunId, DomainId, InvoiceId, OrderId, ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
@@ -294,6 +294,42 @@ const entriesOf = Effect.fnUntraced(function* (runId: DailyRunId, { before, only
 type Entry = Effect.Success<ReturnType<typeof entriesOf>>[number];
 
 type Subjects = Pick<Entry, keyof typeof ofSubject>;
+/** What was done for records on some days: how often a task was in each run, and for which record if it was one. */
+export const byDay = Effect.fn("DailyHistory.byDay")(function* ({
+  from,
+  to,
+}: {
+  readonly from: CalendarDate.CalendarDate;
+  readonly to: CalendarDate.CalendarDate;
+}) {
+  const { read } = yield* Database;
+  const { dailyEntries, dailyRuns } = tables;
+  const found = yield* read
+    .select({
+      day: dailyRuns.day,
+      runId: dailyRuns.id,
+      orderedAt: dailyRuns.orderedAt,
+      beganAt: dailyRuns.beganAt,
+      task: dailyEntries.task,
+      count: count(),
+      first: sql<DailyEntryId>`(array_agg(${dailyEntries.id}))[1]`,
+    })
+    .from(dailyEntries)
+    .innerJoin(dailyRuns, eq(dailyRuns.id, dailyEntries.runId))
+    .where(and(between(dailyRuns.day, from, to), isNull(dailyEntries.trouble)))
+    .groupBy(dailyRuns.id, dailyEntries.task);
+  const single = yield* read.query.dailyEntries.findMany({
+    ...ofEntry,
+    where: { id: { in: Array.flatMap(found, (one) => (one.count === 1 ? [one.first] : [])) } },
+  });
+  const subjects = HashMap.fromIterable(Array.map(single, (one) => [one.id, subjectOf(one)] as const));
+  return Array.map(found, ({ beganAt, first, orderedAt, ...one }) => ({
+    ...one,
+    at: beganAt ?? orderedAt,
+    subject: Option.getOrNull(HashMap.get(subjects, first)),
+  }));
+});
+
 const none: Subjects = { customer: null, invoice: null, order: null, service: null, domain: null };
 
 const subjectOf = ({ customer, domain, invoice, order, service }: Subjects): DailySubject | null => {

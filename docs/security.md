@@ -406,7 +406,8 @@ This is so for
   account that they are offered, and who give a domain
   away: its registrant, its transfer code, its release and its removal, who have the password of a service shown, or have money
   sent to a bank account,
-- **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys,
+- **staff** who have a kept password, the transfer code of a domain or their iCal address shown, who change administrators,
+  roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
   [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who set
   up what wsctl gets into (servers, registrars, payment, mail and storage), who switch [plugins](plugins.md) on or off
@@ -695,12 +696,20 @@ browser in which you do it.
 **Customers** decide the same [for the members of their account](#people-and-accounts). What belongs to other customers does not exist for a
 customer, and that is also what the API says.
 
+### Asking for a permission
+
+If your role does not include a page, for example one whose link a colleague has sent you, the page says which permission it needs,
+which role you have and who can grant it, and nothing else. **Request permission** adds that to
+[what waits](operating.md#what-waits) for everyone who may see administrators. The entry leads to your page in **Settings →
+Administrators**, where **Permission request** says what you ask for and since when. It is gone once your role has the
+permission. **Decline** leaves your role as it is, and you can ask again.
+
 ## Colleagues who leave
 
 **Settings → Administrators** leads to a page for each colleague, with their work, where they are signed in, their API keys and what
 they have done. **Lock account** is there for whoever leaves:
 
-- Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys let anybody in.
+- Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys nor their iCal address let anybody in.
   With a time wsctl does it then. Until it comes, **Call off locking** has them stay.
 - Whoever they have invited and who has not joined yet cannot do so any more, as a colleague who leaves may have invited
   themselves. Invite them again if they are to come. Look as well at who has joined by their invitation.
@@ -821,6 +830,11 @@ about, and why it failed. They are not sealed, so that erasing finds everything 
 Where a secret is sent is part of it. Whoever changes the host name or the port of a server, anything about a mail account, the
 issuer of a service to sign in with, or the address that a plugin speaks to has to enter its secret again. Otherwise the secret could be sent to somebody who only claims to be
 that system.
+
+The [iCal address](operating.md#calendar) of an administrator lets in whoever has it, as calendar programs sign in nowhere. It reads
+their calendar and nothing else, and only from where staff may sign in. In the address is a random ID, sealed, so that the database
+alone gives nobody an address. wsctl [asks who is there](#before-what-weighs-much) before it shows the address, and the log keeps that it was made and
+revoked. It ends when they revoke it, and when they [leave](#colleagues-who-leave).
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
 working when the ticket gets a customer, and when the guest [asks for another link](support.md#who-sees-a-ticket). Where

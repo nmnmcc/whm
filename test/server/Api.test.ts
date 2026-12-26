@@ -239,6 +239,7 @@ describe("The contract", () => {
       "elsewhere.newcomer",
       "elsewhere.register",
       "elsewhere.order",
+      "calendarPrograms.calendar",
     ]);
   });
 
@@ -285,9 +286,10 @@ describe("The contract", () => {
       const isOpening = need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(need, one));
       return called.method !== "GET" && isOpening && !called.isGuarded;
     });
-    // What takes access away opens nothing, and neither does what tells only whether something heard is right, what sends
-    // somebody a code to say, or what waits in a draft until somebody publishes it, who is asked then.
+    // What takes access away or declines it opens nothing, and neither does what tells only whether something heard is
+    // right, what sends somebody a code to say, or what waits in a draft until somebody publishes it, who is asked then.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
+      "admins.declineAccess",
       "admins.endSessions",
       "admins.endSession",
       "customers.removeContact",

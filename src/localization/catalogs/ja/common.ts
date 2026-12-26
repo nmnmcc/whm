@@ -25,6 +25,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "日付が必要です",
   email: "メールアドレスではありません",
   end_after_start: "終了が開始より前です",
+  once_at_a_server: "サーバーを選び、繰り返しのない予定にのみ設定可能",
   one_day: "最長 1 日",
   extension: "形式：.com、.jp",
   choice: "選択肢にない値",

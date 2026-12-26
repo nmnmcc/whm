@@ -25,6 +25,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "需要填写日期",
   email: "不是电子电子邮箱",
   end_after_start: "结束早于开始",
+  once_at_a_server: "仅适用于选定服务器且不重复的日程",
   one_day: "最长一天",
   extension: "格式：.com、.jp",
   choice: "不在选项之内",

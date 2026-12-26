@@ -58,7 +58,7 @@ const Message = UiSchema.TaggedEnum({
 });
 
 /** Somebody has pressed the button in what was told. */
-const takeBack = (id: string) => Message.TookBack({ id });
+const takingBack = { pressed: (id: string) => Message.TookBack({ id }), hasKey: false };
 
 /** A link of the bar, with the pages behind it, which the menu of a small window shows as well. */
 interface BarLink {
@@ -186,7 +186,7 @@ const Frame = Html.component({
     const door = CustomerRoute.SignIn.href({ search: isSecret(route) ? {} : { next: CustomerRoute.print(route) } });
 
     if (closed !== null) {
-      return Telling(h, words, takeBack, () =>
+      return Telling(h, words, takingBack, () =>
         h.div.class("shop").children(
           skip,
           h.header.class("bar").children(brand),
@@ -210,7 +210,7 @@ const Frame = Html.component({
     }
 
     if (Navigation.isDoor(route, session)) {
-      return Telling(h, words, takeBack, () =>
+      return Telling(h, words, takingBack, () =>
         h.div
           .class("entrance")
           .children(
@@ -407,7 +407,7 @@ const Frame = Html.component({
         SessionOver(h, { props: { door } }),
         person !== null && LetIns(h, { props: {} }),
       );
-    return Telling(h, words, takeBack, shop);
+    return Telling(h, words, takingBack, shop);
   },
   head: ({ model: { mode }, props: { visit } }) => [
     titledBy(visit.site.companyName),

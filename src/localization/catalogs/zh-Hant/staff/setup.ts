@@ -1068,6 +1068,10 @@ export const setup: StaffTexts["setup"] = {
     usualAddress: "郵件帳戶的地址",
   },
   admins: {
+    asked: "權限申請",
+    asks: "申請內容",
+    askedAt: "申請時間",
+    decline: "拒絕",
     add: "新增管理員",
     edit: "編輯管理員",
     email: "電子郵件地址",
