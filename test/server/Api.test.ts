@@ -268,6 +268,7 @@ describe("The contract", () => {
       "any",
       "owner",
       "self",
+      "whole",
     ]);
   });
 
@@ -560,14 +561,15 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         Effect.gen(function* () {
           const need = Option.getOrThrow(ofCustomer(called));
           const isPersonal = need === "self";
-          const isLeast = isPersonal || need === "any" || need === "affiliate";
+          const isForAll = need === "any" || need === "whole";
+          const isLeast = isPersonal || isForAll || need === "affiliate";
           assert.strictEqual(isLetIn(yield* callStatus(called, least)), isLeast, called.name);
           assert.strictEqual(isLetIn(yield* callStatus(called, every)), need !== "owner", called.name);
           assert.isTrue(isLetIn(yield* callStatus(called, owner)), called.name);
           // Who has not chosen an account gets into none.
           const outside = yield* callStatus(called, nowhere);
           assert.isTrue(isPersonal ? isLetIn(outside) : outside === 401, called.name);
-          if (!isPersonal && need !== "any" && need !== "owner") {
+          if (!isPersonal && !isForAll && need !== "owner") {
             const only = yield* contactWith(String.toLowerCase(`only-${called.name}`), [need]);
             assert.isTrue(isLetIn(yield* callStatus(called, only)), called.name);
           }

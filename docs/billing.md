@@ -2207,7 +2207,8 @@ before you send it. Nothing is ordered before the quote is accepted, and the ser
 A customer who has filled the cart can have a quote made of it at the [checkout](#what-customers-see-after-ordering), for a
 supervisor or a client who decides. They name an address and for how many days it holds, and can add a message, which
 stands in the mail and below the quote. The mail has the PDF, and no link, as the quote is accepted in the account. A member of
-the account who may not order can send the quote to nobody but its owner, who gets a link to it.
+the account who may not order can send the quote to nobody but its owner, who gets a link to it. Members who get to
+[one website only](security.md#how-far-a-member-gets) make no quote, as it is about the whole account.
 
 Accepting it places the order, with everything as it was filled in: names, options, answers and passwords, which are kept
 sealed until then. Only somebody accepts it who may order.

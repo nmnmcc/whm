@@ -27,11 +27,12 @@ export class QuotesApi extends HttpApiGroup.make("quotes")
     HttpApiEndpoint.get("list", "/quotes", { query: OwnQuoteFilter, success: Page(OwnQuoteEntry), error }),
     /**
      * Makes a quote of what could be ordered, which holds its prices, and mails it to whoever decides. Whoever may not
-     * order can send it to nobody but the owner of the account, who accepts it. Accepting it places the order.
+     * order can send it to nobody but the owner of the account, who accepts it. Accepting it places the order. Nobody
+     * makes one who gets to one website only.
      */
     HttpApiEndpoint.post("make", "/quotes", { payload: OrderToQuote, success: QuoteId, error: limited }).annotate(
       NeedsOfCustomer,
-      "any",
+      "whole",
     ),
     /** By what that list can be narrowed down. */
     HttpApiEndpoint.get("summary", "/quotes/summary", { success: OwnQuoteSummary, error }),
