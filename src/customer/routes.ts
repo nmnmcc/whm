@@ -272,6 +272,11 @@ export const CustomerRoute = Route.union({
     params: { domain: HostName, part: ServicePart },
     search: servicePart,
   }),
+  /** Another domain for a website, beginning with the name that somebody looks for. */
+  NewSiteDomain: Route.make("/sites/:domain/domains/new", {
+    params: { domain: HostName },
+    search: { name: Schema.optionalKey(Schema.String) },
+  }),
   Service: Route.make("/services/:id", { params: { id: ServiceId }, search: serviceDeeds }),
   ServicePart: Route.make("/services/:id/:part", {
     params: { id: ServiceId, part: ServicePart },

@@ -23,6 +23,7 @@ import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.t
 import { Registrant } from "./Registrant.ts";
 import { AccountChoices } from "./Services.ts";
 import { some } from "./Several.ts";
+import { SiteLead } from "./SiteLeads.ts";
 import { DomainState } from "./Store.ts";
 import { CountryCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -43,6 +44,10 @@ export const Placement = Schema.Struct({
   /** How the customer wants to pay. */
   gateway: Schema.NullOr(GatewayName),
   notes: Notes,
+  /** The website of the customer to which the new domains go on once they are there. Their registrar answers for them then. */
+  leadsTo: Schema.optionalKey(SiteLead),
+  /** Whether the new domains are renewed by themselves. They are, unless this says otherwise. */
+  autoRenew: Schema.optionalKey(Schema.Boolean),
   /** The number of the customer's own order, which the invoice then names. */
   purchaseOrder: Schema.optionalKey(OptionalCode),
   /** The code of the affiliate who brought the customer. */
@@ -85,7 +90,7 @@ export type RenewalOrder = typeof RenewalOrder.Type;
  */
 export const FirstOrder = Schema.Struct({
   account: FirstAccount,
-  order: Schema.Struct(Struct.omit(Placement.fields, ["payer"])),
+  order: Schema.Struct(Struct.omit(Placement.fields, ["autoRenew", "leadsTo", "payer"])),
 });
 export type FirstOrder = typeof FirstOrder.Type;
 

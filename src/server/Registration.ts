@@ -52,6 +52,7 @@ import * as Premiums from "./Premiums.ts";
 import { allow, consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import { Vault } from "./security/Vault.ts";
+import * as SiteLeads from "./SiteLeads.ts";
 import * as Whois from "./Whois.ts";
 
 /** What the registrar is told of a new domain. */
@@ -65,7 +66,12 @@ const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
     language: domain.language,
     // It was asked when the domain was ordered, but another registrar may do it now.
     fields: (yield* RegistryFields.answeredAt(domain, domain.registryValues, {})).values,
-    nameservers: domain.nameservers.length > 0 ? domain.nameservers : settings.nameservers,
+    // Only the registrar itself leads a domain on to a website.
+    nameservers: (yield* SiteLeads.isOrdered(domain.id))
+      ? []
+      : domain.nameservers.length > 0
+        ? domain.nameservers
+        : settings.nameservers,
     /** When the domain will expire, as long as the registrar does not say so. */
     expiresOn: CalendarDate.addYears(today, domain.years),
   };
@@ -138,7 +144,10 @@ const registering = (subject: Subject) =>
           nameservers,
         });
         yield* Failures.settleRegistration(domain.id);
-        if (isThere) yield* mailCustomer(domain.customerId, { _tag: "DomainRegistered", domainId: domain.id });
+        if (isThere) {
+          yield* mailCustomer(domain.customerId, { _tag: "DomainRegistered", domainId: domain.id });
+          yield* SiteLeads.begin(domain.id);
+        }
       }),
   });
 
@@ -214,6 +223,7 @@ const hasCome = Effect.fnUntraced(function* ({ customerId, id, kind }: Domains.D
     _tag: kind === "transfer" ? "DomainTransferred" : "DomainRegistered",
     domainId: id,
   });
+  yield* SiteLeads.begin(id);
   // Not every registrar takes more than the registrant with a transfer.
   if (kind === "transfer" && Predicate.isNotNull(settings.domainContact)) yield* orderWork(id, "contacts");
 });
@@ -328,6 +338,7 @@ const jobs = {
     ),
   idProtection: Management.applyProtection,
   forwards: Management.applyForwards,
+  leads: SiteLeads.follow,
 } satisfies Record<DomainJob, (subject: Subject) => unknown>;
 
 export const run = Effect.fnUntraced(function* (subject: Subject, job: DomainJob) {

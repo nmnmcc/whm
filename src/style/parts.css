@@ -1135,7 +1135,11 @@ div.empty {
 /* How much room columns need is told in the letters of the place that they stand in. A few short ones need less. */
 .scroll-narrow {
   font-size: 0.75rem;
-
+}
+.scroll-broad {
+  font-size: 1.25rem;
+}
+:is(.scroll-narrow, .scroll-broad) {
   & > .list {
     font-size: 1rem;
   }
@@ -1202,7 +1206,7 @@ div.empty {
     align-items: center;
     max-inline-size: 9rem;
   }
-  /* Words of ours, which end a line only between two of them. */
+  /* Short words, which end a line only between two of them. */
   & .words {
     overflow-wrap: break-word;
     hyphens: manual;
@@ -1217,6 +1221,10 @@ div.empty {
     & .value-lines > div {
       justify-content: end;
     }
+  }
+  /* What is said below a number may take several lines. */
+  & .number .small {
+    white-space: normal;
   }
   /* A number ends where the next column begins. */
   & .number:has(+ :not(.number)) {

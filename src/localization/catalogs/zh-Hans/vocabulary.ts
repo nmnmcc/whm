@@ -581,6 +581,7 @@ export const vocabulary: Messages["vocabulary"] = {
     contacts: "设置域名的联系信息",
     idProtection: "设置域名的注册信息保护",
     forwards: "停止域名的邮件转发",
+    leads: "将域名转到网站",
     charge: "自动扣款",
     book: "将支付平台通知的款项入账",
     forget: "在支付平台删除付款方式",
