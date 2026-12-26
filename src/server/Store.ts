@@ -570,6 +570,7 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
           extra,
           price: costs(price),
         })),
+        redirects: yield* Pricing.redirectsAt(registrar),
         late: Array.map(late, (term) => ({ ...term, fee: costs(term.fee) })),
         prices: Array.map(prices, ({ register, renew, transfer, years }) => ({
           years,

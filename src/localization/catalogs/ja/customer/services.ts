@@ -50,6 +50,14 @@ export const services: CustomerTexts["services"] = {
     domainRenews: (amount: string) => `ドメインの更新、${amount}`,
     domainEnds: "ドメインの期限",
   },
+  newDomain: {
+    source: "取得方法",
+    web: { permanent: "ウェブ転送、301", temporary: "ウェブ転送、302" },
+    none: "転送なし",
+    mail: "同じ名前へ転送",
+    done: "サイトへ転送",
+    unable: "このドメインでは不可",
+  },
   pieces: {
     title: "構成",
     piece: "項目",

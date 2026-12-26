@@ -101,6 +101,9 @@ export const pages = {
   Quote: Component.lazy("Quote", () => import("./pages/billing/Quote.ts").then((file) => file.Quote)),
   Affiliate: Component.lazy("Affiliate", () => import("./pages/billing/Affiliate.ts").then((file) => file.Affiliate)),
   Tickets: Component.lazy("Tickets", () => import("./pages/support/Tickets.ts").then((file) => file.Tickets)),
+  NewSiteDomain: Component.lazy("NewSiteDomain", () =>
+    import("./pages/services/NewSiteDomain.ts").then((file) => file.NewSiteDomain),
+  ),
   NewTicket: Component.lazy("NewTicket", () => import("./pages/support/NewTicket.ts").then((file) => file.NewTicket)),
   Ticket: Component.lazy("Ticket", () => import("./pages/support/Ticket.ts").then((file) => file.Ticket)),
   Help: Component.lazy("Help", () => import("./pages/content/Help.ts").then((file) => file.Help)),
@@ -178,6 +181,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Services: (route) => pages.Products(h, of(route)),
     Site: (route) => pages.Service(h, of(route)),
     SitePart: (route) => pages.Service(h, of(route)),
+    NewSiteDomain: (route) => pages.NewSiteDomain(h, of(route)),
     Service: (route) => pages.Service(h, of(route)),
     ServicePart: (route) => pages.Service(h, of(route)),
     Orders: (route) => pages.Orders(h, of(route)),

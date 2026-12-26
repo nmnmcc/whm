@@ -168,6 +168,12 @@ export const Summary = Html.component({
               isBad: true,
             },
             has("plan") && { label: pieces.changePlan, icon: "plan", href: hrefOf(service, "plan") },
+            domain !== null &&
+              rights.addsDomains && {
+                label: texts.titles.NewSiteDomain,
+                icon: "domain",
+                href: CustomerRoute.NewSiteDomain.href({ params: { domain } }),
+              },
             rights.renews && {
               label: texts.products.renew,
               icon: "renew",

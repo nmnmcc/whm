@@ -1,0 +1,289 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "773ad41f-5e46-4103-b230-a867ddb94964",
+  "prevIds": [
+    "c54f8edd-0506-4c27-855d-ff219bc6d531",
+    "aa570bd3-28e1-402d-b228-f16178b5f863",
+    "f3f2b64e-7edf-4275-85ef-04e6b2ebc59c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "web_lead"
+      ],
+      "writes": [
+        "s|enum|public.web_lead",
+        "n|enum|public.web_lead",
+        "e|enum|public.web_lead",
+        "n|type|public.web_lead"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "site_leads"
+      ],
+      "writes": [
+        "s|tbl|public.site_leads",
+        "n|tbl|public.site_leads",
+        "e|tbl|public.site_leads",
+        "n|rel|public.site_leads",
+        "n|type|public.site_leads",
+        "n|rel|public.site_leads_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.web_lead"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "site_leads",
+        "site_leads_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.site_leads_service_id_index",
+        "n|idx|public.site_leads_service_id_index",
+        "e|idx|public.site_leads_service_id_index",
+        "n|rel|public.site_leads_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.site_leads",
+        "n|sch|public",
+        "n|col|public.site_leads.service_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "site_leads"
+      ],
+      "writes": [
+        "s|fk|public.site_leads.site_leads_domain_id_domains_id_fkey",
+        "n|fk|public.site_leads.site_leads_domain_id_domains_id_fkey",
+        "e|fk|public.site_leads.site_leads_domain_id_domains_id_fkey",
+        "n|con|public.site_leads.site_leads_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.site_leads",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.site_leads.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "site_leads"
+      ],
+      "writes": [
+        "s|fk|public.site_leads.site_leads_service_id_services_id_fkey",
+        "n|fk|public.site_leads.site_leads_service_id_services_id_fkey",
+        "e|fk|public.site_leads.site_leads_service_id_services_id_fkey",
+        "n|con|public.site_leads.site_leads_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.site_leads",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.site_leads.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "site_leads",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "web_lead",
+        "values": [
+          "permanent",
+          "temporary"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_leads",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_leads",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_leads",
+        "name": "web",
+        "type": "web_lead",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_leads",
+        "name": "mail",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_leads",
+        "name": "site_leads_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_leads",
+        "name": "site_leads_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_leads",
+        "name": "site_leads_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_leads",
+        "name": "site_leads_pkey",
+        "columns": [
+          "domain_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_leads",
+        "name": "site_leads_somewhere",
+        "value": "\"mail\" or \"web\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

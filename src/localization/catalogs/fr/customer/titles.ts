@@ -60,6 +60,7 @@ export const titles: CustomerTexts["titles"] = {
   Quote: "Devis",
   Affiliate: "Programme d’affiliation",
   Tickets: "Demandes",
+  NewSiteDomain: "Nouveau domaine",
   NewTicket: "Nouvelle demande",
   Ticket: "Demande",
   Help: "Aide",

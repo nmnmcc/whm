@@ -48,10 +48,10 @@ export const Incoming = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { incoming: own, overview, settings } = texts.domains;
+      const { forwarding, incoming: own, overview, settings } = texts.domains;
       const { domain } = h.props;
-      const { autoRenew, extras, id, kind, name, nameservers, recurring, registeredOn, registrant, status, years } =
-        domain;
+      const { autoRenew, extras, goesOnTo, id, kind, name, nameservers, recurring, registeredOn, registrant } = domain;
+      const { status, years } = domain;
       const { may } = rightsOf(visit, domain);
       const order = Option.getOrNull(AsyncResult.value(h.queries.order));
       const invoice = order?.invoice ?? null;
@@ -146,6 +146,13 @@ export const Incoming = Html.component({
                     name: messages.vocabulary.domainExtra[extra],
                     end: h.span(messages.vocabulary.extraStatus[how]),
                   })),
+                  // Where it goes on to once it is here.
+                  ...(goesOnTo === null || goesOnTo.web === null
+                    ? []
+                    : [{ key: "web", name: forwarding.web, end: h.span(`https://${format.host(goesOnTo.site)}`) }]),
+                  ...(goesOnTo?.mail === true
+                    ? [{ key: "mail", name: forwarding.mail, end: h.span(`@${format.host(goesOnTo.site)}`) }]
+                    : []),
                   ...(Array.isReadonlyArrayEmpty(nameservers)
                     ? []
                     : [{ key: "servers", name: settings.servers, end: Hosts(h, words, nameservers) }]),

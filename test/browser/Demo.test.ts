@@ -313,6 +313,54 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
     }).pipe(Effect.scoped),
   );
 
+  it.effect("orders a domain for a website on one page, and the mail to it goes on to the same names there", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
+      const problems = listenTo(page);
+      const shop = page.frameLocator("iframe[title=Customer]");
+      const link = (name: string) => shop.getByRole("link", { name, exact: true });
+      const main = shop.locator("main");
+
+      yield* asked(() => page.goto(`${url}/`));
+      yield* asCustomer(page);
+      yield* asked(() => link("Products").click());
+      yield* asked(() =>
+        shop.getByRole("navigation", { name: "Type" }).getByRole("link", { name: "Websites" }).click(),
+      );
+      yield* asked(() => main.getByRole("link", { name: "toechter.example" }).first().click());
+      yield* asked(() => main.getByRole("button", { name: "More actions" }).first().click());
+      yield* asked(() => link("New domain").click());
+      yield* asked(() => main.getByRole("heading", { level: 1, name: "New domain" }).waitFor());
+      const radio = (name: string) => main.getByRole("radio", { name });
+      assert.isTrue(yield* asked(() => radio("Registration").isDisabled()));
+
+      yield* asked(() => main.getByRole("textbox", { name: "Name or words" }).fill("toechter-werkstatt"));
+      yield* asked(() => main.getByRole("button", { name: "Search", exact: true }).click());
+      yield* asked(() => main.getByRole("link", { name: "toechter-werkstatt.org" }).click());
+      const sum = main.locator(".order-sum");
+      const order = sum.getByRole("button", { name: /^Order and pay/u });
+      yield* asked(() => order.waitFor());
+      assert.isTrue(yield* asked(() => radio("Registration").isChecked()));
+      assert.isTrue(yield* asked(() => radio("Transfer").isDisabled()));
+      yield* asked(() => sum.getByText("E-mail forwarding").waitFor());
+      yield* asked(() => main.locator("label", { hasText: "Auto-renewal" }).click());
+      yield* asked(() => sum.getByText("Renewals").waitFor({ state: "detached" }));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => sum.getByRole("combobox", { name: "Payment method" }).selectOption("stripe"));
+      yield* asked(() => order.click());
+      yield* asked(() => shop.getByRole("heading", { name: "Payment provider of the demo" }).waitFor());
+      yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());
+      yield* asked(() => main.getByRole("heading", { level: 1, name: /^Order/u }).waitFor());
+
+      yield* asked(() => link("Domains").click());
+      yield* asked(() => link("toechter-werkstatt.org").click());
+      yield* asked(() => link("Forwarding").click());
+      yield* asked(() => main.getByText("info@toechter.example").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("has a domain signed with the keys that its name servers have", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;

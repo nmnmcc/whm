@@ -60,6 +60,7 @@ export const titles: CustomerTexts["titles"] = {
   Quote: "報價單",
   Affiliate: "推廣計畫",
   Tickets: "工單",
+  NewSiteDomain: "新增網域",
   NewTicket: "新增工單",
   Ticket: "工單",
   Help: "說明",

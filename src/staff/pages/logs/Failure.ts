@@ -97,6 +97,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   contacts: connected("registrar"),
   idProtection: connected("registrar"),
   forwards: connected("registrar"),
+  leads: connected("registrar"),
   charge: connected("gateway"),
   book: connected("gateway"),
   forget: connected("gateway"),

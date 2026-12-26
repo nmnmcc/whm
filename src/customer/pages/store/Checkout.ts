@@ -4,7 +4,7 @@
  */
 import { Array, Effect, Match, Option, Result, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
+import { Command, Component, Router, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
@@ -39,7 +39,6 @@ import { refusalText } from "#localization/Refusals";
 import { Agreement } from "../../Agreement.ts";
 import { Basket, Change, changing, type Contents, countOf } from "../../Basket.ts";
 import { cartHref } from "../../CartSheet.ts";
-import { queries } from "../../Client.ts";
 import { Elsewhere, GetNewcomer } from "../../Elsewhere.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -52,23 +51,17 @@ import { Empty } from "./Empty.ts";
 import { AccountParts, FirstOrderForm, PlaceFirstOrder, Said, Saying } from "./FirstOrder.ts";
 import { forOwner, HandedOn, HandedOnPart, HandOnForm, titleOf, waysOn } from "./HandOn.ts";
 import { type Line, linesIn, Removal } from "./Lines.ts";
-import { arriving, Onward, PayOrder } from "./Onward.ts";
+import { arriving, isPaidAtOnce, Onward, PayOrder } from "./Onward.ts";
 import { OrderFields, PurchaseOrder } from "./OrderFields.ts";
 import { beginningOrder, Ordering, OrderInput, OrderWay, orderWays, placementOf, wayIn } from "./Ordering.ts";
 import { OrderPart, OrderStages } from "./OrderPart.ts";
 import { OrderSum } from "./OrderSum.ts";
 import { PlaceOrder, wantedFrom } from "./PlaceOrder.ts";
 import { asking, beginningWith, domainIn, inquiryOf, PriceBasket, type Priced, strangerOf } from "./Priced.ts";
-import { ListExtensions, lookOf } from "./Queries.ts";
+import { GetBuyer, ListExtensions, lookOf } from "./Queries.ts";
 import { cartOf } from "./Quoted.ts";
 import { Replacement } from "./Replacement.ts";
 import { Trial } from "./Trial.ts";
-
-class GetBuyer extends UiHttpApi.QueryService<GetBuyer>()("customer/GetBuyer", {
-  ...queries,
-  group: "account",
-  endpoint: "get",
-}) {}
 
 /** Whoever the domains are for is told to the server with the order, and not before. */
 class NameRegistrant extends Command.Service<NameRegistrant>()("customer/NameRegistrant", {
@@ -286,11 +279,8 @@ export const Checkout = Html.component({
       KeptBack: ($) => ({ ...$.model, handedOn: null }),
       Ordered: ($, { placed, way }) => {
         const { visit } = $.reads;
-        const { session } = visit;
         const next = $.set({ ...$.model, isLeft: true }).send(Basket, changing(Change.Ordered()));
-        const isOpen =
-          way !== null && placed.invoice.status === "unpaid" && (session === null || mayAccess(session, "billing"));
-        return isOpen
+        return isPaidAtOnce(visit, placed, way)
           ? next.run(PayOrder.make({ placed, way }).pipe(Command.map((onward) => Message.Led({ placed, onward }))))
           : next.run(...arriving(visit, placed, Onward.cases.Order.make({ payment: null })));
       },

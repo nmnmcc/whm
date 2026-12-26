@@ -60,6 +60,7 @@ export const titles: CustomerTexts["titles"] = {
   Quote: "見積書",
   Affiliate: "アフィリエイト",
   Tickets: "お問い合わせ",
+  NewSiteDomain: "新しいドメイン",
   NewTicket: "お問い合わせの作成",
   Ticket: "お問い合わせ",
   Help: "ヘルプ",

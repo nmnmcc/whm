@@ -17,7 +17,7 @@ export const Settled = <M>(
     readonly label: string;
     readonly value: string;
     /** What stands behind it: what it is counted in, or by what it is settled. */
-    readonly unit: string;
+    readonly unit?: string;
   },
 ) => {
   const id = h.id(name);
@@ -27,6 +27,9 @@ export const Settled = <M>(
     { id, label, isRequired: true },
     h.div
       .class("box")
-      .children(h.output.id(id).children(value === "" ? "–" : value), h.span.class("box-unit").children(unit)),
+      .children(
+        h.output.id(id).children(value === "" ? "–" : value),
+        unit !== undefined && h.span.class("box-unit").children(unit),
+      ),
   );
 };
