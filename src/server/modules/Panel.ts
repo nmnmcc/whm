@@ -239,6 +239,8 @@ export interface Nature {
    * own, who goes with it.
    */
   readonly oneUser: boolean;
+  /** Whether an account of a product with these settings gets an address of its own, and not that of its server. */
+  readonly hasOwnAddress: (settings: Schema.Json) => boolean;
   /** Whether a machine of a product with these settings can be made with an SSH key. */
   readonly takesKey: (settings: Schema.Json) => boolean;
   /** The setting that names the plan of an account, at panels where the operator sets up plans. */

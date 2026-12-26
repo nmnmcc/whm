@@ -234,6 +234,16 @@ export const StoreProduct = Schema.Struct({
 });
 export type StoreProduct = typeof StoreProduct.Type;
 
+/** Records of the domain name system that have to change before a domain leads to a product. */
+export const DomainDirection = Schema.Struct({
+  type: Schema.Literals(["NS", "A"]),
+  /** What they say now. Nothing if nobody could tell. */
+  now: Schema.NullOr(Schema.Array(Schema.String)),
+  /** What they have to say once the product is set up. */
+  target: Schema.NonEmptyArray(Schema.String),
+});
+export type DomainDirection = typeof DomainDirection.Type;
+
 /** A domain extension on sale. */
 export const StoreExtension = Schema.Struct({
   extension: Extension,

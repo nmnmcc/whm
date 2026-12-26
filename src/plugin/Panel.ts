@@ -14,7 +14,7 @@
  *
  * @since 0.1.0
  */
-import { Effect, Function, Option, Schema } from "effect";
+import { Array, Effect, Function, Option, Schema } from "effect";
 
 import type { Language } from "#domain/Language";
 import type { addonPrefix, Limit, MachineAction, Shortcut } from "#domain/Modules";
@@ -102,6 +102,7 @@ export const make = <
 >({
   actions = [],
   driver,
+  hasOwnAddress = () => Array.isReadonlyArrayNonEmpty(actions),
   languages = [],
   oneUser = false,
   plan,
@@ -128,6 +129,11 @@ export const make = <
    */
   readonly oneUser?: boolean;
   /**
+   * Whether an account of a product with these settings gets an IP address of its own, as machines do unless this says
+   * otherwise. Whoever orders another one is told the address of its server, for the domain that they have elsewhere.
+   */
+  readonly hasOwnAddress?: (settings: S["Type"]) => boolean;
+  /**
    * Whether a machine of a product with these settings can be made with an SSH key, which `create` finds in
    * `account.sshKey`. Whoever orders one is only asked for a key where it can.
    */
@@ -153,6 +159,8 @@ export const make = <
   readonly driver: Effect.Effect<Driver<S, NoInfer<Action>>, never, Services>;
 }): PanelKind<S, Access[number]> => {
   const reached = (server: Server): Reached => ({ ...server, port: server.port ?? nature.port });
+  const isSo = (rule: (told: S["Type"]) => boolean) => (stored: Schema.Json) =>
+    Option.exists(Schema.decodeOption(Schema.toCodecJson(settings))(stored), rule);
   return {
     ...nature,
     actions,
@@ -162,7 +170,8 @@ export const make = <
     reservedPrefixes,
     settings,
     shortcuts,
-    takesKey: (stored) => Option.exists(Schema.decodeOption(Schema.toCodecJson(settings))(stored), takesKey),
+    hasOwnAddress: isSo(hasOwnAddress),
+    takesKey: isSo(takesKey),
     driver: Effect.map(driver, ({ accounts, nameservers, open, packages, signIn, test }) =>
       discreet<PanelDriver>({
         test: (server) => visiting(server)(test(reached(server))),

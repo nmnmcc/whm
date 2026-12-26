@@ -426,6 +426,17 @@ const open = (module: PanelName, group: string) =>
     group === "" ? undefined : eq(tables.servers.groupName, group),
   );
 
+/** The servers one of which gets the services of a product. A product that staff set up has none. */
+export const serversFor = Effect.fn("Provisioning.serversFor")(function* ({
+  module,
+  serverGroup,
+}: Pick<typeof tables.products.$inferSelect, "module" | "serverGroup">) {
+  if (Predicate.isNull(module)) return [];
+  const { read } = yield* Database;
+  const { ip, nameservers } = tables.servers;
+  return yield* read.select({ ip, nameservers }).from(tables.servers).where(open(module, serverGroup));
+});
+
 /** The preferred server if it has room, or else the one of the product's group that is next by the rule of the group. */
 export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
   module: PanelName,

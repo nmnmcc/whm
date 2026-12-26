@@ -90,6 +90,7 @@ export const store: CustomerTexts["store"] = {
     },
     name: "網域",
     nameHint: "如 example.com",
+    records: { type: "記錄", now: "目前", target: "目標" },
     hostname: "主機名稱",
     hostnameHint: "如 server1.example.com",
     hostnamesHint: (most: string): string => `每行一台，最多 ${most} 台`,

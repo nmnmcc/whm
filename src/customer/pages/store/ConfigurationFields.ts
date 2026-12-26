@@ -28,6 +28,7 @@ import type { HostName } from "#domain/Text";
 
 import { Availability } from "./Availability.ts";
 import { inCycle, mostServers, pricedOf, type Written } from "./Configuration.ts";
+import { Directions } from "./Directions.ts";
 import { canOrder, Extensions, extraFields, Finds, TermFields } from "./Domains.ts";
 import { FirstYear } from "./FirstYear.ts";
 import { linesOf } from "./Lines.ts";
@@ -267,6 +268,10 @@ const DomainPart = <M, Whole extends object>(
         })
       : (address ?? fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
     source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),
+    source === "own" &&
+      // One that is ordered as well leads to the product by itself.
+      !Array.some(domains, ({ name }) => name === cell.value.name) &&
+      Directions(h, { key: "directions", props: { productId: product.id, name: cell.value.name } }),
     source === "transfer" &&
       RegistryRecord(h, {
         key: "checks",

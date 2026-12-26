@@ -90,6 +90,7 @@ export const store: CustomerTexts["store"] = {
     },
     name: "ドメイン名",
     nameHint: "例：example.com",
+    records: { type: "レコード", now: "現在", target: "設定する値" },
     hostname: "ホスト名",
     hostnameHint: "例：server1.example.com",
     hostnamesHint: (most: string): string => `1 行に 1 台、最大 ${most} 台`,

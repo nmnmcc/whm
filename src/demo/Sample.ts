@@ -438,15 +438,15 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* setup.addServer({
     payload: yield* given(ServerInput, {
       ...place,
-      name: "Tokyo 2",
-      hostname: "tokyo2.example.net",
+      name: "Osaka 1",
+      hostname: "osaka1.example.net",
       ip: "203.0.113.11",
       username: "root@pam!billing",
       nameservers: [],
       maxAccounts: 80,
       groupName: "vps",
       monthlyCost: 9000,
-      publicName: "Tokyo 2",
+      publicName: "Osaka 1",
       checks: ["web"],
       statusUrl: null,
       module: "proxmox",
@@ -705,6 +705,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       status: "draft",
     }),
   });
+  const withHosting = Array.map([starter, business], (id) => ({ id, atOrder: true }));
   const migration = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
@@ -712,6 +713,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       name: { en: "Site migration", de: "Umzug Ihrer Website" },
       description: { en: "We move your site from another provider to us." },
       kind: "other",
+      parents: withHosting,
       payment: { _tag: "Onetime", prices: [{ currency: "EUR", cycle: "onetime", price: 4900, setupFee: 0 }] },
       stock: 3,
     }),
@@ -830,7 +832,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     ...product,
     place: null,
     kind: "other",
-    parents: Array.map([starter, business], (id) => ({ id, atOrder: true })),
+    parents: withHosting,
   } as const;
   yield* catalog.addProduct({
     payload: yield* given(ProductInput, {

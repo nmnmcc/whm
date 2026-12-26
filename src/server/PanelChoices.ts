@@ -60,6 +60,12 @@ export const takesKey = ({
       kind === "server" && (module === null || (panel.get(module)?.nature.takesKey(moduleSettings) ?? false)),
   );
 
+/** Whether an account of a product gets an address of its own, which nobody knows before it is made. */
+export const hasOwnAddress = ({ module, moduleSettings }: Product) =>
+  Registry.useSync(
+    ({ panel }) => module !== null && (panel.get(module)?.nature.hasOwnAddress(moduleSettings) ?? false),
+  );
+
 /** What can be chosen of the account of a service, and what was. Without a panel there is nothing. */
 export const view = Effect.fn("PanelChoices.view")(function* (service: Service, product: Product | null) {
   const module = product?.module ?? null;

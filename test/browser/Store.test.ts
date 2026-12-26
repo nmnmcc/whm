@@ -382,6 +382,27 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say what a domain needs that stays where it is", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const problems = listenTo(page);
+      // The installation has no domain that anybody has somewhere else, so what it has now is put into the answer.
+      const answer = [
+        { type: "NS", now: ["ns1.other.example", "ns2.other.example"], target: ["ns1.example.net", "ns2.example.net"] },
+        { type: "A", now: null, target: ["203.0.113.10"] },
+      ];
+      yield* asked(() => page.route("**/api/store/products/*/directions*", (route) => route.fulfill({ json: answer })));
+      yield* asked(() => page.goto(at("/store/web-hosting/starter?domain=own")));
+      yield* asked(() => page.locator('main form [name="domain.name"]').fill("flow.example"));
+      const rows = page.locator("main form table", { hasText: "Target" }).locator("tbody tr");
+      yield* asked(() => rows.nth(2).waitFor());
+      assert.deepStrictEqual(yield* asked(() => rows.getByRole("rowheader").allTextContents()), ["NS", "NS", "A"]);
+      yield* asked(() => rows.nth(2).getByText("203.0.113.10").waitFor());
+      yield* looks(page, problems);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("tell a company whose number it has entered, and leave alone what it has written itself", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

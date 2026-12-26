@@ -99,6 +99,8 @@ export const store = {
     },
     name: "Domain name",
     nameHint: "Such as example.com",
+    /** What the records of a domain say that somebody has elsewhere, and what they have to say. */
+    records: { type: "Record", now: "Current", target: "Target" },
     hostname: "Host name",
     hostnameHint: "Such as server1.example.com",
     hostnamesHint: (most: string): string => `One server per line, ${most} at most`,

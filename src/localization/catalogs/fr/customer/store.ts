@@ -102,6 +102,7 @@ export const store: CustomerTexts["store"] = {
     },
     name: "Nom de domaine",
     nameHint: "Par exemple example.com",
+    records: { type: "Enregistrement", now: "Actuel", target: "Cible" },
     hostname: "Nom d’hôte",
     hostnameHint: "Par exemple server1.example.com",
     hostnamesHint: (most: string): string => `Un serveur par ligne, ${most} au maximum`,
