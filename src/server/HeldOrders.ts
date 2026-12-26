@@ -10,25 +10,31 @@ import * as Cycle from "#domain/Cycle";
 import { type Agreed, due } from "#domain/Discount";
 import { OrderToQuote } from "#domain/Orders";
 import { PromotionCode } from "#domain/Promotions";
+import type { QuotedOrder } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
+import { answersIn } from "#domain/RegistryFields";
 import { SoldDomain, SoldProduct } from "#domain/Selling";
+import { extensionOf } from "#domain/Text";
 import { DomainExtra } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 import { firstOf } from "#localization/Purchases";
 
+import * as CustomFields from "./CustomFields.ts";
+import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
 import type * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, Office } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
+import { linesOf } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
+import * as Registration from "./Registration.ts";
+import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import { Vault } from "./security/Vault.ts";
 
-const { notes, referrer, registrant } = OrderToQuote.fields;
-
 const HeldOrder = Schema.Struct({
-  products: Schema.Array(SoldProduct),
+  products: Schema.Array(Schema.Struct(Struct.omit(SoldProduct.fields, ["rootPassword"]))),
   domains: Schema.Array(
     Schema.Struct({
       ...SoldDomain.fields,
@@ -40,9 +46,7 @@ const HeldOrder = Schema.Struct({
   discount: Rate.Rate,
   /** The day whose prices these are. */
   since: CalendarDate.CalendarDate,
-  registrant,
-  notes,
-  referrer,
+  ...Struct.pick(OrderToQuote.fields, ["notes", "referrer", "registrant"]),
 });
 export type HeldOrder = typeof HeldOrder.Type;
 
@@ -208,6 +212,69 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
   };
 });
 
+/** What is asked of whoever orders these products, of each in its place. */
+const fieldsOf = (products: HeldOrder["products"]) =>
+  Effect.forEach(products, ({ productId }) => CustomFields.askedFields({ _tag: "Product", productId }, "first"));
+
+/** What is ordered beside what the lines of the quote say, for whoever decides about it. */
+export const tell = Effect.fn("HeldOrders.tell")(function* ({
+  domains,
+  notes,
+  products,
+  referrer,
+  registrant,
+}: HeldOrder) {
+  const { read } = yield* Database;
+  const named = yield* read.query.products.findMany({
+    columns: { id: true, name: true },
+    where: { id: { in: Array.map(products, Struct.get("productId")) } },
+  });
+  const fields = yield* fieldsOf(products);
+  const sold = yield* Registration.soldAmong(Array.getSomes(Array.map(domains, ({ name }) => extensionOf(name))));
+  return {
+    products: Array.zipWith(products, fields, ({ answers, domain, productId }, asked) => ({
+      name: Option.match(
+        Array.findFirst(named, ({ id }) => id === productId),
+        { onNone: () => ({}), onSome: Struct.get("name") },
+      ),
+      domain,
+      answers: answersIn(asked, answers),
+    })),
+    domains: yield* Effect.forEach(
+      domains,
+      Effect.fnUntraced(function* ({ answers, ...domain }) {
+        const place = Array.findFirst(sold, ({ tld }) => Option.contains(extensionOf(domain.name), tld));
+        const asked = Option.isNone(place)
+          ? []
+          : yield* RegistryFields.askedAt({ registrar: place.value.registrar, extension: place.value.tld });
+        return {
+          ...Struct.pick(domain, ["kind", "language", "name", "nameservers"]),
+          answers: answersIn(asked, answers),
+        };
+      }),
+    ),
+    notes,
+    referrer,
+    registrant,
+    postal: Predicate.isNull(registrant) ? [] : linesOf(registrant.address),
+  } satisfies QuotedOrder;
+});
+
+/** Whoever accepts a quote could not read a password in it, so nothing is held that has one or needs one. */
+const refusePasswords = Effect.fnUntraced(function* (products: HeldOrder["products"]) {
+  const fields = yield* fieldsOf(products);
+  const index = Array.findFirstIndex(Array.zip(products, fields), ([{ answers = {} }, asked]) =>
+    Array.some(
+      asked,
+      ({ key, required, shape }) => shape._tag === "Password" && (required !== "never" || Record.has(answers, key)),
+    ),
+  );
+  if (Option.isSome(index)) {
+    return yield* Ledger.refuse("password_not_held").pipe(Pricing.about(`products.${index.value}`));
+  }
+  return undefined;
+});
+
 /** Places an order that was held, whose invoice the customer pays as they like. */
 export const place = Effect.fn("HeldOrders.place")(function* (
   { discount, ...order }: HeldOrder,
@@ -216,6 +283,7 @@ export const place = Effect.fn("HeldOrders.place")(function* (
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   yield* Orders.admit;
+  yield* refusePasswords(order.products);
   if (Predicate.isNotNull(order.promotion)) yield* Pricing.lockPromotion(order.promotion);
   const buyer = yield* Pricing.buyerOf(customer);
   const priced = yield* Renewals.cart(

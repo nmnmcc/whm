@@ -4,7 +4,7 @@ import { Schema, Struct } from "effect";
 import { FirstAccount } from "./Accounts.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { Cart, isOrderable } from "./Cart.ts";
+import { Cart, CartProduct, isOrderable } from "./Cart.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
 import { Doer } from "./History.ts";
@@ -60,7 +60,11 @@ export type Placement = typeof Placement.Type;
  */
 export const OrderToQuote = Schema.Struct({
   ...Struct.pick(Placement.fields, ["notes", "referrer", "registrant", "total"]),
-  cart: Schema.Struct(Struct.pick(Cart.fields, ["domains", "products", "promotion"])).check(...isOrderable),
+  cart: Schema.Struct({
+    ...Struct.pick(Cart.fields, ["domains", "promotion"]),
+    /** Without passwords, which nobody could read before they accept. wsctl chooses those of servers. */
+    products: Schema.Array(Schema.Struct(Struct.omit(CartProduct.fields, ["rootPassword"]))),
+  }).check(...isOrderable),
   /** Who gets the quote in a mail. Without anybody it is the owner of the account. */
   recipient: Schema.NullOr(Email),
   /** What the customer has to say to them. It stands in the mail and on the quote. */

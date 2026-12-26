@@ -269,6 +269,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "Clientes seriam avisados tarde demais",
   price_changed: "Preço alterado nesse meio-tempo",
   price_not_held: "O preço muda de um dia para o outro, por isso não há orçamento",
+  password_not_held: "Pedido com senha, por isso não há orçamento",
   price_change_begun: "Alteração já começou",
   price_change_empty: "Nenhum preço mudaria",
   price_change_outdated: "Preços ou itens alterados desde a verificação",

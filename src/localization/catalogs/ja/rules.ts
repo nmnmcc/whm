@@ -268,6 +268,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "顧客への通知が遅すぎます",
   price_changed: "価格が変更されました",
   price_not_held: "価格が日ごとに変わるため、見積書は作成できません",
+  password_not_held: "パスワードを含む注文のため、見積書は作成できません",
   price_change_begun: "変更はすでに開始済み",
   price_change_empty: "変更される料金なし",
   price_change_outdated: "確認後に価格または対象が変わりました",

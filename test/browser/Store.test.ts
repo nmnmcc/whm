@@ -178,7 +178,14 @@ layer(services, {
       const sum = page.locator("main .order-sum");
       yield* asked(() => page.goto(at("/store")));
       yield* fillCart(page);
+      yield* asked(() => page.goto(at("/store/virtual-servers/vps-s"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main [name='domain.name']").fill("box.flow.example"));
+      yield* asked(() => page.locator("main .order-ways button[type=button]").click());
       yield* checkOut(page);
+      // They begin to choose a password, which whoever decides about a quote could not read.
+      const root = page.locator("main [name$=rootPassword]");
+      yield* asked(() => root.fill("short"));
+      yield* asked(() => page.locator("[name='order.notes']").fill("Vor Montag, bitte."));
       yield* asked(() => sum.locator("a[href*='form=handOn']").click());
       yield* asked(() => inFront.getByRole("radio", { name: "Angebot" }).check());
       yield* asked(() => inFront.locator("[name=recipient]").fill("books@example.net"));
@@ -187,9 +194,12 @@ layer(services, {
       yield* asked(() => page.locator("main").getByText("books@example.net").waitFor());
       // Whoever accepts it says what number the order has with them.
       assert.strictEqual(yield* asked(() => page.locator("[name='order.purchaseOrder']").count()), 0);
+      assert.strictEqual(yield* asked(() => root.count()), 0);
       yield* looks(page, problems);
       yield* asked(() => sum.getByRole("button", { name: "Angebot senden" }).click());
       yield* asked(() => page.waitForURL("**/quotes/*"));
+      yield* asked(() => page.locator("main").getByText("Vor Montag, bitte.").waitFor());
+      yield* looks(page, problems);
       yield* asked(() => page.getByRole("link", { name: "Annehmen" }).click());
       yield* asked(() => inFront.locator("[name=purchaseOrder]").fill("PO-7"));
       yield* looks(page, problems);

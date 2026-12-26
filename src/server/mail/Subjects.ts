@@ -730,7 +730,7 @@ const aboutIssue = Effect.fnUntraced(function* (
 });
 
 /** What a quote says that its reader accepts or has accepted. */
-const termsOf = (quote: QuoteView, wording: Wording) => {
+const termsOf = (quote: Omit<QuoteView, "order">, wording: Wording) => {
   const lines = Array.map(quote.lines, ({ amount, description, quantity }) => ({
     description: counted(wording, description, quantity),
     amount,

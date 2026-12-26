@@ -1,4 +1,4 @@
-import { Array, Effect } from "effect";
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentCustomer } from "#domain/api/Access";
@@ -33,8 +33,7 @@ export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
         const { session } = yield* CurrentCustomer;
         const { order } = yield* readOwn(Quotes.view(params.id));
         // Since the quote was made somebody else may have got a name, or its registry may want more for it.
-        const registers = Array.map(order?.registers ?? [], (name) => ({ kind: "register" as const, name }));
-        yield* Store.confirm({ domains: registers });
+        yield* Store.confirm({ domains: order?.domains ?? [] });
         return yield* changeOwn(Quotes.accept(params.id, payload, admitted(session, "orders")));
       }),
     decline: ({ params }) => changeOwn(Quotes.decline(params.id)),

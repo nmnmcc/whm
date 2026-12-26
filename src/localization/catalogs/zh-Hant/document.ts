@@ -69,4 +69,9 @@ export const document: Messages["document"] = {
   closedAt: "關閉時間",
   files: (names) => `附件：${names}`,
   numbered: (kind, number) => `${kind} ${number}`,
+  ordered: {
+    title: "訂單資訊",
+    referrer: "推薦來源",
+    notes: "訂單留言",
+  },
 };

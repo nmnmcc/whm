@@ -171,7 +171,6 @@ export const store: CustomerTexts["store"] = {
       until: "轉入期限",
       expiry: "新到期日",
     },
-    language: "名稱的語言",
     noLanguage: "不指定",
     years: "期限",
     yearsOf: (name: string): string => `${name} 的期限`,

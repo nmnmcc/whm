@@ -104,7 +104,9 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
 
         const quote = yield* view(customerId, id);
         World.isWith(quote, { stage: "delivered", validUntil: "2025-01-29", subject: "Plan 1 and example.com" });
-        assert.deepStrictEqual(quote.order, { registers: [HostName.make("example.com")] });
+        assert.deepStrictEqual(Array.map(quote.order?.domains ?? [], Struct.pick(["kind", "name"])), [
+          { kind: "register", name: HostName.make("example.com") },
+        ]);
         assert.deepStrictEqual(Array.map(quote.lines, Struct.pick(["description", "quantity", "unitPrice"])), [
           { description: "Plan 1", quantity: 1, unitPrice: Amount.Amount.make(800) },
           { description: "Promotion SPRING – Plan 1", quantity: 1, unitPrice: Amount.Amount.make(-400) },
@@ -137,19 +139,65 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
       }),
     );
 
-    test.effect("keeps the password of a server sealed until it is ordered", () =>
+    test.effect("says all that is ordered with it to the account, and no more than its lines to anybody else", () =>
+      Effect.gen(function* () {
+        yield* operation(World.addExtension(".us", { registrar: "namesilo" }));
+        const { id: customerId } = yield* World.addCustomer();
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        yield* World.addField({ _tag: "Product", productId: plan }, "project");
+        const nameservers = [HostName.make("ns1.elsewhere.example"), HostName.make("ns2.elsewhere.example")];
+        const id = yield* make(
+          customerId,
+          {
+            products: [{ ...World.cartProduct(plan), answers: { project: Redacted.make("Loom") } }],
+            domains: [
+              World.cartDomain("example.us", {
+                nameservers,
+                answers: { us_nexus: Redacted.make("C21"), us_purpose: Redacted.make("P2") },
+              }),
+            ],
+          },
+          { notes: "Before Monday, please.", referrer: "FRIEND" },
+        );
+        const { order } = yield* view(customerId, id);
+        World.isWith(order ?? undefined, {
+          registrant: World.registrant,
+          notes: "Before Monday, please.",
+          referrer: "FRIEND",
+        });
+        const [domain, ...others] = order?.domains ?? [];
+        assert.strictEqual(others.length, 0);
+        World.isWith(domain, { name: "example.us", kind: "register", nameservers, language: null });
+        assert.deepStrictEqual(
+          Array.map(domain?.answers ?? [], ({ value }) => (value._tag === "Chosen" ? value.value : value._tag)),
+          ["C21", "P2"],
+        );
+        World.isWith(order?.products[0], {
+          name: { en: "Plan 1" },
+          answers: [{ name: { en: "project" }, value: { _tag: "Written", text: "Loom" } }],
+        });
+        assert.deepStrictEqual((yield* inquiry(Quotes.staffView(id))).order, order, "staff can accept it too");
+
+        yield* World.work;
+        const { text } = yield* Post.letterTo(books);
+        for (const said of ["elsewhere.example", "Loom", "Square", "Monday"]) assert.notInclude(text, said);
+      }),
+    );
+
+    test.effect("carries no password, as nobody could read it before they accept", () =>
       Effect.gen(function* () {
         const { id } = yield* World.addCustomer();
-        const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { kind: "server", module: null } });
-        const rootPassword = Redacted.make("a very long password for root");
-        yield* make(id, { products: [{ ...World.cartProduct(plan), rootPassword }] });
-        const [kept] = yield* Database.use(({ read }) => read.query.quoteOrders.findMany());
-        assert.notInclude(new TextDecoder().decode(kept?.held), "password");
-        const [{ id: quoteId } = { id: undefined }] = yield* Database.use(({ read }) => read.query.quotes.findMany());
-        assert(quoteId !== undefined);
-        yield* accept(id, quoteId);
-        const service = yield* Database.use(({ read }) => read.query.services.findFirst());
-        assert.isNotNull(service?.password);
+        const asking = Effect.fnUntraced(function* (required: boolean) {
+          const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+          const shape = { _tag: "Password", pattern: null } as const;
+          yield* World.addField({ _tag: "Product", productId }, "panel_password", { shape, required });
+          return World.cartProduct(productId);
+        });
+        const [free, bound] = [yield* asking(false), yield* asking(true)];
+        const answers = { panel_password: Redacted.make("only I know it") };
+        assert.strictEqual(yield* answerOf(make(id, { products: [{ ...free, answers }] })), "password_not_held");
+        assert.strictEqual(yield* answerOf(make(id, { products: [bound] })), "password_not_held");
+        assert.strictEqual(yield* answerOf(make(id, { products: [free] })), "done");
       }),
     );
 

@@ -171,7 +171,6 @@ export const store: CustomerTexts["store"] = {
       until: "移管期限",
       expiry: "新しい有効期限",
     },
-    language: "名前の言語",
     noLanguage: "指定しない",
     years: "期間",
     yearsOf: (name: string): string => `${name} の期間`,

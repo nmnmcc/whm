@@ -2216,8 +2216,11 @@ stands in the mail and below the quote. The mail has the PDF, and no link, as th
 the account who may not order can send the quote to nobody but its owner, who gets a link to it. Members who get to
 [one website only](security.md#how-far-a-member-gets) make no quote, as it is about the whole account.
 
-Accepting it places the order, with everything as it was filled in: names, options, answers and passwords, which are kept
-sealed until then. Only somebody accepts it who may order.
+Accepting it places the order, with everything as it was filled in, which is kept sealed until then. Only somebody accepts it
+who may order, and they can read all of it before. Besides the lines the page of the quote says, below **Order details**, for
+whom the domains are registered, the name servers that they get, what was answered to registries and to the
+[fields of your products](fields.md), the message for you, and the code of the affiliate who gets a commission. The mail and the
+PDF say no more than the lines, as they can go to somebody outside.
 
 - The prices hold as long as the quote, whatever the products and domains cost by then. So do the discount of the
   customer's group and a promotion code that ends meanwhile. If the code was withdrawn or used up, the quote cannot be accepted.
@@ -2225,6 +2228,8 @@ sealed until then. Only somebody accepts it who may order.
   for it, nothing is ordered, and whoever accepts reads why. Whether the domains are free, the page says before that.
 - What costs something else on another day cannot be in such a quote: products and add-ons that are paid until a fixed day of the
   month, add-ons of a service that runs already, and premium domains.
+- It carries no passwords, as nobody could read them before they accept. The checkout does not ask for that of a server, and wsctl
+  chooses it. A product with a password among its required fields cannot be in such a quote.
 - Neither you nor the customer can change or duplicate it. You can withdraw it, send it again and accept it.
 
 ## Affiliates

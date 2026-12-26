@@ -1,19 +1,56 @@
 /** Quotes: offers with lines of their own, to customers and to people who are not customers yet. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
+import { CartDomain, CartProduct, Nameservers } from "./Cart.ts";
+import { Printed } from "./CustomFields.ts";
 import { CustomerId, QuoteFileId, QuoteId, QuoteMessageId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
 import { Party } from "./Party.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
+import { Registrant } from "./Registrant.ts";
 import * as Tax from "./Tax.ts";
-import { Body, CurrencyCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
+import { Body, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
 import { ServiceChange } from "./Upgrades.ts";
 import { QuoteStage } from "./Vocabulary.ts";
+
+/**
+ * What a customer would order with a quote that they have made of a cart: all that was filled in beside what its lines
+ * say. Whoever accepts the quote has it ordered as it stands here.
+ */
+export const QuotedOrder = Schema.Struct({
+  products: Schema.Array(
+    Schema.Struct({
+      ...Struct.pick(CartProduct.fields, ["domain"]),
+      name: TranslatedLine,
+      /** What was answered to its custom fields. */
+      answers: Schema.Array(Printed),
+    }),
+  ),
+  domains: Schema.Array(
+    Schema.Struct({
+      ...Struct.pick(CartDomain.fields, ["kind", "language", "name"]),
+      /** The name servers that it gets, if they are other ones than the usual. */
+      nameservers: Nameservers,
+      /** What is answered to its registry. */
+      answers: Schema.Array(Printed),
+    }),
+  ),
+  /** For whom the domains are registered, if that is somebody else than whoever has the account. */
+  registrant: Schema.NullOr(Registrant),
+  /** The address of the registrant, line by line as it is written there, without the country. */
+  postal: Schema.Array(Schema.String),
+  /** What the customer has to say to staff with it. */
+  notes: Notes,
+  /** The code of the affiliate who brought the customer. */
+  referrer: Schema.NullOr(Line),
+});
+export type QuotedOrder = typeof QuotedOrder.Type;
 
 /** Someone without an account. */
 export const Prospect = Schema.Struct({
@@ -226,12 +263,7 @@ export const QuoteView = Schema.Struct({
   /** What it has become, the one that is due first before the other. */
   invoices: Schema.Array(InvoiceName),
   /** What is ordered once it is accepted, if the customer has made it of a cart. */
-  order: Schema.NullOr(
-    Schema.Struct({
-      /** The domains that it registers, as long as nobody else does. */
-      registers: Schema.Array(HostName),
-    }),
-  ),
+  order: Schema.NullOr(QuotedOrder),
   /** What both sides have written about it, the first one first. */
   messages: Schema.Array(QuoteMessageView),
 });

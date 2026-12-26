@@ -32,6 +32,13 @@ class Accept extends UiHttpApi.CommandService<Accept>()("customer/AcceptQuote", 
 
 const { id, version } = QuoteView.fields;
 
+/** The names that it registers, which somebody else can take as long as nobody has accepted it. */
+const registeredWith = ({ order }: QuoteView): ReadonlyArray<HostName> =>
+  Array.map(
+    Array.filter(order?.domains ?? [], ({ kind }) => kind === "register"),
+    ({ name }) => name,
+  );
+
 const Body = Form.about("AcceptQuoteForm", Schema.Struct({ id, version }), {
   input: Schema.Struct({ purchaseOrder: OwnQuoteAcceptance.fields.purchaseOrder, isAgreed: Agreed }),
   command: Accept,
@@ -60,10 +67,10 @@ export const AcceptQuote = Html.component({
     /** Somebody may have registered a domain since the quote was made. */
     found: {
       query: FollowNames,
-      args: ({ props: { quote }, reads: { visit } }) =>
-        quote.order === null || Array.isReadonlyArrayEmpty(quote.order.registers)
-          ? undefined
-          : { ...lookOf(visit.reading), names: quote.order.registers },
+      args: ({ props: { quote }, reads: { visit } }) => {
+        const names = registeredWith(quote);
+        return Array.isReadonlyArrayEmpty(names) ? undefined : { ...lookOf(visit.reading), names };
+      },
     },
   },
 })

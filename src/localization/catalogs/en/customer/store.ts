@@ -194,7 +194,6 @@ export const store = {
       until: "Transferred by",
       expiry: "New expiry",
     },
-    language: "Language of the name",
     noLanguage: "Not given",
     years: "Term",
     yearsOf: (name: string): string => `Term of ${name}`,

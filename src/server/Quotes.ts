@@ -514,7 +514,7 @@ const fulfil = Effect.fnUntraced(function* (quote: Quote, { notify, purchaseOrde
     // It costs what its reader has seen, or nothing is ordered.
     const { taxes } = yield* Taxes.ofAccount(customer);
     if (invoice.total !== Tax.compute(taxes, lines).total) return yield* Ledger.refuse("price_changed");
-    // The passwords in it are kept with the services from now on.
+    // What was filled in is kept with the services and the domains from now on.
     yield* writer.delete(quoteOrders).where(eq(quoteOrders.quoteId, quote.id));
     return invoice;
   });
@@ -796,7 +796,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
         depositInvoice: true,
         items: { columns: { id: false, quoteId: false }, orderBy: { id: "asc" } },
         change: { with: { service: ofService } },
-        order: { columns: { registers: true } },
+        order: { columns: { held: true } },
         sender: { columns: { name: true } },
         messages: {
           with: { ...Authors.ofAuthor, files: true },
@@ -819,7 +819,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const { subtotal, total } = Tax.compute(policy, lines);
   const deposit = depositOf(quote);
   const parts = Predicate.isNull(deposit) ? null : { ...deposit, ...divided(lines, deposit) };
-  const own: QuoteView = {
+  const own: Omit<QuoteView, "order"> = {
     id,
     number: quote.number,
     subject: quote.subject,
@@ -846,7 +846,6 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
       : { ...parts, now: Tax.compute(policy, parts.now).total, rest: Tax.compute(policy, parts.rest).total },
     steps: quote.steps,
     invoices: invoicesOf(quote),
-    order,
     messages: Array.map(
       messages,
       ({ createdAt: writtenAt, files, id: messageId, isStaff, message, wish, ...said }): QuoteMessageView => ({
@@ -861,20 +860,26 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     ),
   };
   const service = quote.change?.service ?? null;
-  return { own, side, buyer, wording, staffNotes: quote.staffNotes, service };
+  return { own, side, buyer, wording, staffNotes: quote.staffNotes, service, held: order?.held ?? null };
 });
+
+/** What it orders, for those alone who can accept it. Neither its mail nor its document says more than its lines. */
+const orderIn = ({ held }: Pick<Effect.Success<ReturnType<typeof find>>, "held">) =>
+  Predicate.isNull(held) ? Effect.succeed(null) : Effect.flatMap(HeldOrders.open(held), HeldOrders.tell);
 
 /** A quote of the account as its customer sees it. */
 export const view = Effect.fn("Quotes.view")(function* (id: QuoteId) {
   const { customer } = yield* Account;
-  return (yield* find(id, customer.id)).own;
+  const found = yield* find(id, customer.id);
+  return { ...found.own, order: yield* orderIn(found) } satisfies QuoteView;
 });
 
 /** A quote as staff see it. */
 export const staffView = Effect.fn("Quotes.staffView")(function* (id: QuoteId) {
-  const { own, service, side, staffNotes } = yield* find(id);
+  const { held, own, service, side, staffNotes } = yield* find(id);
   return {
     ...own,
+    order: yield* orderIn({ held }),
     recipient: recipientOf(side),
     staffNotes,
     service: Predicate.isNull(service) ? null : serviceName(service),

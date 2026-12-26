@@ -41,13 +41,13 @@ more. In **Members** it is shown as **Invitation expired**.
 
 The owner chooses **All permissions**, **Billing and payments**, **Technical**, **View only**, or one by one:
 
-| Part of the account  | Looking and using                          | Going further                                                                                               |
-| -------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Services             | See them, with their use and their price   | Upgrade, cancel, restart. By itself: sign in to the control panel and set its passwords                     |
-| Domains              | See them and when they end                 | Name servers, lock and renewal. By itself: change who holds one, see its transfer code, give it away        |
-| Billing and orders   | See and pay invoices, use the stored cards | By themselves: accept and decline quotes, and place orders. Who may not order can send a quote to the owner |
-| Support and projects | Read and write tickets, work on projects   | By itself: the affiliate programme, and having its commission paid out                                      |
-| Account              | Read the mails that were sent              | By themselves: the details of the account, and members and contacts                                         |
+| Part of the account  | Looking and using                          | Going further                                                                                                                                                                                               |
+| -------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Services             | See them, with their use and their price   | Upgrade, cancel, restart. By itself: sign in to the control panel and set its passwords                                                                                                                     |
+| Domains              | See them and when they end                 | Name servers, lock and renewal. By itself: change who holds one, see its transfer code, give it away                                                                                                        |
+| Billing and orders   | See and pay invoices, use the stored cards | By themselves: accept and decline quotes, and place orders. Who may not order can send a quote to the owner, who [reads all that it orders](billing.md#a-quote-that-a-customer-makes) before they accept it |
+| Support and projects | Read and write tickets, work on projects   | By itself: the affiliate programme, and having its commission paid out                                                                                                                                      |
+| Account              | Read the mails that were sent              | By themselves: the details of the account, and members and contacts                                                                                                                                         |
 
 Whoever may change something of the services or domains sees them as well. What a service or a domain costs and when it is
 due is told with it. The invoice on which that stands, and the card or account that it is charged to, are told only with the

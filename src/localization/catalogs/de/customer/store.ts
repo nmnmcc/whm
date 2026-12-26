@@ -179,7 +179,6 @@ export const store: CustomerTexts["store"] = {
       until: "Transferiert bis",
       expiry: "Neuer Ablauf",
     },
-    language: "Sprache des Namens",
     noLanguage: "Keine Angabe",
     years: "Laufzeit",
     yearsOf: (name: string): string => `Laufzeit von ${name}`,

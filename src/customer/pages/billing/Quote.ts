@@ -8,6 +8,7 @@ import { DownloadButton, LinkButton } from "#components/Button";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
+import { OrderedWith } from "#components/OrderedWith";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Prose } from "#components/Prose";
@@ -225,6 +226,7 @@ export const Quote = Html.component({
               },
               introduction !== "" && Part(h, { title: own.about }, Prose(h, introduction)),
               Part(h, { title: own.items }, QuoteLines(h, words, quote)),
+              OrderedWith(h, words, quote),
               Array.isReadonlyArrayNonEmpty(quote.steps) &&
                 Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
               notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),

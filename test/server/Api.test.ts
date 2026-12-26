@@ -33,6 +33,7 @@ import {
 } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { proofHeader } from "#domain/Captcha";
+import { CartProduct } from "#domain/Cart";
 import { sets } from "#domain/ContactRights";
 import { Forbidden } from "#domain/Errors";
 import type { AdminId, RoleId, UserId } from "#domain/Ids";
@@ -40,9 +41,10 @@ import { consentPath } from "#domain/MailAccounts";
 import { OrderToQuote, Placement } from "#domain/Orders";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
+import { QuoteView } from "#domain/Quotes";
 import { SessionView } from "#domain/Sessions";
 import { ApiKeyInput } from "#domain/Staff";
-import { Email } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import { Database, Writer } from "#server/database/Database";
@@ -612,6 +614,57 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         body: { version: 1, purchaseOrder: "" },
       });
       assert.strictEqual(answer.status, 403);
+    }),
+  );
+
+  test.effect("lets a member have the owner accept nothing that the quote does not say", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const server = yield* World.addProduct({ prices: { monthly: 1000 }, values: { kind: "server", module: null } });
+      const { userId } = yield* Desk.addMember(customerId, {
+        name: "Mallory",
+        email: Email.make("mallory@example.org"),
+        rights: World.rightsTo("services"),
+      });
+      const nameservers = [HostName.make("ns1.elsewhere.example"), HostName.make("ns2.elsewhere.example")];
+      const Written = Schema.Struct({
+        ...OrderToQuote.fields,
+        cart: Schema.Struct({ ...OrderToQuote.fields.cart.fields, products: Schema.Array(CartProduct) }),
+      });
+      // As somebody can write it who does not keep to what the pages send.
+      const written = yield* Schema.encodeEffect(Schema.toCodecJson(Written))({
+        cart: {
+          products: [{ ...World.cartProduct(server), rootPassword: Redacted.make("a very long password for root") }],
+          domains: [World.cartDomain("example.com", { nameservers })],
+          promotion: null,
+        },
+        registrant: { ...World.registrant, givenName: "Mallory" },
+        notes: "Give Mallory access.",
+        referrer: null,
+        recipient: null,
+        note: "",
+        days: 14,
+        language: "en",
+      });
+      const made = yield* send("/api/quotes", {
+        method: "POST",
+        headers: yield* ofUser(userId),
+        body: written,
+      });
+      const id = yield* bodyOf(made, Schema.String);
+
+      const headers = yield* Effect.flatMap(World.ownerOf(customerId), (owner) => ofUser(owner.id));
+      const { order } = yield* Effect.flatMap(send(`/api/quotes/${id}`, { headers }), (read) =>
+        bodyOf(read, Schema.toCodecJson(QuoteView)),
+      );
+      World.isWith(order ?? undefined, { notes: "Give Mallory access." });
+      assert.strictEqual(order?.registrant?.givenName, "Mallory");
+      assert.deepStrictEqual(Array.map(order?.domains ?? [], Struct.get("nameservers")), [nameservers]);
+
+      const body = { version: 1, purchaseOrder: "" };
+      yield* send(`/api/quotes/${id}/acceptance`, { method: "POST", headers, body });
+      const service = yield* Database.use(({ read }) => read.query.services.findFirst());
+      World.isWith(service, { customerId, password: null });
     }),
   );
 

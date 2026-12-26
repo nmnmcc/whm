@@ -8,6 +8,7 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
+import { OrderedWith } from "#components/OrderedWith";
 import { Page } from "#components/Page";
 import { Prose } from "#components/Prose";
 import { QuoteLines } from "#components/QuoteLines";
@@ -333,6 +334,7 @@ export const Quote = Html.component({
                     },
                     introduction !== "" && Prose(h, introduction),
                     QuoteLines(h, words, quote),
+                    OrderedWith(h, words, quote),
                     Array.isReadonlyArrayNonEmpty(quote.steps) &&
                       Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
                     recipient._tag === "Customer" &&
